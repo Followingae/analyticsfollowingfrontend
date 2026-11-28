@@ -11,7 +11,7 @@ import { ScoutAvatar } from "@/components/roster/ScoutAvatar"
 
 type Person = { who: string; step: number; of: number; at: string }
 type Event = { t: string; kind: string; text: string; who: string }
-type Pick = { handle: string; nationality: string | null; iso: string | null; base: string; followers: number | null; avatar: string | null }
+type Pick = { handle: string; nationality: string | null; iso: string | null; base: string; followers: number | null; avatar: string | null; confirmed?: boolean }
 type Data = {
   updated: string; reached: number; whatsapp_sent: number; app_push: number; replied: number; interested: number
   talking: number; ready: number; scout_messages: number; in_progress: Person[]; events: Event[]; shortlist?: Pick[]
@@ -67,11 +67,12 @@ export default function LiveBoard({ fontClass }: { fontClass: string }) {
   }, [])
   const reached = useCount(d?.reached || 0)
   const picks = d?.shortlist || []
+  const confirmed = picks.filter(p => p.confirmed).length
 
   const stages: [string, number, number, string][] = d ? [
     ["Replied", d.replied, d.reached, "#8c8497"],
     ["Interested", d.interested, d.replied, LIME],
-    ["Screened", picks.length, 15, AMBER],
+    ["Confirmed", confirmed, 15, LIME],
   ] : []
 
   return (
@@ -101,7 +102,7 @@ export default function LiveBoard({ fontClass }: { fontClass: string }) {
         </section>
 
         <section className="lv-block">
-          <div className="lv-head"><span className="lv-label">Ready for your pick</span><span className="lv-count">{picks.length}</span></div>
+          <div className="lv-head"><span className="lv-label">Ready for your pick</span><span className="lv-count">{confirmed} confirmed · {picks.length - confirmed} to pick</span></div>
           <div className="lv-picks">
             {picks.map(p => (
               <a className="lv-pick" key={p.handle} href={`https://www.instagram.com/${encodeURIComponent(p.handle)}/`} target="_blank" rel="noopener noreferrer">
@@ -122,7 +123,7 @@ export default function LiveBoard({ fontClass }: { fontClass: string }) {
                     {p.followers ? <span className="lv-dim">{fmt(p.followers)} followers</span> : null}
                   </span>
                 </span>
-                <span className="lv-go" aria-hidden="true">↗</span>
+                {p.confirmed ? <span className="lv-tag">Confirmed</span> : <span className="lv-go" aria-hidden="true">↗</span>}
               </a>
             ))}
             {d && !picks.length && <p className="lv-empty">Screened creators appear here.</p>}
@@ -142,9 +143,9 @@ export default function LiveBoard({ fontClass }: { fontClass: string }) {
         </section>
 
         <section className="lv-block">
-          <div className="lv-head"><span className="lv-label">Seats</span><span className="lv-count">{picks.length} / 15</span></div>
+          <div className="lv-head"><span className="lv-label">Seats</span><span className="lv-count">{confirmed} / 15 locked</span></div>
           <div className="lv-seats">
-            {Array.from({ length: 15 }).map((_, i) => <span key={i} className={`lv-seat${i < picks.length ? " lv-on" : ""}`} />)}
+            {Array.from({ length: 15 }).map((_, i) => <span key={i} className={`lv-seat${i < confirmed ? " lv-lock" : i < picks.length ? " lv-on" : ""}`} />)}
           </div>
         </section>
 
@@ -212,6 +213,8 @@ const CSS = `
 .lv-face span{position:absolute;inset:6px;border-radius:50%;background:var(--panel);display:grid;place-items:center;font:700 14px/1 var(--lv-display),sans-serif}
 .lv-seats{display:grid;grid-template-columns:repeat(5,28px);justify-content:space-between;row-gap:18px}
 .lv-seat{width:28px;height:28px;border-radius:50%;border:1.5px dashed var(--faint)}
+.lv-seat.lv-lock{border:0;background:var(--lime);box-shadow:0 0 18px rgba(211,255,2,.4)}
+.lv-tag{font:700 11px/1 var(--lv-display),sans-serif;padding:7px 10px;border-radius:999px;background:var(--lime);color:var(--on-lime);white-space:nowrap}
 .lv-seat.lv-on{border:0;background:var(--amber);box-shadow:0 0 16px rgba(255,181,71,.35)}
 .lv-feed{display:flex;flex-direction:column;gap:18px}
 .lv-ev{display:grid;grid-template-columns:8px minmax(0,1fr) auto;gap:14px;align-items:center}
