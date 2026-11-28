@@ -14,7 +14,7 @@ type Event = { t: string; kind: string; text: string; who: string }
 type Pick = { handle: string; nationality: string | null; iso: string | null; base: string; followers: number | null; avatar: string | null; confirmed?: boolean }
 type Data = {
   updated: string; reached: number; whatsapp_sent: number; app_push: number; replied: number; interested: number
-  talking: number; ready: number; scout_messages: number; in_progress: Person[]; events: Event[]; shortlist?: Pick[]; closed?: boolean
+  talking: number; ready: number; scout_messages: number; in_progress: Person[]; events: Event[]; shortlist?: Pick[]; closed?: boolean; messages_exchanged?: number
 }
 
 const LIME = "#d3ff02", AMBER = "#ffb547", TRACK = "#231e2a"
@@ -94,6 +94,7 @@ export default function LiveBoard({ fontClass }: { fontClass: string }) {
           <span className="lv-label">Creators reached</span>
           <span className="lv-big">{fmt(reached)}</span>
           <span className="lv-split"><span><b>{fmt(d?.whatsapp_sent || 0)}</b> on WhatsApp</span><span><b>{fmt(d?.app_push || 0)}</b> in the app</span></span>
+          {d?.messages_exchanged ? <span className="lv-msgs"><b>{fmt(d.messages_exchanged)}</b> messages exchanged</span> : null}
         </section>
 
         <section className="lv-stages">
@@ -194,6 +195,8 @@ const CSS = `
 .lv-reach{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
 .lv-big{font:800 clamp(72px,24vw,104px)/.85 var(--lv-display),ui-sans-serif,sans-serif;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
 .lv-split{display:flex;gap:20px;font:500 13px/1 var(--lv-display),sans-serif;color:var(--dim)}
+.lv-msgs{margin-top:10px;padding:10px 16px;border-radius:999px;background:var(--panel);font:600 14px/1 var(--lv-display),sans-serif;color:var(--dim)}
+.lv-msgs b{color:var(--lime);font-weight:800}
 .lv-split b{color:var(--fg);font-weight:600}
 .lv-stages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
 .lv-stage{display:flex;flex-direction:column;align-items:center;gap:14px;min-width:0}
