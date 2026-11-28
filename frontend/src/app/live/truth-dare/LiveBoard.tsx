@@ -11,7 +11,9 @@ import { ScoutAvatar } from "@/components/roster/ScoutAvatar"
 
 type Person = { who: string; step: number; of: number; at: string }
 type Event = { t: string; kind: string; text: string; who: string }
+type Pick = { handle: string; nationality: string | null; iso: string | null; base: string; followers: number | null; avatar: string | null }
 type Data = {
+  shortlist?: Pick[]
   updated: string; reached: number; whatsapp_sent: number; app_push: number; replied: number; interested: number
   talking: number; ready: number; scout_messages: number; in_progress: Person[]; events: Event[]
 }
@@ -81,7 +83,7 @@ export default function LiveBoard({ fontClass }: { fontClass: string }) {
           <div className="orb"><ScoutAvatar size={96} state="working" /></div>
           <div className="status label"><i />Casting live{d ? ` · ${ago(d.updated, now)}` : ""}</div>
           <h1>Truth &amp; Dare Night</h1>
-          <div className="meta">Abu Dhabi · Sun 29 Nov · 5pm</div>
+          <div className="meta">Al Manhal, Abu Dhabi · Sun 29 Nov · 5pm</div>
         </div>
 
         <div className="reach">
@@ -97,6 +99,36 @@ export default function LiveBoard({ fontClass }: { fontClass: string }) {
               <div className="label small">{label}</div>
             </div>
           ))}
+        </div>
+
+        <div>
+          <div className="head"><span className="label">Ready for your pick</span><span className="label"><b>{d?.shortlist?.length || 0}</b></span></div>
+          <div className="picks">
+            {(d?.shortlist || []).map(p => (
+              <a className="pick" key={p.handle} href={`https://www.instagram.com/${encodeURIComponent(p.handle)}/`} target="_blank" rel="noopener noreferrer">
+                <span className="pav">
+                  {p.avatar && p.avatar.startsWith("https://")
+                    // eslint-disable-next-line @next/next/no-img-element
+                    ? <img src={p.avatar} alt="" />
+                    : <span>{(p.handle[0] || "•").toUpperCase()}</span>}
+                </span>
+                <span className="pmid">
+                  <span className="phandle">@{p.handle}</span>
+                  <span className="pmeta">
+                    {p.iso && /^[a-z]{2}$/.test(p.iso) && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img className="flag" src={`https://flagcdn.com/w40/${p.iso}.png`} alt="" />
+                    )}
+                    {p.nationality || "Nationality pending"}
+                    {p.followers ? ` · ${fmt(p.followers)} followers` : ""}
+                  </span>
+                  <span className="pbase">{p.base} · all checks passed</span>
+                </span>
+                <span className="parrow">↗</span>
+              </a>
+            ))}
+            {d && !(d.shortlist || []).length && <div className="none">Screened creators appear here</div>}
+          </div>
         </div>
 
         <div>
@@ -182,6 +214,17 @@ const CSS = `
 .lv .who{font:600 13px/1.2 var(--lv-mono),monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lv .who em{font-style:normal;color:var(--dim);font-weight:500}
 .lv .ago{font:500 11px/1 var(--lv-mono),monospace;color:var(--faint)}
+.lv .picks{display:flex;flex-direction:column;gap:10px}
+.lv .pick{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 14px;border-radius:18px;background:var(--panel);border:1px solid var(--line);color:inherit;text-decoration:none;transition:border-color .2s}
+.lv .pick:hover{border-color:var(--lime)}
+.lv .pav{width:52px;height:52px;border-radius:50%;overflow:hidden;background:var(--lime);display:grid;place-items:center;font:800 20px/1 var(--lv-display),sans-serif;color:var(--on-lime)}
+.lv .pav img{width:100%;height:100%;object-fit:cover;display:block}
+.lv .pmid{display:flex;flex-direction:column;gap:4px;min-width:0}
+.lv .phandle{font:600 15px/1.2 var(--lv-mono),monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lv .pmeta{display:flex;align-items:center;gap:6px;font:500 12px/1.2 var(--lv-mono),monospace;color:var(--fg);flex-wrap:wrap}
+.lv .flag{width:18px;height:13px;border-radius:2px;object-fit:cover}
+.lv .pbase{font:500 11px/1.2 var(--lv-mono),monospace;color:var(--dim)}
+.lv .parrow{color:var(--dim);font-size:16px}
 .lv .note{text-align:center;font:500 11px/1.5 var(--lv-mono),monospace;color:var(--faint)}
 @media (prefers-reduced-motion:reduce){.lv *{animation:none!important;transition:none!important}}
 `
