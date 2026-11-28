@@ -14,7 +14,7 @@ type Event = { t: string; kind: string; text: string; who: string }
 type Pick = { handle: string; nationality: string | null; iso: string | null; base: string; followers: number | null; avatar: string | null; confirmed?: boolean }
 type Data = {
   updated: string; reached: number; whatsapp_sent: number; app_push: number; replied: number; interested: number
-  talking: number; ready: number; scout_messages: number; in_progress: Person[]; events: Event[]; shortlist?: Pick[]
+  talking: number; ready: number; scout_messages: number; in_progress: Person[]; events: Event[]; shortlist?: Pick[]; closed?: boolean
 }
 
 const LIME = "#d3ff02", AMBER = "#ffb547", TRACK = "#231e2a"
@@ -68,6 +68,8 @@ export default function LiveBoard({ fontClass }: { fontClass: string }) {
   const reached = useCount(d?.reached || 0)
   const picks = d?.shortlist || []
   const confirmed = picks.filter(p => p.confirmed).length
+  const closed = !!d?.closed
+  const shown = closed ? picks.filter(p => p.confirmed) : picks
 
   const stages: [string, number, number, string][] = d ? [
     ["Replied", d.replied, d.reached, "#8c8497"],
@@ -83,7 +85,9 @@ export default function LiveBoard({ fontClass }: { fontClass: string }) {
           <div className="lv-orb"><ScoutAvatar size={88} state="working" /></div>
           <h1 className="lv-title">Truth &amp; Dare Night</h1>
           <p className="lv-meta">Al Manhal, Abu Dhabi · Sun 29 Nov · 5pm</p>
-          <div className="lv-now"><i />{d ? <><b>{fmt(d.talking)}</b> talking to ScoutAI right now</> : "Casting live"}</div>
+          {closed
+            ? <div className="lv-now lv-done">✓ Casting complete · <b>{confirmed} creators confirmed</b></div>
+            : <div className="lv-now"><i />{d ? <><b>{fmt(d.talking)}</b> talking to ScoutAI right now</> : "Casting live"}</div>}
         </header>
 
         <section className="lv-reach">
@@ -102,9 +106,9 @@ export default function LiveBoard({ fontClass }: { fontClass: string }) {
         </section>
 
         <section className="lv-block">
-          <div className="lv-head"><span className="lv-label">Ready for your pick</span><span className="lv-count">{confirmed} confirmed · {picks.length - confirmed} to pick</span></div>
+          <div className="lv-head"><span className="lv-label">{closed ? "Confirmed for the night" : "Ready for your pick"}</span><span className="lv-count">{closed ? confirmed : `${confirmed} confirmed · ${picks.length - confirmed} to pick`}</span></div>
           <div className="lv-picks">
-            {picks.map(p => (
+            {shown.map(p => (
               <a className="lv-pick" key={p.handle} href={`https://www.instagram.com/${encodeURIComponent(p.handle)}/`} target="_blank" rel="noopener noreferrer">
                 <span className="lv-pav">
                   {p.avatar && p.avatar.startsWith("https://")
@@ -130,7 +134,7 @@ export default function LiveBoard({ fontClass }: { fontClass: string }) {
           </div>
         </section>
 
-        <section className="lv-block">
+        {!closed && <section className="lv-block">
           <div className="lv-head"><span className="lv-label">Talking to ScoutAI</span><span className="lv-count">{d?.talking || 0}</span></div>
           <div className="lv-faces">
             {(d?.in_progress || []).map((p, i) => (
@@ -140,7 +144,7 @@ export default function LiveBoard({ fontClass }: { fontClass: string }) {
               </div>
             ))}
           </div>
-        </section>
+        </section>}
 
         <section className="lv-block">
           <div className="lv-head"><span className="lv-label">Seats</span><span className="lv-count">{confirmed} / 15 locked</span></div>
@@ -149,7 +153,7 @@ export default function LiveBoard({ fontClass }: { fontClass: string }) {
           </div>
         </section>
 
-        <section className="lv-block">
+        {!closed && <section className="lv-block">
           <div className="lv-head"><span className="lv-label">Live</span><span className="lv-dim lv-small">{d ? `${fmt(d.scout_messages)} ScoutAI replies` : ""}</span></div>
           <div className="lv-feed">
             {(d?.events || []).filter(e => e.kind === "reply" || e.kind === "ready").slice(0, 6).map((e, i) => (
@@ -160,9 +164,9 @@ export default function LiveBoard({ fontClass }: { fontClass: string }) {
               </div>
             ))}
           </div>
-        </section>
+        </section>}
 
-        <p className="lv-foot">Every creator is confirmed personally by the Following team.</p>
+        <p className="lv-foot">{closed ? "See you at Blackout, Al Manhal, Sunday 29 Nov from 5pm." : "Every creator is confirmed personally by the Following team."}</p>
       </div>
     </main>
   )
@@ -182,6 +186,8 @@ const CSS = `
 .lv-title{margin:0;font:800 34px/1.05 var(--lv-display),ui-sans-serif,sans-serif;letter-spacing:-.025em;text-wrap:balance}
 .lv-meta{margin:12px 0 0;font:500 13px/1.4 var(--lv-display),sans-serif;color:var(--dim)}
 .lv-now{margin-top:24px;display:inline-flex;align-items:center;gap:10px;padding:10px 16px;border-radius:999px;background:var(--panel);font:600 14px/1 var(--lv-display),sans-serif;color:var(--fg)}
+.lv-now.lv-done{background:var(--lime);color:var(--on-lime)}
+.lv-now.lv-done b{color:var(--on-lime)}
 .lv-now b{color:var(--lime);font-weight:800}
 .lv-now i{width:8px;height:8px;border-radius:50%;background:var(--lime);animation:lvblink 1.2s ease-in-out infinite}
 @keyframes lvblink{50%{opacity:.2}}
