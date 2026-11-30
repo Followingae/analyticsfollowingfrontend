@@ -1,0 +1,165 @@
+/* Every value and every base rule. Imported by scope.tsx and nothing else. Nothing here applies outside [data-surface]. */
+/* 1. Light. data-fp-theme forces one theme on one element: the Kit, and nothing else. */
+[data-surface], [data-fp-theme="light"] {
+  --fp-paper: oklch(0.982 0.003 120); --fp-surface: oklch(1 0 0); --fp-raised: oklch(1 0 0); --fp-overlay: oklch(1 0 0); --fp-fill: oklch(0.962 0.004 120);
+  --fp-line: oklch(0.918 0.005 120); --fp-line-strong: oklch(0.640 0.008 120);
+  --fp-ink: oklch(0.205 0.012 140); --fp-ink-2: oklch(0.430 0.012 140); --fp-ink-3: oklch(0.520 0.010 140); --fp-ink-inverse: oklch(0.990 0.002 120);
+  --fp-lime: oklch(0.9354 0.2254 121.49); --fp-on-lime: oklch(0.205 0.012 140); --fp-on-photo: oklch(0.990 0.002 120);
+  --fp-lime-hover: color-mix(in oklch, var(--fp-lime), var(--fp-on-lime) 8%); --fp-lime-pressed: color-mix(in oklch, var(--fp-lime), var(--fp-on-lime) 14%);
+  --fp-lime-edge: oklch(0.205 0.012 140 / 0.62); --fp-thumb: oklch(1 0 0); --fp-plate: oklch(1 0 0); --fp-brand-wash: oklch(0.972 0.055 118);
+  --fp-focus: var(--fp-ink); --fp-focus-halo: oklch(0.9354 0.2254 121.49 / 0.55);
+  --fp-scrim: oklch(0.205 0.012 140 / 0.28); --fp-scrim-sheet: oklch(0.205 0.012 140 / 0.12);
+  --fp-layer-hover: oklch(0.205 0.012 140 / 0.04); --fp-layer-pressed: oklch(0.205 0.012 140 / 0.08);
+  --fp-skeleton: oklch(0.205 0.012 140 / 0.05); --fp-skeleton-sweep: oklch(0.205 0.012 140 / 0.08); --fp-media-edge: oklch(0 0 0 / 0.06);
+  --fp-tone-neutral-dot: oklch(0.640 0.010 140); --fp-tone-neutral-wash: var(--fp-fill); --fp-tone-neutral-ink: var(--fp-ink-2);
+  --fp-tone-info-dot: oklch(0.600 0.130 250); --fp-tone-info-wash: oklch(0.965 0.016 250); --fp-tone-info-ink: oklch(0.480 0.130 255);
+  --fp-tone-good-dot: oklch(0.620 0.140 155); --fp-tone-good-wash: oklch(0.965 0.028 155); --fp-tone-good-ink: oklch(0.475 0.110 155);
+  --fp-tone-warn-dot: oklch(0.650 0.150 62); --fp-tone-warn-wash: oklch(0.970 0.032 85); --fp-tone-warn-ink: oklch(0.500 0.115 58);
+  --fp-tone-bad-dot: oklch(0.600 0.200 25); --fp-tone-bad-wash: oklch(0.962 0.017 20); --fp-tone-bad-ink: oklch(0.505 0.180 25);
+  --fp-photo-scrim: linear-gradient(to top, oklch(0.16 0.01 140 / 0.82) 0%, oklch(0.16 0.01 140 / 0.55) 30%, oklch(0.16 0.01 140 / 0.55) 40%, oklch(0.16 0.01 140 / 0) 60%);
+  --fp-photo-scrim-top: linear-gradient(to bottom, oklch(0.16 0.01 140 / 0.35) 0%, oklch(0.16 0.01 140 / 0) 30%); --fp-photo-disc: oklch(0.16 0.01 140 / 0.50); --fp-photo-chip: oklch(0.16 0.01 140 / 0.60);
+  --fp-e1: 0 1px 2px oklch(0.205 0.012 140 / 0.05), 0 6px 20px -8px oklch(0.205 0.012 140 / 0.10);
+  --fp-e2: 0 0 0 1px oklch(0.205 0.012 140 / 0.06), 0 8px 16px -4px oklch(0.205 0.012 140 / 0.08), 0 24px 56px -12px oklch(0.205 0.012 140 / 0.18);
+  --fp-chart-1: var(--fp-ink); --fp-chart-2: var(--fp-ink-2); --fp-chart-3: var(--fp-surface); --fp-chart-4: var(--fp-tone-info-dot);
+}
+/* 2. Dark. The brief room is always dark. */
+[data-surface]:is(.dark, .dark *):not([data-fp-theme="light"]), [data-surface="brief"], [data-fp-theme="dark"] {
+  --fp-paper: oklch(0.165 0.006 140); --fp-surface: oklch(0.200 0.007 140); --fp-raised: oklch(0.232 0.008 140); --fp-overlay: oklch(0.252 0.008 140); --fp-fill: oklch(0.262 0.008 140);
+  --fp-line: oklch(0.295 0.008 140); --fp-line-strong: oklch(0.575 0.008 140);
+  --fp-ink: oklch(0.965 0.004 120); --fp-ink-2: oklch(0.820 0.006 120); --fp-ink-3: oklch(0.690 0.008 120); --fp-ink-inverse: oklch(0.205 0.012 140);
+  --fp-lime-edge: transparent; --fp-brand-wash: oklch(0.300 0.060 125); --fp-focus: var(--fp-lime); --fp-focus-halo: transparent;
+  --fp-scrim: oklch(0 0 0 / 0.55); --fp-scrim-sheet: oklch(0 0 0 / 0.35); --fp-layer-hover: oklch(0.965 0.004 120 / 0.06); --fp-layer-pressed: oklch(0.965 0.004 120 / 0.10);
+  --fp-skeleton: oklch(0.965 0.004 120 / 0.06); --fp-skeleton-sweep: oklch(0.965 0.004 120 / 0.10); --fp-media-edge: oklch(1 0 0 / 0.08);
+  --fp-tone-neutral-dot: oklch(0.620 0.010 140); --fp-tone-neutral-wash: var(--fp-fill); --fp-tone-neutral-ink: var(--fp-ink-2);
+  --fp-tone-info-dot: oklch(0.700 0.120 250); --fp-tone-info-wash: oklch(0.280 0.045 255); --fp-tone-info-ink: oklch(0.820 0.090 250);
+  --fp-tone-good-dot: oklch(0.720 0.150 155); --fp-tone-good-wash: oklch(0.275 0.045 160); --fp-tone-good-ink: oklch(0.820 0.130 155);
+  --fp-tone-warn-dot: oklch(0.800 0.150 75); --fp-tone-warn-wash: oklch(0.290 0.050 70); --fp-tone-warn-ink: oklch(0.860 0.130 80);
+  --fp-tone-bad-dot: oklch(0.680 0.190 25); --fp-tone-bad-wash: oklch(0.285 0.060 22); --fp-tone-bad-ink: oklch(0.800 0.110 22);
+  --fp-photo-scrim: linear-gradient(to top, oklch(0.16 0.01 140 / 0.87) 0%, oklch(0.16 0.01 140 / 0.60) 30%, oklch(0.16 0.01 140 / 0.60) 40%, oklch(0.16 0.01 140 / 0) 60%);
+  --fp-photo-scrim-top: linear-gradient(to bottom, oklch(0.16 0.01 140 / 0.40) 0%, oklch(0.16 0.01 140 / 0) 30%);
+  --fp-e1: 0 1px 2px oklch(0 0 0 / 0.40), inset 0 1px 0 oklch(1 0 0 / 0.04); --fp-e2: 0 0 0 1px oklch(1 0 0 / 0.06), 0 24px 56px -12px oklch(0 0 0 / 0.60);
+}
+/* 3. Inside today's brand shell the ground is the shell's own, so a new page has no visible edge. */
+[data-surface="review"] { --fp-paper: oklch(0.9911 0 0); }
+[data-surface="review"]:is(.dark, .dark *):not([data-fp-theme="light"]), [data-surface="review"][data-fp-theme="dark"] { --fp-paper: oklch(0.1822 0 0); }
+/* 4. Type, space, shape, motion, measures. */
+[data-surface] {
+  --fp-font: var(--fp-font-inter, Inter), var(--fp-font-plex, "IBM Plex Sans Arabic"), "Dirham-Sans", ui-sans-serif, system-ui, sans-serif;
+  --fp-font-arabic: var(--fp-font-plex, "IBM Plex Sans Arabic"), var(--fp-font-inter, Inter), sans-serif;
+  --fp-text-display: 2.5rem; --fp-lh-display: 2.75rem; --fp-text-title: 1.75rem; --fp-lh-title: 2.125rem; --fp-text-heading: 1.125rem; --fp-lh-heading: 1.5rem;
+  --fp-text-body: 0.875rem; --fp-lh-body: 1.375rem; --fp-text-reading: 0.9375rem; --fp-lh-reading: 1.5rem; --fp-text-small: 0.8125rem; --fp-lh-small: 1.125rem;
+  --fp-text-label: 0.8125rem; --fp-lh-label: 1rem; --fp-text-caption: 0.75rem; --fp-lh-caption: 1rem; --fp-figure-xl: 2.75rem;
+  --fp-text-cell: var(--fp-text-body); --fp-lh-cell: var(--fp-lh-body);
+  --fp-s1: 0.25rem; --fp-s2: 0.5rem; --fp-s3: 0.75rem; --fp-s4: 1rem; --fp-s5: 1.5rem; --fp-s6: 2rem; --fp-s7: 3rem; --fp-s8: 4rem;
+  --fp-r-control: 0.625rem; --fp-r-card: 1rem; --fp-r-sheet: 1.5rem;
+  --fp-ease-standard: cubic-bezier(0.2, 0, 0, 1); --fp-ease-emphasis: cubic-bezier(0.16, 1, 0.3, 1);
+  --fp-d-instant: 90ms; --fp-d-fast: 160ms; --fp-d-base: 240ms; --fp-d-slow: 400ms; --fp-travel: 8px; --fp-travel-tile: 12px; --fp-scale-from: 0.98; --fp-scale-dialog: 0.97;
+  --fp-inset-page: 2rem; --fp-inset-row: 1rem; --fp-inset-panel: 1.5rem;
+  --fp-row-h: 3.25rem; --fp-row-head-h: 2.5rem; --fp-row-h-2: 4rem; --fp-row-h-s: 2.75rem;
+  --fp-control-h: 2.25rem; --fp-control-h-sm: 2rem; --fp-control-h-lg: 2.75rem; --fp-field-h: 2.5rem; --fp-field-h-sm: 2.25rem;
+  --fp-chip-h: 1.5rem; --fp-cell-x: 1rem; --fp-face-row: 2rem; --fp-tile-min: 13rem;
+  --fp-w-sidebar: 15.5rem; --fp-w-rail: 4.5rem; --fp-h-topbar: 3.5rem; --fp-h-phonenav: 4rem;
+  --fp-w-peek: 20rem; --fp-w-sheet-s: 26.25rem; --fp-w-sheet-m: 35rem; --fp-w-sheet: 40rem; --fp-w-sheet-wide: 55rem;
+  --fp-w-dialog-s: 25rem; --fp-w-dialog: 32.5rem; --fp-w-dialog-m: 40rem; --fp-w-dialog-l: 45rem; --fp-w-command: 42.5rem; --fp-w-toast: 26.25rem;
+  --fp-w-lane: 18.5rem; --fp-w-queue: 22.5rem; --fp-w-panel: 22.5rem; --fp-w-picker: 22.5rem; --fp-w-steps: 15rem; --fp-w-contents: 15rem; --fp-w-summary: 20rem; --fp-w-totals: 20rem; --fp-w-sections: 13.75rem; --fp-w-affects: 18.75rem; --fp-w-onpage: 12.5rem;
+  --fp-w-rail-inbox: 16rem; --fp-w-list-inbox: 23.75rem; --fp-w-review-side: 25rem; --fp-h-record: 9.5rem; --fp-h-hour: 3rem; --fp-h-room-bar: 3.5rem;
+  --fp-w-home: 80rem; --fp-w-index: 100rem; --fp-w-record: 75rem; --fp-w-create: 55rem; --fp-w-create-wide: 70rem; --fp-w-measure: 42.5rem; --fp-w-thread: 47.5rem; --fp-w-fields: 45rem;
+}
+[data-surface][data-fp-density="compact"], [data-surface] [data-fp-density="compact"] {
+  --fp-inset-panel: 1rem; --fp-row-h: 2.5rem; --fp-row-head-h: 2rem; --fp-row-h-2: 3.25rem; --fp-row-h-s: 2.25rem; --fp-text-cell: var(--fp-text-small); --fp-lh-cell: var(--fp-lh-small);
+  --fp-control-h: 2rem; --fp-control-h-sm: 1.75rem; --fp-field-h: 2rem; --fp-field-h-sm: 2rem; --fp-chip-h: 1.25rem; --fp-cell-x: 0.75rem; --fp-face-row: 1.5rem; --fp-tile-min: 10.5rem;
+}
+@media (width >= 90rem) { [data-surface] { --fp-inset-page: 3rem; } }
+@media (width < 80rem) { [data-surface] { --fp-inset-page: 1.5rem; } }
+@media (width < 48rem) {
+  [data-surface] { --fp-inset-page: 1rem; --fp-inset-panel: 1rem; --fp-text-display: 2rem; --fp-lh-display: 2.25rem; --fp-text-title: 1.5rem; --fp-lh-title: 1.875rem; --fp-figure-xl: 2.25rem; }
+}
+@media (pointer: coarse) {
+  [data-surface], [data-surface][data-fp-density="compact"], [data-surface] [data-fp-density="compact"] {
+    --fp-row-h: 3.5rem; --fp-row-head-h: 2.5rem; --fp-row-h-2: 4.25rem; --fp-row-h-s: 3rem; --fp-control-h: 2.75rem; --fp-control-h-sm: 2.75rem; --fp-control-h-lg: 3rem;
+    --fp-field-h: 2.75rem; --fp-field-h-sm: 2.75rem; --fp-chip-h: 1.5rem; --fp-cell-x: 1rem; --fp-face-row: 2.5rem; --fp-text-cell: var(--fp-text-body); --fp-lh-cell: var(--fp-lh-body);
+  }
+}
+/* 5. Base. Never a font-size on <html>: it is the rem. */
+@layer base {
+  html[data-surface] { scroll-behavior: auto; }
+  [data-surface]:not(html) {
+    font-family: var(--fp-font); font-size: var(--fp-text-body); line-height: var(--fp-lh-body); letter-spacing: -0.006em; font-optical-sizing: auto; color: var(--fp-ink); color-scheme: light;
+  }
+  [data-surface]:is(.dark, .dark *):not([data-fp-theme="light"]):not(html), [data-surface="brief"], [data-surface][data-fp-theme="dark"] { color-scheme: dark; }
+  [data-surface] *, [data-surface] *::before, [data-surface] *::after { border-color: var(--fp-line); outline-color: var(--fp-focus); }
+  [data-surface] ::selection { background: color-mix(in oklch, var(--fp-lime) 40%, transparent); color: inherit; }
+  [data-surface] { scrollbar-color: var(--fp-line-strong) transparent; accent-color: var(--fp-ink); }
+  [data-surface] :is(input, textarea, [contenteditable]) { caret-color: var(--fp-ink); }
+  @media (pointer: coarse) { [data-surface] :is(input, textarea, select) { font-size: 1rem; } }
+  [data-surface] :focus-visible {
+    outline: 2px solid var(--fp-focus); outline-offset: 2px;
+    --tw-ring-offset-shadow: 0 0 0 2px var(--fp-ground, var(--fp-surface)); --tw-ring-shadow: 0 0 0 7px var(--fp-focus-halo);
+    box-shadow: var(--tw-inset-shadow, 0 0 #0000), var(--tw-inset-ring-shadow, 0 0 #0000), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000);
+  }
+  [data-surface] [data-selected="true"], [data-surface] [aria-selected="true"] { --fp-ink-3: var(--fp-ink-2); }
+  [data-surface] [data-fp-user]:dir(rtl) { font-family: var(--fp-font-arabic); letter-spacing: 0; line-height: calc(1lh + 0.15em); text-align: start; }
+}
+/* 6. Calm: nothing travels, opacity still answers, nothing repeats. An important declaration in a layer beats the app-wide unlayered 0.01ms rule.
+   The values stand outside the layer, as those of section 4 do: inside it they would lose. */
+@media (prefers-reduced-motion: reduce) { [data-surface] { --fp-travel: 0px; --fp-travel-tile: 0px; --fp-scale-from: 1; --fp-scale-dialog: 1; } }
+[data-surface][data-fp-motion="calm"] { --fp-travel: 0px; --fp-travel-tile: 0px; --fp-scale-from: 1; --fp-scale-dialog: 1; }
+@layer base {
+  @media (prefers-reduced-motion: reduce) {
+    [data-surface] *, [data-surface] *::before, [data-surface] *::after {
+      transition-property: opacity, color, background-color, border-color, outline-color, fill, stroke !important; transition-duration: var(--fp-d-fast) !important;
+      animation-duration: var(--fp-d-fast) !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important;
+    }
+  }
+  [data-surface][data-fp-motion="calm"] *, [data-surface][data-fp-motion="calm"] *::before, [data-surface][data-fp-motion="calm"] *::after {
+    transition-property: opacity, color, background-color, border-color, outline-color, fill, stroke !important; transition-duration: var(--fp-d-fast) !important;
+    animation-duration: var(--fp-d-fast) !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important;
+  }
+}
+/* 7. More contrast, forced colours. Named three times, because the dark block is. */
+@media (prefers-contrast: more) {
+  [data-surface][data-surface][data-surface] { --fp-line: var(--fp-line-strong); --fp-ink-3: var(--fp-ink-2); }
+  [data-surface] [data-wash] { box-shadow: inset 0 0 0 1px currentColor; }
+}
+@media (forced-colors: active) {
+  [data-surface] [data-wash], [data-surface] [data-pill] { border: 1px solid CanvasText; }
+  [data-surface] [data-primary] { border: 1px solid ButtonText; background: ButtonFace; color: ButtonText; }
+  [data-surface] [data-selected="true"], [data-surface] [aria-selected="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
+  [data-surface] img { forced-color-adjust: none; }
+}
+/* 8. Console only: today's parts drawn inside a new screen read the new colours. */
+[data-surface="console"][data-surface] {
+  --background: var(--fp-paper); --foreground: var(--fp-ink); --card: var(--fp-surface); --card-foreground: var(--fp-ink); --popover: var(--fp-overlay); --popover-foreground: var(--fp-ink);
+  --primary: var(--fp-lime); --primary-foreground: var(--fp-on-lime); --secondary: var(--fp-fill); --secondary-foreground: var(--fp-ink); --muted: var(--fp-fill); --muted-foreground: var(--fp-ink-3);
+  --accent: var(--fp-fill); --accent-foreground: var(--fp-ink); --destructive: var(--fp-tone-bad-ink); --destructive-foreground: var(--fp-ink-inverse);
+  --success: var(--fp-tone-good-ink); --warning: var(--fp-tone-warn-ink); --info: var(--fp-tone-info-ink); --danger: var(--fp-tone-bad-ink); --border: var(--fp-line); --input: var(--fp-line-strong); --ring: var(--fp-focus);
+  --chart-1: var(--fp-chart-1); --chart-2: var(--fp-chart-2); --chart-3: var(--fp-chart-3); --chart-4: var(--fp-chart-4); --chart-5: var(--fp-line-strong);
+  --sidebar: var(--fp-paper); --sidebar-foreground: var(--fp-ink-2); --sidebar-primary: var(--fp-surface); --sidebar-primary-foreground: var(--fp-ink);
+  --sidebar-accent: var(--fp-fill); --sidebar-accent-foreground: var(--fp-ink); --sidebar-border: var(--fp-line); --sidebar-ring: var(--fp-focus);
+  --tone-neutral-dot: var(--fp-tone-neutral-dot); --tone-neutral-wash: var(--fp-tone-neutral-wash); --tone-neutral-ink: var(--fp-tone-neutral-ink);
+  --tone-good-dot: var(--fp-tone-good-dot); --tone-good-wash: var(--fp-tone-good-wash); --tone-good-ink: var(--fp-tone-good-ink);
+  --tone-warn-dot: var(--fp-tone-warn-dot); --tone-warn-wash: var(--fp-tone-warn-wash); --tone-warn-ink: var(--fp-tone-warn-ink);
+  --tone-bad-dot: var(--fp-tone-bad-dot); --tone-bad-wash: var(--fp-tone-bad-wash); --tone-bad-ink: var(--fp-tone-bad-ink);
+  --tone-info-dot: var(--fp-tone-info-dot); --tone-info-wash: var(--fp-tone-info-wash); --tone-info-ink: var(--fp-tone-info-ink);
+  --console-lime: var(--fp-lime); --radius-card: var(--fp-r-card); --shadow-card: var(--fp-e1);
+}
+/* 9. Keyframes, built on the travel and scale values, so calm needs no second copy. */
+@keyframes fp-enter { from { opacity: 0; transform: translateY(var(--fp-travel)) } }
+@keyframes fp-enter-tile { from { opacity: 0; transform: translateY(var(--fp-travel-tile)) } }
+@keyframes fp-exit { to { opacity: 0; transform: scale(var(--fp-scale-from)) } }
+@keyframes fp-fade { from { opacity: 0 } }
+@keyframes fp-fade-out { to { opacity: 0 } }
+@keyframes fp-pop { from { opacity: 0; transform: translateY(calc(var(--fp-travel) / 2)) } }
+@keyframes fp-dialog { from { opacity: 0; transform: scale(var(--fp-scale-dialog)) } }
+@keyframes fp-sheet-right { from { opacity: 0.6; transform: translateX(calc(var(--fp-travel) * 12)) } }
+@keyframes fp-sheet-right-out { to { opacity: 0; transform: translateX(calc(var(--fp-travel) * 12)) } }
+@keyframes fp-sheet-up { from { transform: translateY(calc(var(--fp-travel) * 12)) } }
+@keyframes fp-sweep { 50% { background-color: var(--fp-skeleton-sweep) } }
+@keyframes fp-spin { to { rotate: 360deg } }
+@keyframes fp-wash { from { background-color: var(--fp-brand-wash) } }
+/* 10. On a phone a menu, a list to pick from and a small panel are a bottom sheet. Radix positions them itself, so its wrapper is moved, and only its wrapper. */
+@media (width < 48rem) {
+  [data-surface] [data-radix-popper-content-wrapper]:has(> [data-fp-sheet]) { position: fixed !important; inset: auto 0 0 0 !important; transform: none !important; min-width: 100% !important; }
+}
+/* 11. Unlayered on purpose: the root layout puts utilities on <body>, and a utility beats a base rule. */
+html[data-surface] body { font-family: var(--fp-font); font-size: var(--fp-text-body); line-height: var(--fp-lh-body); background: var(--fp-paper); color: var(--fp-ink); }

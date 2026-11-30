@@ -1,0 +1,18 @@
+import { today } from './today.area'
+import { decisions } from './decisions.area'
+import { log } from './log.area'
+import { inbox } from './inbox.area'
+import { creators } from './creators.area'
+import { castings } from './castings.area'
+import { sell } from './sell.area'
+import { deliver } from './deliver.area'
+import { finance } from './finance.area'
+import { company } from './company.area'
+import { review } from './review.area'
+import { briefs } from './briefs.area'
+import { live } from './live.area'
+import { visits } from './visits.area'
+import type { Area } from '../rules'
+
+export const AREAS: readonly Area[] = [today, decisions, log, inbox, creators, castings, sell, deliver, finance, company, review, briefs, live, visits]
+export type AreaKey = 'today' | 'decisions' | 'log' | 'inbox' | 'creators' | 'castings' | 'sell' | 'deliver' | 'finance' | 'company' | 'review' | 'briefs' | 'live' | 'visits'

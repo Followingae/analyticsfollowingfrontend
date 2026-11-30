@@ -1,0 +1,75 @@
+/* Registers the platform's names with Tailwind v4. Imported once, by app/globals.css.
+   Every value is a var(--fp-*) that exists only inside [data-surface], so nothing outside can change. */
+@source not "../lib/cn.ts";
+@source not "../kit/catalogue.json";
+@source not "../generated";
+@source not "../**/*.test.mts";
+@source not "../../../tests";
+@theme inline {
+  --color-paper: var(--fp-paper); --color-surface: var(--fp-surface); --color-raised: var(--fp-raised); --color-overlay: var(--fp-overlay);
+  --color-fill: var(--fp-fill); --color-line: var(--fp-line); --color-line-strong: var(--fp-line-strong);
+  --color-ink: var(--fp-ink); --color-ink-2: var(--fp-ink-2); --color-ink-3: var(--fp-ink-3); --color-ink-inverse: var(--fp-ink-inverse);
+  --color-lime: var(--fp-lime); --color-on-lime: var(--fp-on-lime); --color-on-photo: var(--fp-on-photo); --color-brand-wash: var(--fp-brand-wash);
+  --color-focus: var(--fp-focus); --color-scrim: var(--fp-scrim); --color-scrim-sheet: var(--fp-scrim-sheet);
+  --color-tone-neutral-dot: var(--fp-tone-neutral-dot); --color-tone-neutral-wash: var(--fp-tone-neutral-wash); --color-tone-neutral-ink: var(--fp-tone-neutral-ink);
+  --color-tone-info-dot: var(--fp-tone-info-dot); --color-tone-info-wash: var(--fp-tone-info-wash); --color-tone-info-ink: var(--fp-tone-info-ink);
+  --color-tone-good-dot: var(--fp-tone-good-dot); --color-tone-good-wash: var(--fp-tone-good-wash); --color-tone-good-ink: var(--fp-tone-good-ink);
+  --color-tone-warn-dot: var(--fp-tone-warn-dot); --color-tone-warn-wash: var(--fp-tone-warn-wash); --color-tone-warn-ink: var(--fp-tone-warn-ink);
+  --color-tone-bad-dot: var(--fp-tone-bad-dot); --color-tone-bad-wash: var(--fp-tone-bad-wash); --color-tone-bad-ink: var(--fp-tone-bad-ink);
+  --text-display: var(--fp-text-display); --text-display--line-height: var(--fp-lh-display); --text-display--letter-spacing: -0.02em; --text-display--font-weight: 600;
+  --text-title: var(--fp-text-title); --text-title--line-height: var(--fp-lh-title); --text-title--letter-spacing: -0.016em; --text-title--font-weight: 600;
+  --text-heading: var(--fp-text-heading); --text-heading--line-height: var(--fp-lh-heading); --text-heading--letter-spacing: -0.011em; --text-heading--font-weight: 600;
+  --text-body: var(--fp-text-body); --text-body--line-height: var(--fp-lh-body); --text-body--letter-spacing: -0.006em; --text-body--font-weight: 400;
+  --text-reading: var(--fp-text-reading); --text-reading--line-height: var(--fp-lh-reading); --text-reading--letter-spacing: -0.008em; --text-reading--font-weight: 400;
+  --text-small: var(--fp-text-small); --text-small--line-height: var(--fp-lh-small); --text-small--letter-spacing: -0.003em; --text-small--font-weight: 400;
+  --text-label: var(--fp-text-label); --text-label--line-height: var(--fp-lh-label); --text-label--letter-spacing: -0.003em; --text-label--font-weight: 500;
+  --text-caption: var(--fp-text-caption); --text-caption--line-height: var(--fp-lh-caption); --text-caption--letter-spacing: 0em; --text-caption--font-weight: 400;
+  --spacing-s1: var(--fp-s1); --spacing-s2: var(--fp-s2); --spacing-s3: var(--fp-s3); --spacing-s4: var(--fp-s4);
+  --spacing-s5: var(--fp-s5); --spacing-s6: var(--fp-s6); --spacing-s7: var(--fp-s7); --spacing-s8: var(--fp-s8);
+  --spacing-inset-page: var(--fp-inset-page); --spacing-inset-panel: var(--fp-inset-panel); --spacing-inset-row: var(--fp-inset-row);
+  --spacing-row: var(--fp-row-h); --spacing-row-2: var(--fp-row-h-2); --spacing-row-s: var(--fp-row-h-s); --spacing-row-head: var(--fp-row-head-h);
+  --spacing-control: var(--fp-control-h); --spacing-control-sm: var(--fp-control-h-sm); --spacing-control-lg: var(--fp-control-h-lg);
+  --spacing-field: var(--fp-field-h); --spacing-field-sm: var(--fp-field-h-sm); --spacing-chip: var(--fp-chip-h);
+  --spacing-cell: var(--fp-cell-x); --spacing-face-row: var(--fp-face-row); --spacing-topbar: var(--fp-h-topbar); --spacing-phonenav: var(--fp-h-phonenav);
+  --radius-control: var(--fp-r-control); --radius-card: var(--fp-r-card); --radius-sheet: var(--fp-r-sheet);
+  --shadow-e1: var(--fp-e1); --shadow-e2: var(--fp-e2);
+  --ease-standard: var(--fp-ease-standard); --ease-emphasis: var(--fp-ease-emphasis);
+  --font-platform: var(--fp-font); --font-arabic: var(--fp-font-arabic);
+}
+@custom-variant coarse (@media (pointer: coarse));
+@custom-variant wide (@media (width >= 90rem));
+@custom-variant compact (&:where([data-fp-density="compact"], [data-fp-density="compact"] *));
+@utility figure-xl { font-size: var(--fp-figure-xl); line-height: 1; font-weight: 500; letter-spacing: -0.022em; font-variant-numeric: tabular-nums lining-nums; }
+@utility figure-l { font-size: 2rem; line-height: 1; font-weight: 500; letter-spacing: -0.02em; font-variant-numeric: tabular-nums lining-nums; }
+@utility figure-m { font-size: 1.375rem; line-height: 1.5rem; font-weight: 600; letter-spacing: -0.016em; font-variant-numeric: tabular-nums lining-nums; }
+@utility figure-s { font-size: 0.9375rem; line-height: 1.25rem; font-weight: 600; letter-spacing: -0.006em; font-variant-numeric: tabular-nums lining-nums; }
+@utility type-handle { font-feature-settings: "ss02" 1; }
+@utility text-cell { font-size: var(--fp-text-cell); line-height: var(--fp-lh-cell); }
+@utility dur-instant { --tw-duration: var(--fp-d-instant); transition-duration: var(--fp-d-instant); }
+@utility dur-fast { --tw-duration: var(--fp-d-fast); transition-duration: var(--fp-d-fast); }
+@utility dur-base { --tw-duration: var(--fp-d-base); transition-duration: var(--fp-d-base); }
+@utility dur-slow { --tw-duration: var(--fp-d-slow); transition-duration: var(--fp-d-slow); }
+@utility state-layer {
+  @media (hover: hover) { &:hover { background-image: linear-gradient(var(--fp-layer-hover), var(--fp-layer-hover)); } }
+  &:active { background-image: linear-gradient(var(--fp-layer-pressed), var(--fp-layer-pressed)); --fp-ink-3: var(--fp-ink-2); }
+}
+@utility lime-layer {
+  background-color: var(--fp-lime); color: var(--fp-on-lime);
+  @media (hover: hover) { &:hover { background-color: var(--fp-lime-hover); } }
+  &:active { background-color: var(--fp-lime-pressed); }
+}
+@utility lime-edge { box-shadow: inset 0 0 0 1.5px var(--fp-lime-edge); }
+@utility focus-inset { &:focus-visible { outline-offset: -2px; } }
+@utility hit-area { position: relative; &::after { content: ""; position: absolute; inset: var(--hit, -4px); border-radius: inherit; } }
+@utility media-edge { &::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 1px var(--fp-media-edge); } }
+@utility photo-scrim { background-image: var(--fp-photo-scrim); }
+@utility photo-scrim-top { background-image: var(--fp-photo-scrim-top); }
+@utility photo-disc { background-color: var(--fp-photo-disc); color: var(--fp-on-photo); }
+@utility photo-chip { background-color: var(--fp-photo-chip); color: var(--fp-on-photo); }
+@utility z-topbar { z-index: 20; }
+@utility z-float { z-index: 30; }
+@utility z-overlay { z-index: 40; }
+@utility z-popover { z-index: 45; }
+@utility z-toast { z-index: 60; }
+@utility z-tooltip { z-index: 70; }
+@utility dirham-sign { font-family: "Dirham-Sans", "Dirham", sans-serif; font-size: 0.86em; line-height: 1; }
