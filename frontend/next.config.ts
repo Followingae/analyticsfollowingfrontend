@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 import { AREAS } from "./src/platform/switches/areas";
-import { redirects as platformRedirects, rewrites as platformRewrites } from "./src/platform/switches/rules";
+import { built as platformBuilt, redirects as platformRedirects, rewrites as platformRewrites } from "./src/platform/switches/rules";
 
 const nextConfig: NextConfig = {
   // Stamped once per build. The office wall compares it with /tv/version and reloads itself
@@ -176,4 +176,5 @@ const nextConfig: NextConfig = {
   trailingSlash: false,
 };
 
+nextConfig.env = { ...nextConfig.env, ...platformBuilt() };
 export default nextConfig;

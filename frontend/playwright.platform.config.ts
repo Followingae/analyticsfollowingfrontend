@@ -8,6 +8,9 @@ import { defineConfig } from '@playwright/test'
 const copy = basename(dirname(process.cwd())), pictures = process.env.FP_SNAPSHOTS ?? join(tmpdir(), 'fp-snapshots')
 // The door of tests/platform/pace.ts, once it stands: the browser of a project that walks today's pages goes through it, loopback addresses too.
 const paced = process.env.FP_PACE ? { proxy: { server: process.env.FP_PACE, bypass: '<-loopback>' } } : {}
+// No browser of a test reaches the internet: every name but this PC's is unknown to it. A page of today that asks for a payment script or for a
+// picture from a store outside gets a failed request, at once, and the same one in every run. The door of pace.ts refuses the same for what goes through it.
+const sealed = { args: ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1'] }
 export default defineConfig({
   testDir: './tests/platform',
   globalSetup: './tests/platform/pace.ts',
@@ -22,7 +25,7 @@ export default defineConfig({
   updateSnapshots: 'none',
   snapshotPathTemplate: `${pictures.split('\\').join('/')}/kit/{arg}{ext}`,
   expect: { toHaveScreenshot: { threshold: 0.03, maxDiffPixels: 10, animations: 'disabled', caret: 'hide' } },
-  use: { browserName: 'chromium', viewport: { width: 1280, height: 800 }, locale: 'en-GB', timezoneId: 'Asia/Dubai', colorScheme: 'light' },
+  use: { browserName: 'chromium', viewport: { width: 1280, height: 800 }, locale: 'en-GB', timezoneId: 'Asia/Dubai', colorScheme: 'light', launchOptions: sealed },
   projects: [
     { name: 'kit', testMatch: 'kit.spec.ts' },
     { name: 'a11y', testMatch: 'a11y.spec.ts' },

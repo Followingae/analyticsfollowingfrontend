@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { age, clock, dayKey, dayLabel, due, fromWall, full, moment, past, workingDays } from '@/platform/lib/time.pure'
+import { age, clock, dayKey, dayLabel, due, fromWall, full, held, moment, past, workingDays } from '@/platform/lib/time.pure'
 
 // Monday 30 November 2026, 14:00 in Dubai.
 const now = '2026-11-30T10:00:00Z', at = (day: string, time: string) => fromWall(day, time)
@@ -58,4 +58,9 @@ test('working days: Monday to Friday, without the holidays', () => {
   const vectors = [['2026-11-27', '2026-11-30', 1], ['2026-11-30', '2026-12-04', 4], ['2026-11-30', '2026-11-30', 0], ['2026-12-04', '2026-11-30', 0], ['2026-11-28', '2026-11-29', 0], ['2026-11-30T21:00:00Z', '2026-12-02', 1]] as const
   for (const [from, to, n] of vectors) assert.equal(workingDays(from, to), n)
   assert.equal(workingDays('2026-11-30', '2026-12-04', ['2026-12-01', '2026-12-02']), 2)
+})
+test('held: how long something has been where it is, in words', () => {
+  // The days are UAE calendar days: 23:30 on Sunday in Dubai is yesterday at 14:00 on Monday, whatever the hours between.
+  for (const [since, text] of [[at('2026-11-30', '09:00'), 'today'], [at('2026-11-29', '23:30'), '1 day'], ['2026-11-27', '3 days'], [at('2026-11-27', '16:10'), '3 days'], ['2026-10-31', '30 days']] as const) assert.equal(held(since, now), text)
+  for (const none of [null, undefined, '', 'soon', '2026-12-01', at('2026-12-01', '09:00')]) assert.equal(held(none, now), null)
 })

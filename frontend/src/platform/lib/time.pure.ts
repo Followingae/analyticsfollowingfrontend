@@ -85,6 +85,14 @@ export function age(since: At | null | undefined, promised: At | null | undefine
   if (days <= 0) return { text: 'Today', tone: 'neutral', chip: false, late: false }
   return { text: `${days}d`, tone: days >= limit[1] ? 'bad' : days >= limit[0] ? 'warn' : 'neutral', chip: true, late: false }
 }
+/** How long something has been where it is, in words, for a sentence: "With Talent, 3 days". UAE calendar days, as age counts them.
+ *  today, 1 day, 3 days. null when nobody knows since when, and for a time that has not come. */
+export function held(since: At | null | undefined, now: At): string | null {
+  const s = moment(since)
+  if (s === null) return null
+  const days = daysFrom(s.day, nowOf(now).day)
+  return days < 0 ? null : days === 0 ? 'today' : days === 1 ? '1 day' : `${days} days`
+}
 /** "Friday 27 November 2026, 16:10 UAE", the tooltip of every time. */
 export function full(at: At | null | undefined): string | null {
   const m = moment(at)

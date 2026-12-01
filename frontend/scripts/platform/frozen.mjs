@@ -16,9 +16,10 @@ export const ALLOWED = {
   'src/app/globals.css': [{ line: '@import "../platform/foundations/theme.css";', where: 'directly after the ui2 import', at: (c) => /^@import .*ui2/.test(c.before) }],
   'next.config.ts': [
     { line: 'import { AREAS } from "./src/platform/switches/areas";', where: 'after the first import', at: (c) => c.first === 1 },
-    { line: 'import { redirects as platformRedirects, rewrites as platformRewrites } from "./src/platform/switches/rules";', where: 'after the first import', at: (c) => c.first === 1 },
+    { line: 'import { built as platformBuilt, redirects as platformRedirects, rewrites as platformRewrites } from "./src/platform/switches/rules";', where: 'after the first import', at: (c) => c.first === 1 },
     { line: 'beforeFiles: platformRewrites(AREAS),', where: 'the first key of the object rewrites returns', at: (c) => c.before === 'return {' },
     { line: '...platformRedirects(AREAS),', where: 'the first entry of the array redirects returns', at: (c) => c.before === 'return [' },
+    { line: 'nextConfig.env = { ...nextConfig.env, ...platformBuilt() };', where: 'directly before the default export', at: (c) => c.after.startsWith('export default') },
   ],
   'src/app/work/layout.tsx': [{ line: SYNC, where: 'among the imports', at: imports }, { line: MOUNT, where: 'after DocumentTitle', at: (c) => c.before.includes('<DocumentTitle') }],
   'src/app/superadmin/layout.tsx': [{ line: SYNC, where: 'among the imports', at: imports }, { line: MOUNT, where: 'after DocumentTitle', at: (c) => c.before.includes('<DocumentTitle') }],
@@ -64,8 +65,12 @@ export function frozen({ root }) {
     problems.push(`${full}: a new file outside the folders of the platform.`)
   }
   // What git holds of our files, not what a checkout with its own line ends made of them.
-  const eol = git('ls-files', '--eol', '--', ...added.map((f) => (prefix === '' ? f : `${prefix}/${f}`)).slice(0, 4000)).split('\n').filter(Boolean)
-  for (const row of added.length ? eol : []) { const m = /^i\/(\S+)\s+w\/\S+\s+attr\/\S*\s*\t(.+)$/.exec(row); if (m && (m[1] === 'crlf' || m[1] === 'mixed')) problems.push(`${here(m[2]) ?? m[2]}: held with CR line ends. New files keep LF.`) }
+  // The whole application folder is asked for and the new files are picked from the answer: a command line cannot carry a thousand paths.
+  const ours = new Set(added), eol = added.length ? git('ls-files', '--eol', '--full-name', '--', '.').split('\n').filter(Boolean) : []
+  for (const row of eol) {
+    const m = /^i\/(\S+)\s+w\/\S+\s+attr\/\S*\s*\t(.+)$/.exec(row), file = m ? here(m[2]) : null
+    if (m && file !== null && ours.has(file) && (m[1] === 'crlf' || m[1] === 'mixed')) problems.push(`${file}: held with CR line ends. New files keep LF.`)
+  }
   return { problems, seen }
 }
 

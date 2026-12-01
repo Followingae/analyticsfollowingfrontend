@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test, type APIRequestContext } from '@playwright/test'
 import { API_ROOT, PATH } from '@/platform/data/wire.pure'
@@ -15,8 +15,9 @@ interface Answer { status: number; to: string | null; page: string | null }
 type Table = Readonly<Record<string, Answer>>
 const sample = (at: string): string => at.replace(/\/:path\*$/, '/a/b').replace(/:number\b/, '1').replace(/:\w+(?:\([^)]*\))?/g, ID)
 const spellings = (at: string): string[] => (at.startsWith('=') ? [at.slice(1)] : [`/work${at}`, `/superadmin${at}`])
-/** Every address an area draws or forwards, in both spellings, with a made-up id where one is carried. */
+/** Every address an area draws or forwards, in both spellings, with a made-up id where one is carried, and once more with the query key a screen waits for. */
 const ofArea = (a: Area): string[] => [...a.screens.map(([at]) => at), ...a.forwards.map(([from]) => from)].flatMap(spellings).map(sample)
+  .concat(a.screens.flatMap(([at, , , o]) => (o?.query === undefined ? [] : spellings(at).map((s) => `${sample(s)}?${o.query}=x`))))
 const ready = AREAS.filter((a) => a.ready)
 const cookieOf = (keys: readonly string[]): Record<string, string> => (keys.length === 0 ? {} : { Cookie: `${COOKIE}=${[...keys].sort().join('.')}` })
 /** The page file that drew an answer: its own chunk, named in the document. Two builds name it alike but for the hash. */
@@ -80,7 +81,7 @@ test.describe('every area off', () => {
     expect(differs).toEqual([])
   })
   test('nothing under the platform folder can be opened', async ({ request }) => {
-    for (const at of ['/platform', '/platform/creators/all', '/platform/review/queue', '/platform/visits/report', '/platform/kit-frame/core/a']) {
+    for (const at of ['/platform', '/platform/creators/all', '/platform/review/queue', '/platform/visits/report', '/platform/kit-frame/core/a', '/platform/kit-frame/G1/a.png', '/platform/creators/manifest.webmanifest']) {
       const a = await ask(request, at)
       if (MASTER) expect({ at, status: a.status, to: a.to }).toEqual({ at, status: 307, to: '/' })
       else expect({ at, status: a.status }).toEqual({ at, status: 404 })
@@ -99,6 +100,15 @@ test.describe('every area off', () => {
     await page.goto(`${origin()}/login`)
     await page.waitForLoadState('networkidle')
     expect(asked).toEqual([])
+  })
+  test('the browser of a test reaches nothing outside this PC', async ({ page }) => {
+    // Today's pages ask for a payment script and for pictures of a store on the internet. Here each such request fails at once, and none is answered.
+    const answered: string[] = [], outside = (url: string): boolean => /^https?:/.test(url) && !['localhost', '127.0.0.1'].includes(new URL(url).hostname)
+    page.on('response', (r) => { if (outside(r.url())) answered.push(r.url().slice(0, 120)) })
+    for (const at of ['/login', '/pricing', '/how']) { await page.goto(origin() + at); await page.waitForLoadState('networkidle') }
+    const probe = await page.evaluate(() => fetch('https://example.com/', { mode: 'no-cors' }).then(() => 'answered', () => 'refused'))
+    expect(probe).toBe('refused')
+    expect(answered).toEqual([])
   })
   test('a page of the team asks for the switches when the master is on, and for nothing when it is off', async ({ context, page }) => {
     await signIn(context, 'founder')
@@ -141,6 +151,27 @@ test.describe('areas that are ready', () => {
     await page.goto(origin() + first.at)
     await page.waitForURL(/\/login/)
     expect(new URL(page.url()).searchParams.get('next')).toBe(first.at)
+  })
+})
+
+test.describe('the Kit', () => {
+  const FRAME = '/system/kit/frame/', kit = ready.find((a) => a.screens.some(([at]) => at.startsWith(FRAME)))
+  test.skip(!MASTER || kit === undefined || process.env.NEXT_PUBLIC_PLATFORM_KIT !== '1', 'The area that holds the Kit is not ready, or this build was made without the Kit.')
+  test('every frame of the Kit sends a person who is signed out to the login', async ({ context, page }) => {
+    test.setTimeout(600_000)
+    // One frame of every owner: each is a route of its own, so each is asked.
+    const frames = join(__dirname, '..', '..', '..', 'src', 'platform', 'generated', 'frames'), wrong: string[] = []
+    await context.addCookies([{ name: COOKIE, value: ready.map((a) => a.key).sort().join('.'), url: origin() }])
+    for (const file of readdirSync(frames).filter((f) => f.endsWith('.ts')).sort()) {
+      const id = /^ {2}'([^']+)':/m.exec(readFileSync(join(frames, file), 'utf8'))?.[1]
+      if (id === undefined) continue
+      const at = `/work${FRAME}${file.replace(/\.ts$/, '')}/${id}`
+      await page.goto(origin() + at)
+      const there = await page.waitForURL(/\/login/, { timeout: 15_000 }).then(() => true, () => false)
+      if (!there || new URL(page.url()).searchParams.get('next') !== at) wrong.push(`${at}: a person who is signed out ends at ${new URL(page.url()).pathname}`)
+      await page.goto('about:blank')
+    }
+    expect(wrong).toEqual([])
   })
 })
 

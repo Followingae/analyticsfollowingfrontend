@@ -3,12 +3,15 @@ import { BRAND_SAFE, excused, inLayer, schema, where } from './where.mjs'
 
 const GLOBALS = { fetch: 'data/http (call, page, file)', localStorage: 'bridge/store', sessionStorage: 'bridge/store', indexedDB: 'bridge/store', confirm: 'an action with its confirm (data/act)', alert: 'a receipt or an error on the row', prompt: 'a form' }
 const HOSTS = new Set(['window', 'globalThis', 'self'])
+const NOW = 'useNow() of lib/now in a component (the helpers of lib/time.pure take it as their now), and a time given by the caller anywhere else'
 export const calls = {
   meta: { type: 'problem', schema, messages: { no: '{{what}} is not called here: use {{use}}.' } },
   create(context) {
     const w = where(context.filename)
     if (w.layer === null || ['api', 'api/brand', 'api/public', 'bridge', 'switches'].includes(w.layer) || w.top === 'generated' || w.test || excused(context, w)) return {}
     const tell = (node, what, use) => context.report({ node, messageId: 'no', data: { what, use } })
+    // Who may read the device's clock: lib/now, which gives it to everybody, and the layers that time a request, a retry or a wait and draw nothing.
+    const clockFree = (w.layer === 'lib' && w.name === 'now') || w.layer === 'data' || w.top === 'shell'
     const scopeOf = (node) => context.sourceCode.getScope(node)
     const free = (node) => { for (let s = scopeOf(node); s; s = s.upper) { const v = s.set.get(node.name); if (v) return v.defs.length === 0 } return true }
     return {
@@ -26,6 +29,13 @@ export const calls = {
         if (node.object.type === 'Identifier' && node.object.name === 'console') tell(node, 'console', 'ports.report for what went wrong, nothing for the rest')
       },
       JSXAttribute(node) { if (node.name.name === 'dangerouslySetInnerHTML') tell(node, 'dangerouslySetInnerHTML', 'UserText for what a person typed, core/media/document for the HTML of an email') },
+      // The time now has one source, lib/now: a story then stands still at the Kit's clock, and every "3 days" on a page turns over in the same minute.
+      CallExpression(node) {
+        const c = node.callee
+        if (clockFree || c.type !== 'MemberExpression' || c.computed || c.object.type !== 'Identifier' || c.object.name !== 'Date' || c.property.name !== 'now' || !free(c.object)) return
+        tell(node, 'Date.now()', NOW)
+      },
+      NewExpression(node) { if (!clockFree && node.callee.type === 'Identifier' && node.callee.name === 'Date' && node.arguments.length === 0 && free(node.callee)) tell(node, 'new Date() without a time', NOW) },
       ImportDeclaration(node) {
         if (node.source.value !== 'next/navigation' || node.importKind === 'type') return
         if (w.layer === 'lib' && w.name === 'address') return

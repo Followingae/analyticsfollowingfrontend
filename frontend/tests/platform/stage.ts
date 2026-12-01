@@ -45,6 +45,10 @@ export async function open(page: Page, id: string, q: Query = {}): Promise<Omit<
   await page.goto(`${ORIGIN}/index.html?${query.toString()}`)
   await page.locator('[data-fp-ready]').first().waitFor({ state: 'attached', timeout: 20_000 })
   await page.evaluate(() => document.fonts.ready.then(() => undefined))
+  // A story is looked at when it has settled: every read is answered, but for those its story never answers, and what the answers changed is drawn.
+  // A failed read fails at once on the stage, so a story of an error is seen as the error and never as the loading before it.
+  await page.waitForFunction(() => (window.fpFetching?.() ?? 0) <= (window.fpHeld ?? 0), undefined, { timeout: 15_000 })
+  await page.evaluate(() => new Promise<void>((done) => { requestAnimationFrame(() => requestAnimationFrame(() => done())) }))
   return page.evaluate(() => ({
     stories: Object.entries(window.fpStories ?? {}).map(([name, s]) => ({ name, alone: s.alone === true, noPicture: s.noPicture === true, roles: [...(s.roles ?? [])], play: [...(s.play ?? [])].map((p) => ({ press: p.press, expect: String(p.expect) })) })),
     density: window.fpModule?.density === true, surfaces: [...(window.fpModule?.surfaces ?? [])],

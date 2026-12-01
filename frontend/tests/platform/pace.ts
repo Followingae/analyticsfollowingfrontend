@@ -6,10 +6,15 @@ import net from 'node:net'
    through this door: it passes everything on unchanged, and lets at most sixty requests in ten seconds through to the sealed server. The rest wait.
    Started once per run by playwright.platform.config.ts, which gives its address (FP_PACE) to the projects that need it.
    Every request goes out on a connection of its own, and one that is not answered in half a minute is ended with a 502: a page of today waits for
-   an answer for ever, and a test would wait with it. */
+   an answer for ever, and a test would wait with it.
+   Nothing leaves this PC through it: a request for any host but this one is answered 502 here, as the browser's own resolver refuses it in the
+   projects that do not come through this door (playwright.platform.config.ts). A page of today asks for a payment script and for pictures of a
+   store on the internet; a test run must reach neither, and a picture must not depend on what arrived from outside. */
 const WINDOW_MS = 10_000, MOST = 60, ANSWER_MS = 30_000
 const fresh = new http.Agent({ keepAlive: false })
 const here = (host: string): string => (host === 'localhost' ? '127.0.0.1' : host)
+/** This PC, by any of its names. */
+export const local = (host: string): boolean => host === 'localhost' || host === '127.0.0.1' || host === '[::1]' || host === '::1'
 
 export default async function pace(): Promise<() => Promise<void>> {
   const paced = process.env.FP_SERVER ? new URL(process.env.FP_SERVER).host : null, sent: number[] = []
@@ -33,11 +38,14 @@ export default async function pace(): Promise<() => Promise<void>> {
       res.on('close', () => { if (!res.writableEnded) out.destroy() })
       req.pipe(out)
     }
+    if (!local(to.hostname)) { res.writeHead(502); res.end(); return }
     if (to.host === paced) void turn().then(pass); else pass()
   })
   // A secure address is passed through as it is: nothing of it is read here.
   server.on('connect', (req, socket, head) => {
-    const [host, port] = (req.url ?? '').split(':'), up = net.connect(Number(port) || 443, here(host ?? ''), () => { socket.write('HTTP/1.1 200 Connection Established\r\n\r\n'); up.write(head); up.pipe(socket); socket.pipe(up) })
+    const [host, port] = (req.url ?? '').split(':')
+    if (!local(host ?? '')) { socket.end('HTTP/1.1 502 Bad Gateway\r\n\r\n'); return }
+    const up = net.connect(Number(port) || 443, here(host ?? ''), () => { socket.write('HTTP/1.1 200 Connection Established\r\n\r\n'); up.write(head); up.pipe(socket); socket.pipe(up) })
     up.on('error', () => socket.destroy())
     socket.on('error', () => up.destroy())
   })

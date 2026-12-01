@@ -3,10 +3,10 @@ import type { IconKey } from './map'
 
 /** One glyph per kind of thing, drawn where the thing stands outside its own list. A kind without one does not compile. */
 export const ENTITY_ICON: Readonly<Record<Kind, IconKey>> = {
-  creator: 'userRound', client: 'building2', merchant: 'store', merchant_lead: 'contactRound', deal: 'handshake', proposal: 'fileText', share_link: 'share2', campaign: 'megaphone', booking: 'calendarClock',
-  app_campaign: 'smartphone', participant: 'userCheck', agent_thread: 'sparkle', review_item: 'imagePlay', enrolment: 'fileSignature', casting: 'clapperboard', list: 'listChecks', client_list: 'map', invoice: 'receiptText',
-  payable: 'banknote', payout_run: 'banknote', withdrawal: 'handCoins', receipt_claim: 'ticket', contract: 'signature', log_entry: 'notebookPen', brief: 'clipboardList', conversation: 'messagesSquare', decision: 'badgeCheck',
-  calendar_item: 'calendarDays', person: 'briefcase', account: 'idCard', broadcast: 'radio', report: 'chartColumn',
+  creator: 'userRound', client: 'building2', merchant: 'store', merchant_lead: 'store', deal: 'handshake', proposal: 'fileText', share_link: 'share2', campaign: 'megaphone', booking: 'calendarClock',
+  app_campaign: 'smartphone', participant: 'userRound', agent_thread: 'messagesSquare', review_item: 'imagePlay', enrolment: 'fileSignature', casting: 'clapperboard', list: 'listChecks', client_list: 'listChecks', invoice: 'receiptText',
+  payable: 'banknote', payout_run: 'banknote', withdrawal: 'banknote', receipt_claim: 'banknote', contract: 'signature', log_entry: 'clipboardList', brief: 'notebookPen', conversation: 'messagesSquare', decision: 'badgeCheck',
+  calendar_item: 'calendarDays', person: 'circleUserRound', account: 'circleUserRound', broadcast: 'radio', report: 'chartColumn',
 }
 /** What one of them is called, in a tooltip, a search group and the type line of a peek. */
 export const ENTITY_LABEL: Readonly<Record<Kind, string>> = {

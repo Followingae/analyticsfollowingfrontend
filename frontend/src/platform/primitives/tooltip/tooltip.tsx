@@ -9,7 +9,7 @@ import type { TooltipContentProps, TooltipProps, TooltipProviderProps, TooltipTr
    The bubble is said as the description of its trigger and through nothing else: it is hidden from a reader that walks the page, which would
    otherwise find the same words a second time, loose at the end of the page. */
 const BUBBLE = [
-  'z-tooltip w-fit max-w-70 rounded-control bg-ink px-[0.625rem] py-[0.375rem] text-small text-ink-inverse [--fp-ground:var(--fp-ink)]',
+  'z-tooltip w-fit max-w-(--fp-w-tooltip) rounded-control bg-ink px-[0.625rem] py-[0.375rem] text-small text-ink-inverse [--fp-ground:var(--fp-ink)]',
   'animate-[fp-fade_var(--fp-d-fast)_var(--fp-ease-standard)] data-[state=closed]:animate-[fp-fade-out_var(--fp-d-instant)_var(--fp-ease-standard)_forwards]',
 ].join(' ')
 

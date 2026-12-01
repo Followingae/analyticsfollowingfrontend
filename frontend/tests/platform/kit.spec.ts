@@ -19,6 +19,38 @@ async function overflow(page: Page): Promise<string[]> {
 }
 
 test('the stage is given', () => { expect(staged(), 'FP_STAGE names the folder scripts/platform/stage.mjs wrote').toBe(true) })
+/* The stage's self test. The Dirham sign is drawn by a face of its own that the stage copies beside the page. A stage whose face did not load would
+   draw the fallback's glyph into every picture and nothing else would notice, so the sign is drawn here and the face that drew it is checked. */
+test('the stage draws the Dirham sign with its own face', async ({ page }) => {
+  const first = ids()[0]
+  test.skip(first === undefined, 'The stage holds no module.')
+  if (first === undefined) return
+  const problems = await serve(page)
+  await open(page, first)
+  const drawn = await page.evaluate(async () => {
+    const SIGN = String.fromCharCode(0x20c3)
+    const span = (family: string | null): HTMLElement => {
+      const el = document.createElement('span')
+      el.className = 'dirham-sign'
+      el.textContent = SIGN
+      el.style.fontSize = '64px'
+      if (family !== null) el.style.fontFamily = family
+      document.body.append(el)
+      return el
+    }
+    const ours = span(null), fallback = span('sans-serif'), family = getComputedStyle(ours).fontFamily
+    const faces = await document.fonts.load(`64px ${family.split(',')[0] ?? ''}`, SIGN).catch(() => [])
+    const out = { family, loaded: faces.filter((f) => f.status === 'loaded').map((f) => f.family.replace(/"/g, '')), width: ours.getBoundingClientRect().width, fallback: fallback.getBoundingClientRect().width }
+    ours.remove()
+    fallback.remove()
+    return out
+  })
+  expect(drawn.family.replace(/"/g, ''), 'the class of the sign names the Dirham face first').toMatch(/^Dirham-Sans(?:,|$)/)
+  expect(drawn.loaded, 'the Dirham face did not load on the stage: its file is missing from the fonts folder').toContain('Dirham-Sans')
+  expect(drawn.width, 'the sign has no width').toBeGreaterThan(0)
+  expect(drawn.width, 'the sign is as wide as the fallback draws it, so the fallback drew it').not.toBe(drawn.fallback)
+  expect(problems).toEqual([])
+})
 for (const id of ids()) {
   test.describe(id, () => {
     for (const look of LOOKS) {

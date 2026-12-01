@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import test from 'node:test'
 import { p75, Vitals } from '@/platform/data/vitals'
@@ -6,7 +7,7 @@ import { hrefOf, idOf, menuOf, opens } from '@/platform/shell/nav'
 import type { ScreenManifest } from '@/platform/shell/manifest'
 import type { Viewer } from '@/platform/access/viewer'
 import { AREAS } from '@/platform/switches/areas'
-import { area, HIDDEN, redirects, rewrites, screenAt, touches, type Area, type Rule } from '@/platform/switches/rules'
+import { area, built, HIDDEN, redirects, rewrites, screenAt, touches, type Area, type Rule } from '@/platform/switches/rules'
 
 /** Next's own reader of a source, the one that decides in a build. */
 const { pathToRegexp } = createRequire(import.meta.url)('next/dist/compiled/path-to-regexp') as { pathToRegexp: (source: string) => RegExp }
@@ -18,7 +19,7 @@ const full = (at: string): string => (at.startsWith('=') ? at.slice(1) : `/work$
 
 test('rules: how many, with every area ready, with none, and with the master off', () => {
   assert.equal(rewrites(ALL, true).length, 103)
-  assert.equal(redirects(ALL, true).length, 232)
+  assert.equal(redirects(ALL, true).length, 231)
   assert.deepEqual([rewrites(ALL, false).length, redirects(ALL, false).length], [0, 0])
   assert.deepEqual([rewrites(AREAS, false).length, redirects(AREAS, false).length], [0, 0])
   const none = AREAS.map((a) => ({ ...a, ready: false }))
@@ -78,6 +79,31 @@ test('rules: no query is lost and no fallback is dead', () => {
   const moves = redirects(ALL, true).filter((r) => r.source !== HIDDEN && r.missing === undefined)
   for (const r of moves) assert.ok(!moves.some((m) => m.source === r.destination.split('?')[0] && m.destination.split('?')[0] === r.source), `${r.source} and ${r.destination} send to each other`)
 })
+test('rules: what a build is made with is always said, empty when it is unset', () => {
+  // Next writes in only what is set. Left out, "is the Kit asked for" would be read while the page runs, and the Kit would be in every build.
+  const was = { ...process.env }
+  delete process.env.NEXT_PUBLIC_PLATFORM
+  delete process.env.NEXT_PUBLIC_PLATFORM_KIT
+  assert.deepEqual(built(), { NEXT_PUBLIC_PLATFORM: '', NEXT_PUBLIC_PLATFORM_KIT: '' })
+  process.env.NEXT_PUBLIC_PLATFORM = '1'
+  assert.equal(built().NEXT_PUBLIC_PLATFORM, '1')
+  for (const k of ['NEXT_PUBLIC_PLATFORM', 'NEXT_PUBLIC_PLATFORM_KIT']) { const v = was[k]; if (v === undefined) delete process.env[k]; else process.env[k] = v }
+})
+test('rules: no fallback stands on an address that has a page today', () => {
+  // What the tag's build answers at every address, recorded once. A fallback is a redirect while the area is off, so on a page of today it would take the page away.
+  const today = JSON.parse(readFileSync(new URL('../e2e/today.json', import.meta.url), 'utf8')) as Record<string, { status: number }>
+  const ID = '00000000-0000-4000-8000-000000000001', wrong: string[] = []
+  for (const a of AREAS) for (const [at, , , o] of a.screens) {
+    if (o?.fallback === undefined || o.open) continue
+    // An address is written here as routes.spec wrote it into the table: a/b for a rest, 1 for a number, the made-up id for any other place.
+    for (const address of (at.startsWith('=') ? [at.slice(1)] : [`/work${at}`, `/superadmin${at}`]).map((s) => s.replace(/\/:path\*$/, '/a/b').replace(/:number\b/, '1').replace(/:\w+(?:\([^)]*\))?/g, ID))) {
+      const was = today[address]
+      if (was === undefined) wrong.push(`${address}: the table of today's answers does not hold it, so nobody knows whether it has a page`)
+      else if (was.status === 200) wrong.push(`${a.key} ${address}: has a page today and a fallback to ${o.fallback}`)
+    }
+  }
+  assert.deepEqual(wrong, [])
+})
 test('rules: addresses the bells hold that are dead today are forwarded whatever is on', () => {
   const always = redirects(AREAS.map((a) => ({ ...a, ready: false })), true).filter((r) => r.has === undefined && r.missing === undefined).map((r) => r.source)
   for (const at of ['/admin/proposals/:id', '/work/sourcing/:id', '/admin/campaigns/:id', '/admin/campaigns/:id/review-selections']) assert.ok(always.includes(at), at)
@@ -122,6 +148,8 @@ test('vitals: the third quarter, with the presses the browser did not report cou
 test('rules: the folder of the new pages is nobody\'s address, and the files beside it are served', () => {
   const hidden = pathToRegexp(HIDDEN)
   for (const at of ['/platform', '/platform/creators/all', '/platform/kit-frame/core/a/b', '/platform/manifest.webmanifest/x', '/platform/today']) assert.ok(hidden.test(at), at)
+  // Only a file directly in the folder is let through: a deeper address that ends like one is hidden with the rest.
+  for (const at of ['/platform/kit-frame/G1/a.png', '/platform/creators/manifest.webmanifest', '/platform/a/icon-192.png', '/platform/icon-192.png/x', '/platform/a.png.txt']) assert.ok(hidden.test(at), at)
   for (const at of ['/platform/manifest.webmanifest', '/platform/icon-192.png', '/platform/apple-touch-icon.png', '/platforms', '/work/platform']) assert.ok(!hidden.test(at), at)
   assert.equal(redirects(AREAS, true)[0]?.source, HIDDEN)
 })

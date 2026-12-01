@@ -27,3 +27,8 @@ test('every key of the closed list is drawn by exactly one of the two sets, and 
   assert.deepEqual(drawn.sort(), [...keys].sort())
   for (const k of KINDS) assert.ok(keys.has(ENTITY_ICON[k]) && ENTITY_LABEL[k].length > 2, k)
 })
+test('the glyph of every kind is the one the contract names', () => {
+  const table = 'creator userRound, client building2, merchant store, merchant_lead store, deal handshake, proposal fileText, share_link share2, campaign megaphone, booking calendarClock, app_campaign smartphone, participant userRound, agent_thread messagesSquare, review_item imagePlay, enrolment fileSignature, casting clapperboard, list listChecks, client_list listChecks, invoice receiptText, payable banknote, payout_run banknote, withdrawal banknote, receipt_claim banknote, contract signature, log_entry clipboardList, brief notebookPen, conversation messagesSquare, decision badgeCheck, calendar_item calendarDays, person circleUserRound, account circleUserRound, broadcast radio, report chartColumn'
+  assert.deepEqual({ ...ENTITY_ICON }, Object.fromEntries(table.split(', ').map((pair) => pair.split(' '))))
+  assert.equal(Object.keys(ENTITY_ICON).length, KINDS.length)
+})

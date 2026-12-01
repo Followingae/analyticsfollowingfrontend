@@ -17,15 +17,17 @@ import { Receipts } from '@/platform/data/receipts'
 import { ConsoleScope, IslandScope, type Look, type Surface } from '@/platform/foundations/scope'
 import { hrefOf } from '@/platform/lib/entity'
 import { KeysProvider, useKeys } from '@/platform/lib/keys'
+import { NowProvider } from '@/platform/lib/now'
+import type { At } from '@/platform/lib/time.pure'
 import { NO_MODULES, type Modules } from '@/platform/shell/modules'
 import { LiveRegion, makeAnnouncer, AnnounceContext } from './announce'
 
-interface DataProps { viewer: Viewer; ports: Ports; /** The one the shell has read the person with. Left out: a client of its own. */ client?: QueryClient | undefined; children: ReactNode }
+interface DataProps { viewer: Viewer; ports: Ports; /** The one the shell has read the person with. Left out: a client of its own. */ client?: QueryClient | undefined; /** The Kit only: a clock that stands still. Left out: the device's, read once a minute. */ now?: At | undefined; children: ReactNode }
 const SheetsHere = (): Sheets => createSheets()
 /** Who is reading, what they can ask for, and where answers are kept. A slot stands in this alone until it has something to show. */
-export function RootData({ viewer, ports, client, children }: DataProps) {
+export function RootData({ viewer, ports, client, now, children }: DataProps) {
   const [own] = useState(makeClient)
-  return <QueryClientProvider client={client ?? own}><ViewerProvider viewer={viewer}><PortsProvider value={ports}><MoneyGround>{children}</MoneyGround></PortsProvider></ViewerProvider></QueryClientProvider>
+  return <QueryClientProvider client={client ?? own}><ViewerProvider viewer={viewer}><PortsProvider value={ports}><NowProvider at={now}><MoneyGround>{children}</MoneyGround></NowProvider></PortsProvider></ViewerProvider></QueryClientProvider>
 }
 /** Entries written without a connection, for whoever is signed in here. They go out in order when it is back, when the tab is looked at, and when the app opens. */
 function useOutboxOf(who: string | null): Outbox | null {
@@ -88,6 +90,6 @@ export function RootGround({ surface, look, modules = NO_MODULES, className = ''
 }
 export interface FpRootProps extends DataProps { surface: Surface; look?: Look; modules?: Modules }
 /** Everything a platform component stands in. The roots of the shell and the frame of the Kit draw one; nothing inside it draws another. */
-export function FpRoot({ surface, look, modules, viewer, ports, client, children }: FpRootProps) {
-  return <RootData viewer={viewer} ports={ports} client={client}><RootGround surface={surface} look={look} modules={modules}>{children}</RootGround></RootData>
+export function FpRoot({ surface, look, modules, viewer, ports, client, now, children }: FpRootProps) {
+  return <RootData viewer={viewer} ports={ports} client={client} now={now}><RootGround surface={surface} look={look} modules={modules}>{children}</RootGround></RootData>
 }

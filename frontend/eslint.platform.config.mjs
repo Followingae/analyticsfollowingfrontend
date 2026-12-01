@@ -19,6 +19,7 @@ const EXCEPT = {
     { file: 'src/platform/kit/*', why: 'The Kit draws what it tests.' },
   ],
   'fp/style': [
+    { file: 'src/platform/core/links/app-link/*', why: 'The one anchor of the tree takes className: a button with an address, the first cell of a row and a tab draw their own look on it (4.1).' },
     { file: 'src/platform/foundations/kit/colour/colour.stories.tsx', why: 'A swatch of the colour page carries its own colour and its label inside it.' },
   ],
   'fp/calls': [

@@ -60,7 +60,7 @@
   --fp-chip-h: 1.5rem; --fp-cell-x: 1rem; --fp-face-row: 2rem; --fp-tile-min: 13rem;
   --fp-w-sidebar: 15.5rem; --fp-w-rail: 4.5rem; --fp-h-topbar: 3.5rem; --fp-h-phonenav: 4rem;
   --fp-w-peek: 20rem; --fp-w-sheet-s: 26.25rem; --fp-w-sheet-m: 35rem; --fp-w-sheet: 40rem; --fp-w-sheet-wide: 55rem;
-  --fp-w-dialog-s: 25rem; --fp-w-dialog: 32.5rem; --fp-w-dialog-m: 40rem; --fp-w-dialog-l: 45rem; --fp-w-command: 42.5rem; --fp-w-toast: 26.25rem;
+  --fp-w-dialog-s: 25rem; --fp-w-dialog: 32.5rem; --fp-w-dialog-m: 40rem; --fp-w-dialog-l: 45rem; --fp-w-command: 42.5rem; --fp-w-toast: 26.25rem; --fp-w-tooltip: 17.5rem;
   --fp-w-lane: 18.5rem; --fp-w-queue: 22.5rem; --fp-w-panel: 22.5rem; --fp-w-picker: 22.5rem; --fp-w-steps: 15rem; --fp-w-contents: 15rem; --fp-w-summary: 20rem; --fp-w-totals: 20rem; --fp-w-sections: 13.75rem; --fp-w-affects: 18.75rem; --fp-w-onpage: 12.5rem;
   --fp-w-rail-inbox: 16rem; --fp-w-list-inbox: 23.75rem; --fp-w-review-side: 25rem; --fp-h-record: 9.5rem; --fp-h-hour: 3rem; --fp-h-room-bar: 3.5rem;
   --fp-w-home: 80rem; --fp-w-index: 100rem; --fp-w-record: 75rem; --fp-w-create: 55rem; --fp-w-create-wide: 70rem; --fp-w-measure: 42.5rem; --fp-w-thread: 47.5rem; --fp-w-fields: 45rem;

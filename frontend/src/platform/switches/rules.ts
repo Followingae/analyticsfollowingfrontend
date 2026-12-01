@@ -33,13 +33,17 @@ export const area = (key: string, root: Root, o: { ready: boolean; screens: read
 export const COOKIE = 'fp'
 /** Read at build. Unset: no rewrite, no redirect, no request, and every page under app/platform answers 404. The branch can be merged and nothing changes for anyone. */
 export const LIVE = process.env.NEXT_PUBLIC_PLATFORM === '1'
+/** The two values a build is made with, as next.config.ts hands them to Next: written into the code, and empty when nobody set them. Next writes in only
+ *  what is set: an unset one would be read while the page runs, and everything behind it, the whole Kit among it, would be built and listed in every page. */
+export const built = (): Record<string, string> => ({ NEXT_PUBLIC_PLATFORM: process.env.NEXT_PUBLIC_PLATFORM ?? '', NEXT_PUBLIC_PLATFORM_KIT: process.env.NEXT_PUBLIC_PLATFORM_KIT ?? '' })
 /** True once an area of a client or of the public is ready. Until then their browsers ask for nothing, not even for the list of areas. gen.mjs holds it against the area files. */
 export const OUTSIDE: boolean = false
 /** Local preview only: 'creators.sell', used instead of asking the server. Never set on Vercel. */
 export const PREVIEW: readonly string[] | null = process.env.NEXT_PUBLIC_PLATFORM_AREAS?.split('.') ?? null
 
-/** Every address under the folder of the new pages, except a file of public/platform. */
-export const HIDDEN = '/platform/:path((?!(?:manifest\\.webmanifest|[a-z0-9-]+\\.png)$)[^/]+)*'
+/** Every address under the folder of the new pages, except a file that lies directly in public/platform. The exception is read against the whole rest of the
+ *  address, so a deeper one that only ends like a file (/platform/kit-frame/G1/a.png) is hidden as well. */
+export const HIDDEN = '/platform/:path((?!(?:manifest\\.webmanifest|[a-z0-9-]+\\.png)$).*)*'
 type Condition = { type: 'cookie' | 'query'; key: string; value?: string }
 export interface Rule { source: string; destination: string; has?: Condition[]; missing?: Condition[] }
 /** Anchored on both sides inside "fp=creators.log.sell", so "log" never matches "catalog". */

@@ -37,8 +37,31 @@ test('every address of the api folders is one the server describes', async ({ re
   for (const f of files(API)) for (const p of asked(f)) if (!described.has(p)) missing.push(`${f.slice(API.length + 1).replace(/\\/g, '/')}: ${p}`)
   expect([...new Set(missing)]).toEqual([])
 })
+/** The keys of the server's list that no press of a person carries: they are held while another thing is done, or by nobody. Only these may stand without a verb. */
+const NO_PRESS: ReadonlySet<string> = new Set(['creator.phone_view', 'client.email_preview', 'visit.book', 'visit.here', 'booking.withdraw_ask', 'ops.retired'])
+const actsOf = (verbs: object): Set<string> => new Set(Object.values<{ act: string | null }>(verbs as Record<string, { act: string | null }>).flatMap((v) => (v.act === null ? [] : [v.act])))
+/** Every key of the list of actions, wherever the answer keeps it: the value of a field named action or key that reads as area.word. */
+function keysIn(answer: unknown, out = new Set<string>()): Set<string> {
+  if (Array.isArray(answer)) for (const x of answer) keysIn(x, out)
+  else if (answer !== null && typeof answer === 'object') for (const [name, v] of Object.entries(answer)) { if ((name === 'action' || name === 'key') && typeof v === 'string' && /^[a-z0-9_]+\.[a-z0-9_]+$/.test(v)) out.add(v); else keysIn(v, out) }
+  return out
+}
+
+test('every verb asks for a key of the server, and every key of the server has a verb or is one of the six without a press', async ({ request }) => {
+  const acts = actsOf(VERBS), brandActs = actsOf(BRAND_VERBS)
+  for (const key of NO_PRESS) expect(acts.has(key) || brandActs.has(key), `${key} is listed as having no press, and a verb names it`).toBe(false)
+  const me = openMe(openEnvelope<Record<string, unknown>>(200, await (await request.get(at(PATH.me), as(founder))).json()).data)
+  const res = await request.get(at(`/access/permissions?person=${encodeURIComponent(me.id)}`), as(founder))
+  test.skip(res.status() === 404, 'The server does not list its actions yet.')
+  expect(res.status()).toBe(200)
+  const keys = keysIn(await res.json())
+  expect(keys.size, 'the list of actions is empty, or its keys stand in a field this test does not read').toBeGreaterThan(0)
+  expect([...acts].filter((k) => !keys.has(k)).sort(), 'verbs that ask for a key the server does not know').toEqual([])
+  expect([...keys].filter((k) => !acts.has(k) && !brandActs.has(k) && !NO_PRESS.has(k)).sort(), 'keys of the server that no verb names').toEqual([])
+  expect([...NO_PRESS].filter((k) => !keys.has(k)).sort(), 'keys this test lets through that the server no longer has').toEqual([])
+})
 test('who this is: the founder, every role of the team, and a client', async ({ request }) => {
-  const acts = new Set(Object.values<{ act: string | null }>(VERBS).map((v) => v.act)), brandActs = new Set(Object.values<{ act: string | null }>(BRAND_VERBS).map((v) => v.act))
+  const acts = actsOf(VERBS), brandActs = actsOf(BRAND_VERBS)
   for (const who of ['founder', 'cofounder', 'talent_manager', 'account_manager', 'business_development'] as const) {
     const res = await request.get(at(PATH.me), as(await sessionOf(request, who)))
     expect(res.status(), who).toBe(200)
@@ -48,7 +71,7 @@ test('who this is: the founder, every role of the team, and a client', async ({ 
     expect(['leadership', 'talent', 'account', 'none'], who).toContain(raw['money'])
     expect(me.viewOnly, who).toBe(false)
     // Nothing is granted that no button could ask for, and every grant is one of the two words.
-    for (const [key, word] of Object.entries(me.can)) { expect(acts.has(key), `${who} is granted ${key}, which no verb names`).toBe(true); expect(['do', 'submit'], key).toContain(word) }
+    for (const [key, word] of Object.entries(me.can)) { expect(acts.has(key) || NO_PRESS.has(key), `${who} is granted ${key}, which no verb names`).toBe(true); expect(['do', 'submit'], key).toContain(word) }
     for (const word of Object.values(me.modules)) expect(['view', 'write', 'full']).toContain(word)
   }
   const client = (await logins(request)).find((p) => p.staff_role === null && p.role.startsWith('brand'))

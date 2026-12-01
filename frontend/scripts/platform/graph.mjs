@@ -4,6 +4,7 @@
       it never reaches the team's parts, the team's verbs, the team's registries, a team api folder, or a file of today that today's pages for
       clients do not load already.
    3. Today's code imports new code only by the lines that were added to it.
+   4. The file a layout of today imports has no plain import of ours, so today's pages carry no code of the platform in their first load.
    node scripts/platform/graph.mjs            (from the folder that holds src) */
 import { isOurs, started, walk } from './ours.mjs'
 import { check } from './lint/layers.mjs'
@@ -63,6 +64,16 @@ export function graph({ root }) {
       doors++
       const bare = to.replace(/\.(?:tsx?|mts)$/, '').replace(/\/index$/, '')
       if (!(FROM_TODAY[f] ?? []).includes(bare)) problems.push(`${f}: a file of today imports ${to}. Today's code imports new code only by the lines listed in scripts/platform/frozen.mjs and scripts/platform/graph.mjs.`)
+    }
+  }
+  // 4. What a layout of today carries in its first load. The door it imports is a shell: it may import nothing of ours with a plain import,
+  //    so today's pages weigh what they weighed. What works behind it is fetched with import() after the page stands.
+  for (const door of new Set(Object.entries(FROM_TODAY).flatMap(([f, to]) => (f.startsWith('src/app/') ? to : [])))) {
+    const file = ['.tsx', '.ts'].map((x) => door + x).find((f) => ours.includes(f))
+    if (!file) { problems.push(`${door}: a layout of today imports it and it is no file.`); continue }
+    for (const i of importsOf(root, file)) {
+      const to = resolve(root, file, i.spec)
+      if (!i.dynamic && !i.typeOnly && to !== null && isOurs(to.replace(/ \(missing\)$/, ''))) problems.push(`${file}: imports ${to} with a plain import. A layout of today loads this file, so it imports nothing of ours: fetch it with import() after the page stands.`)
     }
   }
   return { problems, files: ours.length, edges, brand: from.size, doors }

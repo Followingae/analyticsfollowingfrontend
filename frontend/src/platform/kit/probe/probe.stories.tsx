@@ -12,6 +12,8 @@ import { Receipts } from '@/platform/data/receipts'
 import type { Card } from '@/platform/data/shape'
 import { useSurface } from '@/platform/foundations/scope'
 import type { AnyStoryFile } from '@/platform/kit/define'
+import { NOW } from '@/platform/kit/fixtures/clock'
+import { useNow } from '@/platform/lib/now'
 
 const Row = z.object({ id: z.string(), name: z.string() })
 type R = z.infer<typeof Row>
@@ -49,6 +51,7 @@ function Long() {
 }
 function Sees({ id }: { id: string }) { const s = useSees(), at = useSurface(); return <p id={id}>{`${s.sell} ${at}`}</p> }
 function Today() { const [on, setOn] = useState(true); return <><Sees id="host" />{on ? <NoMoney><Sees id="page" /></NoMoney> : null}<button type="button" id="leave" onClick={() => setOn(false)}>leave</button></> }
+function Clock() { return <p id="now">{String(useNow() === Date.parse(NOW))}</p> }
 type Test = { say?: { note: string | null } | null; wait?: number; asked: ConfirmSpec[]; kept: unknown[]; client: unknown; receipts: Receipts }
 /** Answers every question with fpTest.say, after fpTest.wait, and writes down what it was asked. */
 function Host({ children }: { children: ReactNode }) {
@@ -82,5 +85,8 @@ export default {
     } },
     long: { alone: true, render: () => <Host><Long /></Host>, answers: { 'POST /clients/c1': { data: { id: 'c1', name: 'Changed' } } } },
     today: { alone: true, render: () => <Today /> },
+    failed: { alone: true, render: () => <Host><Rows /></Host>, answers: { 'GET /creators': { status: 500, detail: 'Not now.' } } },
+    unreached: { alone: true, render: () => <Host><Rows /></Host>, answers: { 'GET /creators': 'offline' } },
+    clock: { alone: true, render: () => <Clock /> },
   },
 } satisfies AnyStoryFile

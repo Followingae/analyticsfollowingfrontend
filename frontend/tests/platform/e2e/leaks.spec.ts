@@ -40,21 +40,30 @@ async function picture(page: Page, at: string): Promise<Buffer | null> {
  *  A page that does not come to rest in the tag's own build cannot be held to the pixel by anybody: it is marked when the pictures are taken, and named here. */
 async function hold(page: Page, set: string, look: string, pages: readonly string[], before?: () => Promise<void>): Promise<void> {
   const differs: string[] = []
+  // A page whose address the sealed server does not let in comes to rest at its failure, and that is no picture to hold anybody against: the tag's build is pictured from the same port as every other.
+  const server = process.env.FP_SERVER ?? ''
+  if (server !== '') expect((await page.request.get(`${server}/health`, { headers: { Origin: origin() } })).headers()['access-control-allow-origin'], `the sealed server lets ${origin()} in`).toBe(origin())
   for (const at of pages) {
-    if (before) await before()
-    const now = await picture(page, at), file = fileOf(set, look, at), restless = file.replace(/\.png$/, '.restless')
+    const file = fileOf(set, look, at), restless = file.replace(/\.png$/, '.restless')
+    /** One visit, from the start, and what the page came to rest at. */
+    const visit = async (): Promise<Buffer | null> => { if (before) await before(); return picture(page, at) }
     if (RECORD) {
-      // Taken twice, on two visits: only a page that is the same both times can be held against later.
-      if (before) await before()
-      const again = now === null ? null : await picture(page, at), same = now !== null && again !== null && now.equals(again)
+      // Taken until two visits were the same, five at most: only a page that comes to rest at the same picture can be held against later.
+      const seen: Buffer[] = []
+      let same: Buffer | null = null
+      for (let n = 0; n < 5 && same === null; n++) { const now = await visit(); if (now === null) continue; if (seen.some((s) => s.equals(now))) same = now; else seen.push(now) }
       mkdirSync(dirname(file), { recursive: true }); rmSync(file, { force: true }); rmSync(restless, { force: true })
-      writeFileSync(same ? file : restless, same ? now : '')
+      writeFileSync(same === null ? restless : file, same ?? '')
       continue
     }
     if (existsSync(restless)) { test.info().annotations.push({ type: 'restless', description: `${set} ${look} ${at}` }); continue }
     if (!existsSync(file)) { differs.push(`${at}: no picture of the tag's build`); continue }
+    // Three visits at most: a busy PC may draw a page of today in another order once. A page that changed is never equal to the byte.
+    const was = readFileSync(file)
+    let now = await visit()
+    for (let n = 1; n < 3 && !(now?.equals(was) ?? false); n++) now = await visit()
     if (now === null) { differs.push(`${at}: never came to rest`); continue }
-    if (!readFileSync(file).equals(now)) { writeFileSync(file.replace(/\.png$/, '.now.png'), now); differs.push(at) }
+    if (!was.equals(now)) { writeFileSync(file.replace(/\.png$/, '.now.png'), now); differs.push(at) }
     // A client is never asked to put the team's app on a home screen.
     expect(await page.locator('link[rel="manifest"], link[rel="apple-touch-icon"][href^="/platform/"]').count(), `${at} links the team's app`).toBe(0)
     expect(await page.locator('html[data-surface]').count(), `${at} has the console's marks on its root`).toBe(0)

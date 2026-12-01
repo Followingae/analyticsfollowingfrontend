@@ -55,5 +55,12 @@ await page.evaluate(() => { window.hold = true; window.shift = 0 }); await page.
 await page.close()
 page = await open('today')
 await until(() => text('#page'), 'false console'); await until(() => text('#host'), 'false console'); await page.click('#leave'); await until(() => text('#host'), 'true console'); console.log('no money: the page at once, the hosts while it is open, and back again after it')
+for (const [story, last] of [['failed', 'failed'], ['unreached', 'failed']]) {
+  await page.close(); page = await open(story)
+  await until(() => text('#rows'), last); assert.equal((await asked('GET /creators')).length, 1)
+}
+console.log('a read that fails in a story has failed at once, asked once: a picture of an error is never one of the loading before it')
+await page.close(); page = await open('clock')
+await until(() => text('#now'), 'true'); console.log('the clock of a story stands at the day of the Kit')
 await browser.close()
 console.log('act ok')

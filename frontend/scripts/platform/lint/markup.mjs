@@ -42,12 +42,17 @@ function given(v, scope) {
   }
   return v
 }
+const PAINTED = ['core', 'shared', 'domain', 'messaging', 'brand', 'templates', 'screens', 'brand-screens', 'public-screens']
 export const style = {
-  meta: { type: 'problem', schema, messages: { screen: 'A screen has no style: place things with Stack, Grid and token classes.', value: 'style sets custom properties only ("--name": value), on a leaf. {{what}}', rows: 'A custom property that changes is set on an empty leaf, never on a parent of rows.' } },
+  meta: { type: 'problem', schema, messages: { props: 'A component above the primitives has no {{name}} prop: a parent places it with Stack, Grid or a div with token classes and never repaints it.', screen: 'A screen has no style: place things with Stack, Grid and token classes.', value: 'style sets custom properties only ("--name": value), on a leaf. {{what}}', rows: 'A custom property that changes is set on an empty leaf, never on a parent of rows.' } },
   create(context) {
     const w = where(context.filename)
     if (w.layer === null || w.top === 'generated' || excused(context, w)) return {}
+    // className and style are props of primitives only (and of the scope, the roots and the slots, which stand around a tree and are no part of it).
+    const painted = PAINTED.includes(w.layer) && !w.stories && !w.test && !w.kit
+    const prop = (node) => { const name = node.key?.type === 'Identifier' ? node.key.name : node.key?.type === 'Literal' ? node.key.value : null; if (painted && !node.computed && (name === 'className' || name === 'style')) context.report({ node, messageId: 'props', data: { name } }) }
     return {
+      TSPropertySignature: prop,
       JSXAttribute(node) {
         if (node.name.name !== 'style') return
         if (['screens', 'brand-screens', 'public-screens', 'app'].includes(w.layer) && !w.stories) return context.report({ node, messageId: 'screen' })

@@ -3,6 +3,7 @@
    node scripts/platform/gate.mjs --fast --wave Wn                     the integrator at every merge: no browser
    node scripts/platform/gate.mjs --full --wave Wn                     the integrator at the end of a wave
    node scripts/platform/gate.mjs --baseline <folder> [<folder>...]    the integrator, after looking: accepts their pictures
+   node scripts/platform/gate.mjs --look <folder> [--story <name>]     a builder, to see its work: pictures light, dark, compact, phone and on its surfaces, in a folder outside the repository
    A step prints ok, or the file, the line, the rule and the fix. --wave says how far the programme is, so nothing fails for work that was not due. */
 import { spawn, spawnSync } from 'node:child_process'
 import fs from 'node:fs'
@@ -12,16 +13,16 @@ import { OURS, OUR_FILES, posix, text, walk } from './ours.mjs'
 
 const root = process.cwd(), argv = process.argv.slice(2), node = process.execPath
 const flag = (name) => argv.includes(name), valueOf = (name) => { const i = argv.indexOf(name); return i < 0 ? null : argv[i + 1] ?? null }
-const mode = ['--only', '--fast', '--full', '--baseline'].find(flag)
+const mode = ['--only', '--fast', '--full', '--baseline', '--look'].find(flag)
 const wave = Number(/^W(\d)/.exec(valueOf('--wave') ?? '')?.[1] ?? NaN)
-const given = argv.filter((a, i) => !a.startsWith('--') && argv[i - 1] !== '--wave')
+const given = argv.filter((a, i) => !a.startsWith('--') && argv[i - 1] !== '--wave' && argv[i - 1] !== '--story')
 const HUSH = '--disable-warning=MODULE_TYPELESS_PACKAGE_JSON'
 const tool = (rel) => [path.join(root, 'node_modules', rel), path.join(root, '../node_modules', rel)].find((f) => fs.existsSync(f)) ?? path.join(root, '../node_modules', rel)
 const copy = path.basename(path.dirname(root)), temp = (name) => path.join(os.tmpdir(), `fp-${name}-${copy}-${process.pid}`)
 const results = []
 
 function usage(why) {
-  console.log(`${why}\n  node scripts/platform/gate.mjs --only <folder> [<folder>...]\n  node scripts/platform/gate.mjs --fast --wave W0\n  node scripts/platform/gate.mjs --full --wave W0\n  node scripts/platform/gate.mjs --baseline <folder> [<folder>...]`)
+  console.log(`${why}\n  node scripts/platform/gate.mjs --only <folder> [<folder>...]\n  node scripts/platform/gate.mjs --look <folder> [--story <name>]\n  node scripts/platform/gate.mjs --fast --wave W0\n  node scripts/platform/gate.mjs --full --wave W0\n  node scripts/platform/gate.mjs --baseline <folder> [<folder>...]`)
   process.exit(2)
 }
 /** A folder as it was named, from the folder that holds src: "core/data/figure" is src/platform/core/data/figure. */
@@ -122,7 +123,7 @@ async function served(master, f) {
 
 if (!mode) usage('Say what to run.')
 if ((mode === '--fast' || mode === '--full') && Number.isNaN(wave)) usage('Say how far the programme is: --wave W0 to W7.')
-if ((mode === '--only' || mode === '--baseline') && given.length === 0) usage('Name the folders.')
+if ((mode === '--only' || mode === '--baseline' || mode === '--look') && given.length === 0) usage('Name the folders.')
 const W = `W${wave}`
 
 if (mode === '--only') {
@@ -130,7 +131,14 @@ if (mode === '--only') {
   await step('types', plain(['scripts/platform/typecheck.mjs', ...folders]))
   await step('lint', () => lint(folders))
   await step('unit', () => unit(unitFiles(folders)))
+  // What a builder can get wrong alone and would hear of only at the merge: a module without stories, an id that is not its folder, covers that are not its line, a page without an address.
+  await step('own', plain([HUSH, 'scripts/platform/coverage.mjs', '--own', ...folders]))
   await staged(folders, ['kit', 'a11y', 'keyboard'])
+} else if (mode === '--look') {
+  // Not a check: the pictures and what each page read and said are printed for the builder to look at.
+  const r = run(['scripts/platform/look.mjs', ...given.map(folderOf), ...(valueOf('--story') ? ['--story', valueOf('--story')] : [])])
+  console.log(tail(r.out, 400))
+  process.exit(r.ok ? 0 : 1)
 } else if (mode === '--baseline') {
   await staged(given.map(folderOf), ['snapshots'], ['--update-snapshots'])
 } else {
@@ -154,11 +162,13 @@ if (mode === '--only') {
       const label = master ? 'master on' : 'master unset'
       await step(`build, ${label}`, () => build(master))
       if (!results.at(-1)?.ok) continue
+      // From wave 0 on: what today's pages weigh against the tag's build, and the global stylesheet. Pages of ours can fail only once their area is ready.
+      await step(`budgets, ${label}`, plain([HUSH, 'scripts/platform/budgets.mjs']))
       await served(master, async (env) => {
         await step(`routes, ${label}`, () => browser(['routes'], env))
         await step(`leak pictures, ${label}`, () => browser(['leaks'], env))
         if (!master) return
-        if (wave >= 6) { await step('budgets', plain([HUSH, 'scripts/platform/budgets.mjs'])); await step('leaks', plain([HUSH, 'scripts/platform/leaks.mjs'])); await step('behaviour and contract', () => browser(['behaviour', 'contract'], env)) }
+        if (wave >= 6) { await step('leaks', plain([HUSH, 'scripts/platform/leaks.mjs'])); await step('behaviour and contract', () => browser(['behaviour', 'contract'], env)) }
         if (wave >= 7) await step('speed', () => browser(['speed'], env, ['--workers', '1']))
       })
     }

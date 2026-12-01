@@ -6,6 +6,14 @@ import { test } from 'node:test'
 import { pathToFileURL } from 'node:url'
 
 const at = (file: string): string => pathToFileURL(path.join(process.cwd(), 'scripts/platform', file)).href
+test('a unit test that asks for a .tsx file is told so in words', async () => {
+  const said = await import('@/platform/core/feedback/stub/stub').then(() => 'read', (e: unknown) => (e instanceof Error ? e.message : String(e)))
+  assert.match(said, /src\/platform\/core\/feedback\/stub\/stub\.tsx cannot be read by a unit test or a script: it is a \.tsx file\. Move the logic/)
+  assert.match(said, /Asked for by tests\/platform\/unit\/gate\.test\.mts/)
+  // What is no file at all keeps Node's own answer.
+  const none = await import(['@/platform/core/feedback/stub', 'nothing-here'].join('/')).then(() => 'read', (e: unknown) => (e instanceof Error ? e.message : String(e)))
+  assert.doesNotMatch(none, /\.tsx file/)
+})
 type Allowed = { line: string; where: string; at: (c: { before: string; after: string; first: number }) => boolean }
 const { changed, ALLOWED } = await import(at('frozen.mjs')) as { changed: (file: string, was: string, now: string, allowed?: Allowed[]) => string[]; ALLOWED: Record<string, Allowed[]> }
 const { compare } = await import(at('css-additive.mjs')) as { compare: (tag: string[], ours: string[], today: (c: string) => string | null) => { problems: string[]; added: number } }
