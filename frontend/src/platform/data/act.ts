@@ -32,7 +32,7 @@ export interface CacheEdit { key: QueryKey; change: (data: unknown) => unknown }
 type AskOf<K extends VerbId> = (typeof VERBS)[K]['ask']
 interface Common<V, R> {
   /** "Sara moved to Guide sent". A fact about what happened, never "Success". r is undefined when it was stored, held or still waits out its undo window. */
-  receipt: (v: V, r: R | undefined) => string
+  receipt(v: V, r: R | undefined): string
   /** Everything the action may have changed. Read again once the server has answered. */
   touches: (v: V) => readonly QueryKey[]
   /** Shown before the server answers. Only for what may be undone, and only when the person does it rather than asks for it. */

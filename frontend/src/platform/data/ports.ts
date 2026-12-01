@@ -14,6 +14,8 @@ export interface SavedView { id: string; name: string; screen: string; query: st
 export interface Draft { text: string; body?: unknown; at: string }
 export interface Prefs { density: 'comfortable' | 'compact'; theme: 'system' | 'light' | 'dark'; calm: boolean; rail: boolean; singleKeys: boolean; toastMs: 6000 | 20000 | 0 }
 export interface StoredFile { id: string; name: string; type: string; size: number; url: string }
+/** Where a private file can be read from until a moment, five minutes after it was asked for. Nothing keeps it longer. */
+export interface FileAddress { url: string; name: string; type: string; until: string }
 export interface DutyNow { who: EntityRef | null; until: string | null; next: EntityRef | null; me: boolean; away: readonly { id: string; cover: EntityRef | null; until: string }[] }
 /** Everything a component needs from outside that is not a prop. Implemented once in shell/ports.ts over api/, and once in kit/fixtures/ports.ts.
  *  A port that is null is a feature this surface does not have, and draws nothing. */
@@ -34,6 +36,8 @@ export interface Ports {
   why: (key: string) => { text: string; guide: string } | null
   duty: { now: () => ReadDef<DutyNow>; set: Act<{ id: string; on: boolean }, unknown, 'setDuty'>; handOver: Act<{ to: string }, unknown, 'handOver'>; away: Act<{ until: string | null; cover: string | null }, unknown, 'setAway'> } | null
   upload: (file: File, o: { subject: EntityRef | null; onProgress: (share: number) => void; signal: AbortSignal }) => Promise<StoredFile>
+  /** A file the server named by its id: its address, asked for when it is drawn or opened and never kept past its end. null: a page without a person. */
+  files: ((id: string) => ReadDef<FileAddress>) | null
   here: { people: (at: EntityRef) => readonly EntityRef[]; subscribe: (f: () => void) => () => void }
   report: (e: { what: 'state' | 'drift' | 'draw' | 'flaw'; detail: string; file?: File }) => void
   /** Another page. Only this, a real link and the browser's own Back leave a page; useAddress changes the one that is open. */

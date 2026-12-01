@@ -4,7 +4,7 @@ import * as api from '@/platform/api/platform/client'
 import * as read from '@/platform/api/platform/hooks'
 import { call } from '@/platform/data/http'
 import type { Ports } from '@/platform/data/ports'
-import { makeDrafts, makeMemory, makePrefs, makeReport, makeUpload, whyFrom, type PrefsStore } from '@/platform/data/small'
+import { makeDrafts, makeFiles, makeMemory, makePrefs, makeReport, makeUpload, whyFrom, type PrefsStore } from '@/platform/data/small'
 import texts from '@/platform/generated/why.json'
 import type { EntityRef } from '@/platform/lib/entity'
 
@@ -56,6 +56,6 @@ export function consolePorts(o: { who: string; go: Ports['go'] }): ConsolePorts 
     peek: read.peek, search: read.search, people: read.people, records: read.records, labels: read.labels,
     views: { list: read.views, save: act.saveView, share: act.shareView, remove: act.removeView },
     drafts: makeDrafts(call), prefs: makePrefs(call, o.who), memory: makeMemory(o.who), counts: () => read.counts, why: whyFrom(texts),
-    duty: null, upload, here: makeHere(), report: makeReport(call, upload), go: o.go, sheet: () => undefined, links: true,
+    duty: null, upload, files: makeFiles(call), here: makeHere(), report: makeReport(call, upload), go: o.go, sheet: () => undefined, links: true,
   }
 }

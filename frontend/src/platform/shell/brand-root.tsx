@@ -9,7 +9,7 @@ import { BrandFrame, MerchantFrame } from '@/platform/bridge/shells'
 import { asApiError, brandCall } from '@/platform/data/http'
 import type { Ports } from '@/platform/data/ports'
 import { key, makeClient } from '@/platform/data/query'
-import { alone, makeDrafts, makeMemory, makePrefs, makeReport, makeUpload, nothing, whyFrom } from '@/platform/data/small'
+import { alone, makeDrafts, makeFiles, makeMemory, makePrefs, makeReport, makeUpload, nothing, whyFrom } from '@/platform/data/small'
 import { IslandScope } from '@/platform/foundations/scope'
 import texts from '@/platform/generated/why.brand.json'
 import { PlainButton, PlainNotice, SignedOut, SkipLink } from '@/platform/root/plain'
@@ -40,7 +40,7 @@ function brandPorts(o: { who: string; go: Ports['go'] }): Ports {
   return {
     peek: (kind, id) => nothing(`peek ${kind} ${id}`, null), search: () => nothing('search', []), people: () => nothing('people', []), records: () => nothing('records', []), labels: () => nothing('labels', []),
     views: null, drafts: makeDrafts(brandCall), prefs: makePrefs(null, o.who), memory: makeMemory(o.who), counts: () => nothing('counts', {}), why: whyFrom(texts), duty: null,
-    upload, here: alone, report: makeReport(brandCall, upload), go: o.go, sheet: () => undefined, links: false,
+    upload, files: makeFiles(brandCall), here: alone, report: makeReport(brandCall, upload), go: o.go, sheet: () => undefined, links: false,
   }
 }
 /** A client's own pages. The server is asked who this is and which areas their brand has before anything is drawn: a link in an email is opened on a new device,

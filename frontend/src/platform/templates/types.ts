@@ -35,7 +35,7 @@ export interface HomeProps {
 }
 export interface AgendaItem { ref: EntityRef; starts: string; ends: string | null; icon: IconKey; people?: readonly EntityRef[] }
 export interface IndexProps<R extends RowBase> extends PageHead, Listed {
-  views: readonly ViewDef[]; strip?: readonly (Tile | MoneyTile)[]; chart?: ReactNode; /** Above everything: the header of the record this list belongs to. */ cover?: ReactNode
+  views: readonly ViewDef[]; strip?: readonly (Tile | MoneyTile)[]; /** Beside the tiles: one compact thing that belongs to them all, such as the soonest due. */ beside?: ReactNode; chart?: ReactNode; /** Between the views and the rows: what is expected and is no row yet. */ ahead?: ReactNode; /** Above everything: the header of the record this list belongs to. */ cover?: ReactNode
   list: List<R>
   table: Omit<DataTableProps<R>, 'list' | 'sorts' | 'onSorts' | 'columnsState' | 'onColumns' | 'filtered' | 'onClearFilters' | 'onOpen' | 'selection'> & { bulk?: { verbs: readonly VerbId[]; summary?: (rows: readonly R[]) => ReactNode }; /** Tiles only, no table and no switch between them. */ tilesOnly?: true }
   /** What ?id= opens. Left out: the row opens its own page. */ sheet?: (id: string, row: R | undefined) => ReactNode

@@ -12,7 +12,7 @@ export const makeClient = (): QueryClient => new QueryClient({
   },
 })
 /** How a read stays fresh. A screen picks a class, never a number. */
-export const FRESH = { list: { staleTime: 15_000 }, record: { staleTime: 15_000 }, board: { staleTime: 0, refetchInterval: 10_000 }, counts: { staleTime: 5_000 }, lookup: { staleTime: 600_000, refetchOnWindowFocus: false } } as const
+export const FRESH = { list: { staleTime: 15_000 }, record: { staleTime: 15_000 }, board: { staleTime: 0, refetchInterval: 10_000 }, counts: { staleTime: 5_000 }, file: { staleTime: 240_000, gcTime: 240_000, refetchInterval: 240_000, refetchOnWindowFocus: false }, lookup: { staleTime: 600_000, refetchOnWindowFocus: false } } as const
 export const key = {
   lists: (entity: string) => ['fp', 'list', entity] as const,
   list: (entity: string, params: object) => ['fp', 'list', entity, params] as const,

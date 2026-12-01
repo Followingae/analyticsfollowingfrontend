@@ -37,10 +37,12 @@ export function excused(context, w) {
 }
 export const schema = [{ type: 'object', properties: { allow: { type: 'array', items: { type: 'object', properties: { file: { type: 'string' }, why: { type: 'string', minLength: 12 } }, required: ['file', 'why'], additionalProperties: false } } }, additionalProperties: false }]
 
+/** A name in the list of a story file's stories: a key, and no class whatever it looks like ('start-read'). */
+const storyName = (node) => { const p = node.parent, list = p?.parent?.parent; return p?.type === 'Property' && p.key === node && !p.computed && list?.type === 'Property' && list.key.name === 'stories' }
 /** Every text a file writes: string literals and the fixed parts of templates, each with its node. JSX text is not a class and is left to the words rule. */
 export function texts(onText) {
   return {
-    Literal(node) { if (typeof node.value === 'string') onText(node.value, node) },
+    Literal(node) { if (typeof node.value === 'string' && !storyName(node)) onText(node.value, node) },
     TemplateElement(node) { onText(node.value.cooked ?? node.value.raw, node) },
   }
 }

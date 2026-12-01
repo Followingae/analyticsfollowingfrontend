@@ -3,7 +3,7 @@ import { API_BASE, authFetch } from '@/platform/bridge/http'
 import { recall, remember } from '@/platform/bridge/store'
 import { ApiError, asApiError, type call } from './http'
 import type { Draft, Ports, Prefs, StoredFile } from './ports'
-import type { ReadDef } from './query'
+import { key, type ReadDef } from './query'
 import { PATH, isRec, openProblem, type Envelope } from './wire.pure'
 
 /** The small stores behind the ports, written once for every root: the look, drafts, files, reports, the last choices of a screen.
@@ -62,7 +62,7 @@ export function makeDrafts(door: Door | null): Ports['drafts'] {
 }
 
 const Place = z.object({ id: z.string(), put: z.object({ url: z.string(), method: z.optional(z.string()), headers: z.optional(z.record(z.string(), z.string())) }) })
-const Stored = z.object({ id: z.string(), name: z.string(), type: z.string(), size: z.number() }), Address = z.object({ url: z.string() })
+const Stored = z.object({ id: z.string(), name: z.string(), type: z.string(), size: z.number() }), Address = z.object({ url: z.string(), name: z.string(), type: z.string(), until: z.string() })
 const refused = (said: string) => new ApiError(openProblem(422, { detail: said }, null, true)), cutOff = () => new ApiError(openProblem(0, null, null, true))
 /** Only a page on https or on this computer can work out a file's sum. Without one the server simply keeps the file twice. */
 async function sum(file: File): Promise<string | null> {
@@ -94,6 +94,8 @@ export const makeUpload = (door: Door): Ports['upload'] => async (file, { onProg
   const kept = (await door(Stored, 'POST', `${at}/ready`, { body: {}, signal })).data
   return { ...kept, url: (await door(Address, 'GET', at, { signal })).data.url }
 }
+/** The address of a file that is stored already. It is asked again before it ends (FRESH.file). */
+export const makeFiles = (door: Door): NonNullable<Ports['files']> => (id) => ({ key: key.part('file', id, 'address'), fetch: (signal) => door(Address, 'GET', `${PATH.files}/${encodeURIComponent(id)}`, { signal }), fresh: 'file' })
 /** A page without a person has nowhere to put a file. */
 export const noUpload: Ports['upload'] = () => Promise.reject(refused('A file cannot be added here.'))
 

@@ -20,7 +20,7 @@ const VISITOR: Viewer = { ...NOBODY, status: 'ready' }
 const PORTS: Ports = {
   peek: (kind, id) => nothing(`peek ${kind} ${id}`, null), search: () => nothing('search', []), people: () => nothing('people', []), records: () => nothing('records', []), labels: () => nothing('labels', []),
   views: null, drafts: makeDrafts(null), prefs: makePrefs(null, 'visitor'), memory: { get: () => null, set: () => undefined }, counts: () => nothing('counts', {}), why: whyFrom(texts), duty: null,
-  upload: noUpload, here: alone, report: makeReport(null, noUpload), go: (href, o) => { if (o?.replace) window.location.replace(href); else window.location.assign(href) }, sheet: () => undefined, links: false,
+  upload: noUpload, files: null, here: alone, report: makeReport(null, noUpload), go: (href, o) => { if (o?.replace) window.location.replace(href); else window.location.assign(href) }, sheet: () => undefined, links: false,
 }
 /** The root of a page that is opened by a link with a token in it. No session is read and none is sent: the token is all the server goes by. */
 export function PublicRoot({ children }: { children: ReactNode }) {

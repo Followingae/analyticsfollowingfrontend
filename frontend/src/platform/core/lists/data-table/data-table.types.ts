@@ -64,7 +64,7 @@ export interface DataTableProps<R extends RowBase> {
   selection?: Selection & { verbs: readonly VerbId[]; summary?: (rows: readonly R[]) => ReactNode }
   /** Several rows at once. One request, one question, one receipt (defineBulk). Never a loop over onVerb. */
   onBulk?: (verb: VerbId, what: Many) => void
-  group?: { by: (row: R) => string; label: (key: string, count: number) => ReactNode }
+  group?: { by: (row: R) => string; label: (key: string, count: number) => ReactNode; /** Where rows can be chosen: a box in the header that chooses, or lets go of, the rows of the group that are here. */ choose?: true }
   /** Draws the same rows as tiles. The choice is in the address. */
   tile?: (row: R, p: { selected: boolean; focused: boolean; index: number }) => ReactNode
   /** A list that is one two-line row and no columns: the Log, Today, a record's thread of things. */
