@@ -8,6 +8,7 @@ import { useEnhancedAuth } from "@/contexts/EnhancedAuthContext";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { staffApi, type StaffMe } from "@/services/staffApi";
+import { SwitchSync } from "@/platform/switches/switch-sync"
 
 const ROLE_LABEL: Record<string, string> = {
   talent_manager: "Talent Manager",
@@ -83,6 +84,7 @@ function StaffShell({ children }: { children: React.ReactNode }) {
 export default function StaffLayout({ children }: { children: React.ReactNode }) {
   return (
     <AuthGuard requireAuth={true}>
+      <SwitchSync />
       <StaffShell>{children}</StaffShell>
     </AuthGuard>
   );

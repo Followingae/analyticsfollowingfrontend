@@ -1,0 +1,17 @@
+{
+  "name": "Following",
+  "short_name": "Following",
+  "start_url": "/work/today",
+  "scope": "/work/",
+  "display": "standalone",
+  "background_color": "#f9f9f7",
+  "theme_color": "#f9f9f7",
+  "icons": [
+    { "src": "/platform/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/platform/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/platform/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Log", "url": "/work/log?new=1" }
+  ]
+}

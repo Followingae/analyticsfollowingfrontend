@@ -5,6 +5,7 @@
  * (text-ds-body, rounded-ds-control) and redefines none of the existing ones.
  * See src/components/ui2/README.md. */
 @import "../components/ui2/tokens.css";
+@import "../platform/foundations/theme.css";
 
 /* ============================================================================
    ANALYTICS FOLLOWING - COMPREHENSIVE DESIGN SYSTEM

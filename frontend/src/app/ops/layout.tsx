@@ -12,6 +12,7 @@
 
 import { Loader2 } from 'lucide-react';
 import { OperationsProvider } from '@/contexts/OperationsContext';
+import { SwitchSync } from "@/platform/switches/switch-sync"
 import ProtectedOperationsRoute from '@/components/operations/ProtectedOperationsRoute';
 import { SuperadminLayout } from '@/components/layouts/SuperadminLayout';
 import { BrandUserInterface } from '@/components/brand/BrandUserInterface';
@@ -30,6 +31,7 @@ export default function OperationsLayout({
   const inner = (
     <ProtectedOperationsRoute>
       <OperationsProvider>
+        <SwitchSync />
         {children}
       </OperationsProvider>
     </ProtectedOperationsRoute>

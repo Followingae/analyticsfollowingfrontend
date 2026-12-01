@@ -1,4 +1,6 @@
 import type { NextConfig } from "next";
+import { AREAS } from "./src/platform/switches/areas";
+import { redirects as platformRedirects, rewrites as platformRewrites } from "./src/platform/switches/rules";
 
 const nextConfig: NextConfig = {
   // Stamped once per build. The office wall compares it with /tv/version and reloads itself
@@ -119,6 +121,7 @@ const nextConfig: NextConfig = {
    */
   async rewrites() {
     return {
+      beforeFiles: platformRewrites(AREAS),
       afterFiles: [
         {
           // Everything under /work that does NOT have a real page of its own falls through
@@ -154,6 +157,7 @@ const nextConfig: NextConfig = {
   // Redirects for better SEO
   async redirects() {
     return [
+      ...platformRedirects(AREAS),
       {
         source: '/login',
         destination: '/auth/login',

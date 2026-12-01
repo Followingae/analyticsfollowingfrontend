@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import { ConfirmProvider } from "@/components/console/confirm"
 import { DocumentTitle } from "@/components/console/DocumentTitle"
+import { SwitchSync } from "@/platform/switches/switch-sync"
 
 /**
  * The /work tree's layout, and the confirmation host for it.
@@ -37,6 +38,7 @@ export default function WorkLayout({ children }: { children: React.ReactNode }) 
   return (
     <ConfirmProvider>
       <DocumentTitle />
+      <SwitchSync />
       {children}
     </ConfirmProvider>
   )

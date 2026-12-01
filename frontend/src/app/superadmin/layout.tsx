@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import { ConfirmProvider } from "@/components/console/confirm"
 import { DocumentTitle } from "@/components/console/DocumentTitle"
+import { SwitchSync } from "@/platform/switches/switch-sync"
 
 // Metadata for every screen served from this tree. Most of them are reached at /work/* by
 // the rewrite and used by the whole team, so the tab does not say "Superadmin": the default
@@ -39,6 +40,7 @@ export default function SuperadminLayout({ children }: { children: React.ReactNo
   return (
     <ConfirmProvider>
       <DocumentTitle />
+      <SwitchSync />
       {children}
     </ConfirmProvider>
   )
