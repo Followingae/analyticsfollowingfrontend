@@ -59,10 +59,13 @@ export function split(token) {
 }
 const SHAPE = /^(?:[@\w[\]=&>.~*()'"/%-]+:)*!?-?[a-z@][\w]*(?:-[\w./%[\]()#,:+*-]+)?!?$/
 const KNOWN = /^(?:bg|text|font|leading|tracking|p[xytbse]?|m[xytbse]?|gap|gap-[xy]|space-[xy]|w|h|size|min-[wh]|max-[wh]|flex|grid|col|row|auto|grow|shrink|basis|items|justify|self|place|rounded|border|ring|outline|shadow|opacity|inset|top|bottom|start|end|left|right|z|overflow|aspect|order|line-clamp|duration|delay|ease|animate|transition|fill|stroke|divide|object|cursor|select|pointer-events|sr|not-sr)-/
-/** True when a text reads as a list of classes: every word has the shape of a utility and one of them is a known family with a value. Sentences do not. */
+/** An entry of the catalogue as a story file's covers names it: its part in two digits, a colon, its name ('03:size-band'). No variant of a class is a number. */
+const ENTRY = /^\d{2}:[a-z][a-z0-9-]*$/
+/** True when a text reads as a list of classes: every word has the shape of a utility and one of them is a known family with a value. Sentences do not,
+ *  and neither does the id of a catalogue entry. */
 export function classList(value) {
   const words = value.trim().split(/\s+/).filter(Boolean)
-  return words.length > 0 && words.every((t) => SHAPE.test(t)) && words.some((t) => KNOWN.test(split(t).utility))
+  return words.length > 0 && words.every((t) => SHAPE.test(t) && !ENTRY.test(t)) && words.some((t) => KNOWN.test(split(t).utility))
 }
 /** The classes of a text, or none when it is not a list of classes. */
 export const classes = (value) => (classList(value) ? value.trim().split(/\s+/).filter(Boolean) : [])

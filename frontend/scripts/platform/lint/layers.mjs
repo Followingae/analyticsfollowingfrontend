@@ -87,7 +87,9 @@ export function check(w, spec, how) {
   if (!allowed) return `${layer} may not import ${target}. It may import: ${MAY[layer].map((a) => (a === '=' ? `${own} (its own area)` : a)).join(', ')}.`
   if (layer === 'api' && (under(target, 'api/brand') || under(target, 'api/public'))) return `A team api folder may not import ${target}: what a client is sent is parsed by its own strict folder.`
   if (layer === 'shell' && /^shell\/console-/.test(target)) return `${target} is the console's own root. Only shell/console-* files import it.`
-  if (['screens', 'domain', 'messaging'].includes(layer) && /^shared\/creators\/creator-(?:card|peek|hero)(?:\/|$)/.test(target)) return `Import domain/creators/team-${tseg[2]} instead: ${target} has empty slots that only the team's version fills.`
+  // The team's version of each of the three fills the slots of its shared one, so it alone imports it: team-creator-card takes creator-card and no other.
+  const fills = /^domain\/creators\/team-(creator-(?:card|peek|hero))\//.exec(w.p)?.[1]
+  if (['screens', 'domain', 'messaging'].includes(layer) && /^shared\/creators\/creator-(?:card|peek|hero)(?:\/|$)/.test(target) && tseg[2] !== fills) return `Import domain/creators/team-${tseg[2]} instead: ${target} has empty slots that only the team's version fills.`
   const depth = DEPTH[ttop]
   if (depth !== undefined && tseg.length > depth && !(ttop === 'templates' && target === 'templates/types')) {
     const mine = w.seg.slice(0, depth).join('/') === tseg.slice(0, depth).join('/')
