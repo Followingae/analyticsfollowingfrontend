@@ -1,0 +1,42 @@
+{
+  "compilerOptions": {
+    "target": "es2022",
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "verbatimModuleSyntax": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "allowImportingTsExtensions": true,
+    "jsx": "preserve",
+    "types": ["node", "react", "react-dom"],
+    "paths": {
+      "@/platform/*": ["./src/platform/*"],
+      "@/*": ["./src/*"]
+    }
+  },
+  "include": [
+    "scripts/platform/types.d.ts",
+    "scripts/platform/react.d.ts",
+    "src/platform/**/*.ts",
+    "src/platform/**/*.tsx",
+    "src/platform/**/*.mts",
+    "src/app/platform/**/*.ts",
+    "src/app/platform/**/*.tsx",
+    "tests/platform/**/*.ts",
+    "tests/platform/**/*.mts",
+    "scripts/platform/stage/*.ts",
+    "scripts/platform/stage/*.tsx",
+    "playwright.platform.config.ts"
+  ],
+  "exclude": ["node_modules"]
+}

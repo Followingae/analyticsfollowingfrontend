@@ -1,0 +1,90 @@
+{
+  "wave": "W0",
+  "green": true,
+  "steps": [
+    {
+      "name": "types",
+      "ok": true
+    },
+    {
+      "name": "lint",
+      "ok": true
+    },
+    {
+      "name": "unit",
+      "ok": true
+    },
+    {
+      "name": "registries",
+      "ok": true
+    },
+    {
+      "name": "coverage",
+      "ok": true
+    },
+    {
+      "name": "today untouched",
+      "ok": true
+    },
+    {
+      "name": "stylesheet only grows",
+      "ok": true
+    },
+    {
+      "name": "contrast",
+      "ok": true
+    },
+    {
+      "name": "graph",
+      "ok": true
+    },
+    {
+      "name": "stage",
+      "ok": true
+    },
+    {
+      "name": "kit",
+      "ok": true
+    },
+    {
+      "name": "a11y",
+      "ok": true
+    },
+    {
+      "name": "keyboard",
+      "ok": true
+    },
+    {
+      "name": "act",
+      "ok": true
+    },
+    {
+      "name": "old errors",
+      "ok": true
+    },
+    {
+      "name": "build, master unset",
+      "ok": true
+    },
+    {
+      "name": "routes, master unset",
+      "ok": true
+    },
+    {
+      "name": "leak pictures, master unset",
+      "ok": true
+    },
+    {
+      "name": "build, master on",
+      "ok": true
+    },
+    {
+      "name": "routes, master on",
+      "ok": true
+    },
+    {
+      "name": "leak pictures, master on",
+      "ok": true
+    }
+  ]
+}
