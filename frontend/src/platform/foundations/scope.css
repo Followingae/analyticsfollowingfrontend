@@ -154,6 +154,7 @@
 @keyframes fp-sheet-right { from { opacity: 0.6; transform: translateX(calc(var(--fp-travel) * 12)) } }
 @keyframes fp-sheet-right-out { to { opacity: 0; transform: translateX(calc(var(--fp-travel) * 12)) } }
 @keyframes fp-sheet-up { from { transform: translateY(calc(var(--fp-travel) * 12)) } }
+@keyframes fp-sheet-up-out { to { transform: translateY(calc(var(--fp-travel) * 12)) } }
 @keyframes fp-sweep { 50% { background-color: var(--fp-skeleton-sweep) } }
 @keyframes fp-spin { to { rotate: 360deg } }
 @keyframes fp-wash { from { background-color: var(--fp-brand-wash) } }

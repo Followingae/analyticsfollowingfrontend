@@ -1,21 +1,19 @@
 'use client'
 import { AnimatePresence, LazyMotion, MotionConfig } from 'motion/react'
 import * as m from 'motion/react-m'
-import { useSyncExternalStore, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
+import { useCalm } from './calm'
 import { DUR, EASE, TRAVEL } from './tokens'
 
 /* For what CSS cannot do: a thing that goes from lane to lane, a card that leaves a queue, a list that is put in another order. Everything else is CSS. */
 export { m, AnimatePresence as Presence }
 
-const CALM = '[data-surface][data-fp-motion="calm"]'
-const calm = (): boolean => document.querySelector(CALM) !== null
-/** The person's own switch is a mark on the surface; the system's is read by MotionConfig itself. */
-const watch = (f: () => void): (() => void) => { const o = new MutationObserver(f); o.observe(document.documentElement, { attributes: true, attributeFilter: ['data-fp-motion'], subtree: true }); return () => o.disconnect() }
 const load = () => import('./features').then((r) => r.domMax)
 
 /** Around a board, a queue or a list that moves. Until its part has loaded, and under calm, things change place without travelling. */
 export function Moving({ children }: { children: ReactNode }) {
-  const still = useSyncExternalStore(watch, calm, () => true)
+  // The person's own switch is read here; the system's is read by MotionConfig itself.
+  const still = useCalm()
   return <LazyMotion features={load} strict><MotionConfig reducedMotion={still ? 'always' : 'user'} transition={{ duration: DUR.base, ease: EASE.standard }}>{children}</MotionConfig></LazyMotion>
 }
 

@@ -2,8 +2,14 @@ import { expect, test, type Page } from '@playwright/test'
 import { ids, open, pagesOf, serve, staged, type StoryInfo } from './stage'
 
 /* Every control of every module is reached with Tab, or with the arrow keys inside a group whose one tab stop was reached (grid, tabs, menu,
-   radio group, toolbar, listbox, tree), and shows a ring when it is. Then every `play` of a story is played from the story's first control. */
+   radio group, toolbar, listbox, tree), and shows a ring when it is. Then every `play` of a story is played from the story's first control.
+   Not counted as missed, because nobody is meant to stand on them: the box of a group that hands its focus to an item at once, the guards a
+   focus scope puts at its edges, a row that is switched off (the arrows skip it; a blocked row keeps the focus and is counted), and the
+   opener of a panel that keeps Tab inside itself while it is open. */
 const MARK = 'data-fp-key-seen'
+const AT = 'data-fp-key-at'
+const GROUPS = ['grid', 'tablist', 'menu', 'menubar', 'radiogroup', 'toolbar', 'listbox', 'tree']
+const GROUP = GROUPS.map((r) => `[role="${r}"]`).join(', ')
 
 /** Marks the focused control as seen and says whether it shows a ring. Null when nothing of the page has the focus. */
 const look = (page: Page): Promise<{ name: string; ring: boolean } | null> => page.evaluate((mark) => {
@@ -21,30 +27,64 @@ async function seen(page: Page): Promise<{ name: string; ring: boolean } | null>
   for (let n = 0; n < 5 && at !== null && !at.ring; n++) { await page.waitForTimeout(100); at = await look(page) }
   return at
 }
+/** One arrow key. A group may move its focus a moment after the key, in a timer, so the walk waits until the focus has left the control it
+ *  was on, for a fifth of a second at most: at the end of a group that does not turn round it stays where it is. */
+async function arrow(page: Page, key: string): Promise<void> {
+  await page.evaluate((at) => { document.activeElement?.setAttribute(at, '') }, AT)
+  await page.keyboard.press(key)
+  await page.evaluate((at) => new Promise<void>((done) => {
+    const from = performance.now()
+    const tick = () => {
+      if (document.activeElement?.hasAttribute(at) === true && performance.now() - from < 200) { setTimeout(tick, 10); return }
+      for (const el of document.querySelectorAll(`[${at}]`)) el.removeAttribute(at)
+      done()
+    }
+    tick()
+  }), AT)
+}
 /** Walks the page with Tab, and each group it enters with the arrows, and answers what was never reached or had no ring. */
 async function walk(page: Page): Promise<string[]> {
   const count = await page.evaluate(() => document.querySelectorAll('a[href], button, input, select, textarea, summary, [tabindex], [role="tab"], [role="menuitem"], [role="radio"], [role="option"], [role="gridcell"], [role="row"]').length)
   const problems: string[] = []
   await page.evaluate(() => { (document.activeElement as HTMLElement | null)?.blur(); window.scrollTo(0, 0) })
   for (let i = 0; i < count + 5; i++) {
+    await page.evaluate((at) => { document.activeElement?.setAttribute(at, '') }, AT)
     await page.keyboard.press('Tab')
+    // held: Tab did not leave the control, as inside an open menu, so one walk of its group is the whole walk. known: its group was walked already.
+    const [held, known] = await page.evaluate(([at, mark]) => {
+      const el = document.activeElement, was = el?.hasAttribute(at) === true
+      for (const e of document.querySelectorAll(`[${at}]`)) e.removeAttribute(at)
+      return [was, el?.hasAttribute(mark) === true]
+    }, [AT, MARK] as const)
     const at = await seen(page)
     if (at === null) break
     if (!at.ring) problems.push(`no ring on "${at.name}"`)
-    const group = await page.evaluate(() => document.activeElement?.closest('[role="grid"], [role="tablist"], [role="menu"], [role="menubar"], [role="radiogroup"], [role="toolbar"], [role="listbox"], [role="tree"]')?.querySelectorAll('[tabindex="-1"]').length ?? 0)
-    for (const key of group > 0 ? ['ArrowRight', 'ArrowDown'] : []) {
+    if (known) { if (held) break; continue }
+    // How many items the arrows can reach from here: those of every group of this kind in the same story, so two months side by side are one walk.
+    const group = await page.evaluate((groups) => {
+      const el = document.activeElement, role = el?.closest(groups)?.getAttribute('role') ?? null
+      return role === null ? 0 : (el?.closest('[data-fp-story]') ?? document).querySelectorAll(`[role="${role}"] [tabindex="-1"]`).length
+    }, GROUP)
+    // Forward to the end, then back to the start: a group whose tab stop is in its middle (today in a month, the chosen row of a list) is walked whole.
+    for (const key of group > 0 ? ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'] : []) {
       for (let n = 0; n < group + 1; n++) {
-        await page.keyboard.press(key)
+        await arrow(page, key)
         const inside = await seen(page)
         if (inside !== null && !inside.ring) problems.push(`no ring on "${inside.name}"`)
       }
     }
+    if (held) break
   }
-  const missed = await page.evaluate((mark) => {
+  const missed = await page.evaluate(([mark, groups]) => {
     const all = [...document.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"]), [role="grid"] [tabindex="-1"], [role="tablist"] [tabindex="-1"], [role="menu"] [tabindex="-1"], [role="radiogroup"] [tabindex="-1"], [role="toolbar"] [tabindex="-1"], [role="listbox"] [tabindex="-1"]')]
     const live = (el: HTMLElement) => !el.hasAttribute('disabled') && el.getAttribute('aria-hidden') !== 'true' && el.closest('[inert], [hidden], [aria-hidden="true"]') === null && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden' && !(el instanceof HTMLInputElement && el.type === 'hidden') && !(el.tagName !== 'A' && el.getAttribute('tabindex') === '-1' && el.closest('[role]') === null)
-    return all.filter((el) => live(el) && !el.hasAttribute(mark)).map((el) => `never reached: <${el.tagName.toLowerCase()}> "${(el.getAttribute('aria-label') ?? el.textContent ?? '').trim().slice(0, 40)}"`)
-  }, MARK)
+    const hands = (el: HTMLElement) => el.matches(groups) && el.querySelector(`[${mark}]`) !== null
+    const guard = (el: HTMLElement) => el.hasAttribute('data-radix-focus-guard')
+    const off = (el: HTMLElement) => el.getAttribute('aria-disabled') === 'true' && el.hasAttribute('data-disabled')
+    const panel = (el: HTMLElement) => el.getAttribute('aria-expanded') === 'true' ? document.getElementById(el.getAttribute('aria-controls') ?? '') : null
+    const opener = (el: HTMLElement) => { const p = panel(el); return p !== null && p.matches('[role="dialog"], [role="menu"], [role="listbox"]') && p.querySelector(`[${mark}]`) !== null }
+    return all.filter((el) => live(el) && !el.hasAttribute(mark) && !hands(el) && !guard(el) && !off(el) && !opener(el)).map((el) => `never reached: <${el.tagName.toLowerCase()}> "${(el.getAttribute('aria-label') ?? el.textContent ?? '').trim().slice(0, 40)}"`)
+  }, [MARK, GROUP] as const)
   return [...new Set([...problems, ...missed])]
 }
 
