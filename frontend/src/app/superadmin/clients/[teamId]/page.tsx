@@ -49,6 +49,7 @@ import { QuotaProgressCard } from '@/components/clients/QuotaProgressCard';
 import { ClientCommercialTab } from '@/components/clients/ClientCommercialTab';
 import { ClientModulesTab } from '@/components/clients/ClientModulesTab';
 import { TellThemPayoutsDialog } from '@/components/clients/TellThemPayoutsDialog';
+import { IntroMessagesEmailDialog, introMessagesEmail } from '@/components/clients/IntroMessagesEmailDialog';
 import { accountModulesApi } from '@/services/accountModulesApi';
 import { MorFeeWaiverTab } from '@/components/clients/MorFeeWaiverTab';
 import { ClientManagementTermsTab } from '@/components/clients/ClientManagementTermsTab';
@@ -207,6 +208,15 @@ function ClientDetailPage() {
   const [updateOpen, setUpdateOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [payoutsOpen, setPayoutsOpen] = useState(false);
+  // "Intro to messages" is only offered to a brand with an App campaign running.
+  const [introOpen, setIntroOpen] = useState(false);
+  const [hasAppCampaign, setHasAppCampaign] = useState(false);
+  useEffect(() => {
+    if (!teamId) return;
+    introMessagesEmail(teamId, { dry_run: true })
+      .then((p) => setHasAppCampaign(!!p.eligible))
+      .catch(() => setHasAppCampaign(false));
+  }, [teamId]);
   // Whether this client actually has Creator Payouts. Telling somebody a module is
   // switched on when it is not is the one thing this email must never do, so the menu
   // item is not offered until it is.
@@ -476,6 +486,11 @@ function ClientDetailPage() {
               <DropdownMenuItem onClick={() => setReportOpen(true)}>
                 Their report is ready
               </DropdownMenuItem>
+              {hasAppCampaign && (
+                <DropdownMenuItem onClick={() => setIntroOpen(true)}>
+                  Intro to messages
+                </DropdownMenuItem>
+              )}
               {hasPayouts && (
                 <DropdownMenuItem onClick={() => setPayoutsOpen(true)}>
                   Creator Payouts is on
@@ -511,6 +526,13 @@ function ClientDetailPage() {
       ]} />
 
       <ClientAccessDialog teamId={teamId} open={accessOpen} onOpenChange={setAccessOpen} />
+      {introOpen && (
+        <IntroMessagesEmailDialog
+          teamId={teamId}
+          clientName={client.company_name || client.name || 'this client'}
+          onClose={() => setIntroOpen(false)}
+        />
+      )}
       {payoutsOpen && (
         <TellThemPayoutsDialog
           teamId={teamId}
