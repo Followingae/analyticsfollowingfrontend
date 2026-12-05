@@ -319,7 +319,27 @@ export function FaCampaignProgressPanel({ campaignId, campaignType }: Props) {
   const [tab, setTab] = useState<string>("needs")
   // Filter the active roster by submission state — "who has sent content" at a glance.
   const [contentFilter, setContentFilter] = useState<string>("all")
-  const openParticipant = (p: Participant) => { setSelected(p); setSheetOpen(true) }
+  const openParticipant = (p: Participant) => { setSelected(p); setOpenOnMessages(false); setSheetOpen(true) }
+
+  // Creator messages: unread counts per creator, and the bell linking straight to a thread
+  // (?creator=<participant id>&tab=messages).
+  const [unread, setUnread] = useState<Record<string, number>>({})
+  const [openOnMessages, setOpenOnMessages] = useState(false)
+  const loadUnread = useCallback(async () => {
+    try {
+      const res = await fetchWithAuth(`${API_CONFIG.BASE_URL}/api/v1/campaigns/${campaignId}/messages/unread`, { headers: getAuthHeaders() })
+      if (!res.ok) return
+      const body = await res.json()
+      const map: Record<string, number> = {}
+      for (const [pid, t] of Object.entries(body?.threads ?? {})) map[pid] = (t as { unread: number }).unread
+      setUnread(map)
+    } catch { /* badges are a nicety; never block the page */ }
+  }, [campaignId])
+  useEffect(() => {
+    loadUnread()
+    const t = setInterval(loadUnread, 60000)
+    return () => clearInterval(t)
+  }, [loadUnread])
 
   const load = async () => {
     setLoading(true)
@@ -338,6 +358,17 @@ export function FaCampaignProgressPanel({ campaignId, campaignType }: Props) {
     }
   }
   useEffect(() => { load() }, [campaignId])
+  useEffect(() => {
+    if (!participants.length || typeof window === "undefined") return
+    const q = new URLSearchParams(window.location.search)
+    const pid = q.get("creator")
+    if (!pid) return
+    const p = participants.find((x) => x.participant_id === pid)
+    if (!p) return
+    setSelected(p); setOpenOnMessages(q.get("tab") === "messages"); setSheetOpen(true)
+    q.delete("creator"); q.delete("tab")
+    window.history.replaceState(null, "", `${window.location.pathname}${q.toString() ? `?${q}` : ""}`)
+  }, [participants])
 
   const approve = async (pid: string) => {
     setActionId(pid)
@@ -626,7 +657,7 @@ export function FaCampaignProgressPanel({ campaignId, campaignType }: Props) {
             ) : (
               <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
                 {activeFiltered.map((p) => (
-                  <RosterCard key={p.participant_id} p={p} campaignType={campaignType} onOpen={() => openParticipant(p)} />
+                  <RosterCard key={p.participant_id} p={p} campaignType={campaignType} unread={unread[p.participant_id] ?? 0} onOpen={() => openParticipant(p)} />
                 ))}
               </div>
             )}
@@ -653,6 +684,9 @@ export function FaCampaignProgressPanel({ campaignId, campaignType }: Props) {
           campaignType={campaignType}
           participant={selected}
           onChanged={load}
+          unreadMessages={selected ? unread[selected.participant_id] ?? 0 : 0}
+          openMessages={openOnMessages}
+          onMessagesRead={loadUnread}
         />
       </div>
     </TooltipProvider>
@@ -780,7 +814,7 @@ function ApprovalCard({
   )
 }
 
-function RosterCard({ p, campaignType, onOpen }: { p: Participant; campaignType: CampaignType; onOpen: () => void }) {
+function RosterCard({ p, campaignType, unread = 0, onOpen }: { p: Participant; campaignType: CampaignType; unread?: number; onOpen: () => void }) {
   const m = p.member
   const cs = contentState(p)
   const total = deliverableTotal(p)
@@ -797,10 +831,20 @@ function RosterCard({ p, campaignType, onOpen }: { p: Participant; campaignType:
   return (
     <Card className="cursor-pointer p-6 transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md" onClick={onOpen}>
       <div className="flex items-start gap-4">
-        <Avatar className="h-12 w-12">
-          <AvatarImage src={m.avatar_url} />
-          <AvatarFallback className="text-sm">{(m.instagram_username?.[0] ?? "?").toUpperCase()}</AvatarFallback>
-        </Avatar>
+        <div className="relative shrink-0">
+          <Avatar className="h-12 w-12">
+            <AvatarImage src={m.avatar_url} />
+            <AvatarFallback className="text-sm">{(m.instagram_username?.[0] ?? "?").toUpperCase()}</AvatarFallback>
+          </Avatar>
+          {unread > 0 && (
+            <span
+              title={`${unread} unread message${unread === 1 ? "" : "s"}`}
+              className="absolute -right-1 -top-1 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-foreground px-1 text-[10px] font-semibold tabular-nums text-background ring-2 ring-card"
+            >
+              {unread}
+            </span>
+          )}
+        </div>
         <div className="min-w-0 flex-1">
           <div className="truncate font-semibold leading-tight">@{m.instagram_username ?? "—"}</div>
           {metaLine && <div className="mt-0.5 truncate text-sm text-muted-foreground tabular-nums">{metaLine}</div>}
