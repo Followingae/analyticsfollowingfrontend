@@ -10,8 +10,10 @@
  * Superadmins get every conversation on the platform (search, brand name, removed and paused
  * marks) and the same panel with remove / restore / pause controls.
  *
- * Shown only once there is at least one conversation: no empty launcher for brands that do not
- * run App campaigns.
+ * Shown to any brand with an approved creator on a running App campaign, even before the first
+ * message: the popup lists those creators under "Start a conversation". (It used to appear only
+ * after a first message, so Jollibee, with ten approved creators, never saw it. 5 Dec 2026.)
+ * Superadmins always see it.
  */
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { Lock, MessageCircle, Search, X } from "lucide-react"
@@ -58,6 +60,7 @@ export function CreatorMessagesWidget() {
   const role = String(user?.role ?? "")
   const isSuper = role === "superadmin" || role === "super_admin"
   const [threads, setThreads] = useState<Thread[]>([])
+  const [contacts, setContacts] = useState<Thread[]>([])
   const [open, setOpen] = useState(false)
   const [q, setQ] = useState("")
   const [active, setActive] = useState<Thread | null>(null)
@@ -70,6 +73,7 @@ export function CreatorMessagesWidget() {
       if (!res.ok) return
       const json = await res.json()
       setThreads(Array.isArray(json?.threads) ? json.threads : [])
+      setContacts(Array.isArray(json?.contacts) ? json.contacts : [])
     } catch {
       /* quiet: a widget never shouts */
     }
@@ -86,15 +90,15 @@ export function CreatorMessagesWidget() {
   const unreadOf = (t: Thread) => (isSuper ? t.unread_brand : t.unread) ?? 0
   const unread = threads.reduce((n, t) => n + unreadOf(t), 0)
 
-  const shown = useMemo(() => {
+  const match = useCallback((t: Thread) => {
     const needle = q.trim().toLowerCase()
-    if (!needle) return threads
-    return threads.filter((t) =>
-      [t.name, t.handle, t.campaign_name, t.brand_name, t.last_body].some((v) => String(v ?? "").toLowerCase().includes(needle)),
-    )
-  }, [threads, q])
+    return !needle || [t.name, t.handle, t.campaign_name, t.brand_name, t.last_body]
+      .some((v) => String(v ?? "").toLowerCase().includes(needle))
+  }, [q])
+  const shown = useMemo(() => threads.filter(match), [threads, match])
+  const starters = useMemo(() => contacts.filter(match), [contacts, match])
 
-  if (!user || threads.length === 0) return null
+  if (!user || (!isSuper && threads.length === 0 && contacts.length === 0)) return null
 
   return (
     <>
@@ -113,7 +117,7 @@ export function CreatorMessagesWidget() {
                 <div className="min-w-0">
                   <p className="text-[15px] font-semibold leading-tight">Creator messages</p>
                   <p className="mt-0.5 text-xs text-muted-foreground">
-                    {isSuper ? `Every conversation on Following · ${threads.length}` : "Creators on your campaigns reply from the Following app"}
+                    {isSuper ? `Every conversation on Following · ${threads.length}` : "Your approved creators reply from the Following app"}
                   </p>
                 </div>
                 <button
@@ -126,7 +130,7 @@ export function CreatorMessagesWidget() {
                 </button>
               </div>
 
-              {threads.length > 6 ? (
+              {threads.length + contacts.length > 6 ? (
                 <div className="shrink-0 border-b px-3 py-2">
                   <div className="relative">
                     <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
@@ -185,8 +189,40 @@ export function CreatorMessagesWidget() {
                     </button>
                   )
                 })}
-                {shown.length === 0 ? (
-                  <p className="px-3 py-8 text-center text-[13px] text-muted-foreground">Nothing matches “{q}”.</p>
+                {starters.length > 0 ? (
+                  <>
+                    <p className={cn("px-2.5 pb-1.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground", shown.length ? "pt-4" : "pt-2")}>
+                      Start a conversation
+                    </p>
+                    {starters.map((t) => {
+                      const display = t.name || (t.handle ? `@${t.handle}` : "Creator")
+                      return (
+                        <button
+                          key={t.participant_id}
+                          type="button"
+                          onClick={() => setActive(t)}
+                          className="group flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition hover:bg-muted/70"
+                        >
+                          <Avatar className="h-9 w-9 shrink-0">
+                            {t.avatar_url ? <AvatarImage src={t.avatar_url} alt="" /> : null}
+                            <AvatarFallback className="text-sm">{display.replace("@", "").slice(0, 1).toUpperCase()}</AvatarFallback>
+                          </Avatar>
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-[13.5px] font-medium">{display}</p>
+                            <p className="truncate text-[11.5px] text-muted-foreground">{t.campaign_name}</p>
+                          </div>
+                          <span className="shrink-0 rounded-full border px-2.5 py-1 text-[11.5px] font-medium text-muted-foreground transition group-hover:border-foreground/20 group-hover:text-foreground">
+                            Message
+                          </span>
+                        </button>
+                      )
+                    })}
+                  </>
+                ) : null}
+                {shown.length === 0 && starters.length === 0 ? (
+                  <p className="px-3 py-8 text-center text-[13px] text-muted-foreground">
+                    {q ? `Nothing matches “${q}”.` : "No conversations on Following yet."}
+                  </p>
                 ) : null}
               </div>
             </motion.div>
