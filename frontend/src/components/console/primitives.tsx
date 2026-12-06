@@ -684,7 +684,7 @@ export function RowMenu({ items, label = 'More' }: { items: RowMenuItem[]; label
           <MoreHorizontal className="size-4" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
+      <DropdownMenuContent align="end" onClick={(e: React.MouseEvent) => e.stopPropagation()}>
         {safe.map(render)}
         {safe.length > 0 && risky.length > 0 && <DropdownMenuSeparator />}
         {risky.map(render)}
