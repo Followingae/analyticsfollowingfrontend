@@ -85,6 +85,8 @@ export const NOTIF_LOOK: Partial<Record<ServerNotificationType, NotifLook>> = {
   round_more_requested: { icon: MessageSquareReply, tone: 'plain' },
   round_due_soon: { icon: CalendarClock, tone: 'warn' },
   round_overdue: { icon: CalendarClock, tone: 'bad' },
+  log_entry_assigned: { icon: ListChecks, tone: 'plain' },
+  log_entry_overdue: { icon: Clock, tone: 'bad' },
   area_client_responded: { icon: MessageSquareReply, tone: 'good' },
 
   // Approvals

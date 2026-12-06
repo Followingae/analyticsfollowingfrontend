@@ -109,6 +109,7 @@ export default function TeamConsolePage() {
   const overdue = overdueAreas.length
   const alerts: Alert[] = data.alerts || []
   const access: any[] = data.access || []
+  const logByClient: any[] = data.log_by_client || []
   /* Days late, for the mark that carries it. Positive means past the date. */
   const daysLate = (iso: string | null) =>
     iso ? Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000) : 0
@@ -266,6 +267,24 @@ export default function TeamConsolePage() {
             )
           })}
           {areas.length === 0 && <Empty>No brand is being sourced for right now.</Empty>}
+        </Panel>
+
+        {/* The Log per client: entries opened and done in the last seven days, and what is
+            overdue now. Overdue first. */}
+        <Panel title="The Log by client" description="Last seven days, overdue right now" flush>
+          {logByClient.map((c: any) => (
+            <Row
+              key={c.client_id}
+              tone={c.overdue > 0 ? 'bad' : 'neutral'}
+              title={c.client || 'Client'}
+              meta={`${c.opened} opened · ${c.done} done`}
+              right={c.overdue > 0
+                ? <Badge variant="destructive">{c.overdue} overdue</Badge>
+                : <span className="text-xs text-muted-foreground">none overdue</span>}
+              onClick={() => router.push(`/work/clients/${c.client_id}?tab=log`)}
+            />
+          ))}
+          {logByClient.length === 0 && <Empty>Nothing logged in the last seven days.</Empty>}
         </Panel>
 
         {/* Who has been reading the database, and who tried to take it out of the building.
