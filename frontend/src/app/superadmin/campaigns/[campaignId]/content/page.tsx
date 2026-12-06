@@ -150,7 +150,7 @@ export default function CampaignContentPage() {
 
             <ContentWall
               wall={wall} campaignId={campaignId} side="team"
-              canDecide={canWrite} onRefresh={load}
+              canDecide={canWrite} onRefresh={load} canEmailClient={isSuperAdmin}
             />
           </>
         ) : null}
