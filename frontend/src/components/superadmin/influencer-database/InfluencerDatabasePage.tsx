@@ -204,6 +204,7 @@ export function InfluencerDatabasePage() {
       fetchData()
     } catch (e: any) {
       toast.error(e?.message || "Failed to save")
+      throw e
     }
   }, [fetchData])
 

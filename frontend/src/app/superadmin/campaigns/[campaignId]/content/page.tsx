@@ -24,6 +24,7 @@ import { Button } from "@/components/ui/button"
 import { useAdminAccess } from "@/hooks/useAdminAccess"
 import { ContentWall } from "@/components/content/ContentWall"
 import { FrameioPanel } from "@/components/content/FrameioPanel"
+import { RemindClientButton } from "@/components/content/RemindClientButton"
 import { contentAdminApi, type ContentWall as Wall, type ContentSource } from "@/services/contentDeliveryApi"
 
 export default function CampaignContentPage() {
@@ -145,6 +146,16 @@ export default function CampaignContentPage() {
                 <p className="mt-0.5 text-[13px] text-muted-foreground">
                   Open Source to say which creator those folders belong to. The client never sees them.
                 </p>
+              </div>
+            )}
+
+            {/* Pieces waiting on the client: a person can chase them by email. */}
+            {wall.totals.awaiting_client > 0 && (isSuperAdmin || canWrite) && (
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-[13.5px] text-muted-foreground">
+                  {wall.totals.awaiting_client} piece{wall.totals.awaiting_client === 1 ? "" : "s"} waiting on the client
+                </p>
+                <RemindClientButton campaignId={campaignId} onSent={load} />
               </div>
             )}
 

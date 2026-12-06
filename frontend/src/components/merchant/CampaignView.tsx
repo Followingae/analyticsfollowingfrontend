@@ -236,6 +236,16 @@ function CampaignBody({
                     <span className="truncate text-[13px] font-medium">{c.name}</span>
                     <span className="truncate text-xs text-muted-foreground">{visitStatusLine(visitFor(c.id), campaign.visit_schedule) || c.note || DOT_LABEL[c.state]}</span>
                   </span>
+                  {visitFor(c.id)?.no_show_url ? (
+                    <a
+                      href={visitFor(c.id)!.no_show_url!}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="shrink-0 text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+                    >
+                      Did not come?
+                    </a>
+                  ) : null}
                   <Dot className={DOT[c.state]} />
                 </div>
               ))}

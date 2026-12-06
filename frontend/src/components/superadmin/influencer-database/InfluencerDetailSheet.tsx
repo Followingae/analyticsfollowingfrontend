@@ -25,7 +25,8 @@ interface InfluencerDetailSheetProps {
   influencer: MasterInfluencer | null
   open: boolean
   onOpenChange: (open: boolean) => void
-  onSave: (id: string, data: any) => void
+  /** Rejects when the save failed, so the Rates tab can keep its edits. */
+  onSave: (id: string, data: any) => void | Promise<unknown>
   onRefresh: (id: string) => void
 }
 
@@ -105,7 +106,7 @@ export function InfluencerDetailSheet({
           <TabsContent value="overview" className="p-6 pt-ds-3">
             <InfluencerOverviewTab
               influencer={influencer}
-              onSave={(data) => onSave(influencer.id, data)}
+              onSave={(data) => { void Promise.resolve(onSave(influencer.id, data)).catch(() => {}) }}
             />
           </TabsContent>
 
