@@ -35,6 +35,7 @@ import {
 import { StageChip } from '@/components/console/Glyph'
 import { STAGE_ORDER, type StageRung } from '@/lib/consoleIcons'
 import { CampaignsHubHeader } from '@/components/console/CampaignsHubHeader'
+import { WaitingOnClients } from '@/components/console/WaitingOnClients'
 import { AlarmClock, ArrowUpRight, CheckCircle2, Megaphone } from 'lucide-react'
 import { toast } from 'sonner'
 import { API_CONFIG } from '@/config/api'
@@ -228,6 +229,9 @@ export default function ChasingPage() {
             ? `${late} past their date.`
             : 'Nobody is late.')}
         />
+
+        {/* Content a client has not answered. Its own read, so it shows whatever the list below does. */}
+        <WaitingOnClients />
 
         {failure ? (
           <div className="space-y-3">

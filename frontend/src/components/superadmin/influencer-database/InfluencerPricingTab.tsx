@@ -154,6 +154,7 @@ export function InfluencerPricingTab({ influencer, onSave }: InfluencerPricingTa
   const [preview, setPreview] = useState(false)
   const [tier, setTier] = useState(base.tier)
   const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState<string | null>(null)
 
   // Deriving sell from cost means holding both, so it is offered only to somebody who holds
   // both. For everyone else the two sides are simply typed independently.
@@ -237,13 +238,16 @@ export function InfluencerPricingTab({ influencer, onSave }: InfluencerPricingTa
   async function handleSave() {
     if (marginError || changeCount === 0) return
     setSaving(true)
+    setSaveError(null)
     try {
       await onSave(changes)
+      // Only a save that went through clears the changes.
       setBase({ cost: costPricing, sell: sellPricing, autoCalc, margin, tier })
       setMarginDirty(false)
       setMarginText(margin == null ? "" : fmtPct(margin))
-    } catch {
-      // The caller reports the failure; keep the edits so they can be saved again.
+    } catch (e) {
+      // Keep the edits so they can be saved again, and say why it failed.
+      setSaveError(e instanceof Error && e.message ? e.message : "The rates were not saved.")
     } finally {
       setSaving(false)
     }
@@ -473,7 +477,12 @@ export function InfluencerPricingTab({ influencer, onSave }: InfluencerPricingTa
         </section>
       )}
 
-      <div className="flex justify-end">
+      <div className="flex items-center justify-end gap-3">
+        {saveError && (
+          <p role="alert" className="text-ds-caption text-[var(--tone-bad-ink)]">
+            Not saved: {saveError}. Your changes are still here.
+          </p>
+        )}
         <Button onClick={handleSave} disabled={saving || !!marginError || changeCount === 0}>
           <Save className="mr-1.5 h-3.5 w-3.5" />
           Save these rates

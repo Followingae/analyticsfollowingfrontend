@@ -169,6 +169,8 @@ export interface CampaignVisit {
   slot_id: string | null
   offered_slot_ids: string[]
   confirmed_at: string | null
+  /** The venue's link to report a no-show, open for 24h after the visit. */
+  no_show_url?: string | null
 }
 
 /** A creator who left the campaign and whose spot has not been filled yet. */
@@ -359,7 +361,8 @@ const json = (body: unknown): RequestInit => ({
  * here; a null campaign stays null.
  */
 function foldCampaign(payload: unknown): (MerchantCampaign & { problems?: CampaignProblem[]; tier?: ProgrammeTier | null }) | null {
-  const body = payload as (Partial<SaveCampaignResult> & { campaign?: MerchantCampaign | null }) | MerchantCampaign | null
+  const body = payload as (Partial<SaveCampaignResult> & { campaign?: MerchantCampaign | null }
+    & Pick<MerchantCampaign, 'dropouts' | 'slot_bookings' | 'visits'>) | MerchantCampaign | null
   if (!body) return null
   if ('campaign' in body) {
     if (!body.campaign) return null
@@ -368,6 +371,10 @@ function foldCampaign(payload: unknown): (MerchantCampaign & { problems?: Campai
       problems: body.problems ?? [],
       tier: body.tier ?? null,
       value_per_creator_aed: body.value_per_creator_aed ?? body.campaign.value_per_creator_aed ?? null,
+      // GET /campaign sends these beside the campaign, not inside it.
+      dropouts: body.dropouts ?? body.campaign.dropouts,
+      slot_bookings: body.slot_bookings ?? body.campaign.slot_bookings,
+      visits: body.visits ?? body.campaign.visits,
     }
   }
   return body as MerchantCampaign

@@ -67,6 +67,7 @@ export function SuperadminIMDPanel({ influencer, onUpdated }: SuperadminIMDPanel
       onUpdated()
     } catch (err: any) {
       toast.error(err.message || 'Failed to update')
+      throw err
     }
   }
 

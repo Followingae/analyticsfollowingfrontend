@@ -42,6 +42,7 @@ import { MoneyHubHeader } from "@/components/console/MoneyHubHeader"
 import { approvalsApi } from "@/services/approvalsApi"
 import { HeldActions } from "@/components/console/HeldActions"
 import { MerchantCampaignReviews } from "@/components/console/MerchantCampaignReviews"
+import { ReleaseRequests } from "@/components/console/ReleaseRequests"
 
 interface ApprovalRow {
   id: string
@@ -218,6 +219,9 @@ export default function ApprovalsPage() {
               decisions already asked for; this one is work that is stopped until somebody
               answers, and a person reading top to bottom should meet that first. */}
           <HeldActions />
+
+          {/* Creator releases and venue no-shows a founder has to decide. */}
+          <ReleaseRequests />
 
           {failure ? (
             <div className="space-y-3">

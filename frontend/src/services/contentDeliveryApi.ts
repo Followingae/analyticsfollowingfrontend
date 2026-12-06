@@ -220,6 +220,37 @@ export const contentAdminApi = {
     post<void>(`${A}/campaigns/${campaignId}/items/${itemId}/unapprove`, { reason }),
   history: (campaignId: string, itemId?: string) =>
     call<ContentEvent[]>(`${A}/campaigns/${campaignId}/history${itemId ? `?item_id=${itemId}` : ''}`),
+  /** The client review email as it would go out now. */
+  clientEmailPreview: (campaignId: string) =>
+    call<ClientEmailPreview>(`${A}/campaigns/${campaignId}/email-preview?kind=client`),
+  /** A person presses Remind client: sends the review email now. */
+  remindClient: (campaignId: string) =>
+    post<{ sent: number; skipped?: string }>(`${A}/campaigns/${campaignId}/send-client-email`),
+  /** Pieces waiting on a client, one row per campaign, scoped to the caller's clients. */
+  waitingOnClients: () =>
+    call<{ items: WaitingOnClient[]; can_remind: boolean }>('/api/v1/admin/today/waiting-on-clients'),
+}
+
+export interface ClientEmailPreview {
+  would_send: boolean
+  reason?: string
+  subject?: string
+  html?: string
+  recipients?: string[]
+  pieces?: number
+  creators?: number
+  can_remind?: boolean
+}
+
+export interface WaitingOnClient {
+  campaign_id: string
+  campaign: string
+  client: string | null
+  pieces: number
+  creators: number
+  waiting_since: string | null
+  last_emailed_at: string | null
+  days_waiting: number
 }
 
 // ── Brand ────────────────────────────────────────────────────────────────────────────────
