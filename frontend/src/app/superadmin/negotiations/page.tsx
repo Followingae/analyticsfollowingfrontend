@@ -117,27 +117,27 @@ function Negotiations() {
       <MoneyHubHeader bare />
       <PageHead
         title="Rates to agree"
-        sub="Clients have said yes to these. Nothing opens until we know what we are paying."
+        sub="Client-approved creators that need a rate before anything opens."
       />
 
       {totals && (totals.creators_waiting > 0 || totals.ready_to_open > 0) && (
         <div className={cn(CARD, 'flex flex-wrap items-center gap-x-10 gap-y-3 bg-card px-5 py-4')}>
           <div>
             <p className="text-ds-overline uppercase text-muted-foreground">Creators to price</p>
-            <p className="mt-0.5 text-[24px] font-semibold leading-none tabular-nums">
+            <p className="mt-0.5 text-ds-heading font-semibold leading-none tabular-nums">
               {totals.creators_waiting}
             </p>
           </div>
           <div>
             <p className="text-ds-overline uppercase text-muted-foreground">Campaigns held up</p>
-            <p className="mt-0.5 text-[24px] font-semibold leading-none tabular-nums">
+            <p className="mt-0.5 text-ds-heading font-semibold leading-none tabular-nums">
               {totals.proposals_waiting}
             </p>
           </div>
           {totals.ready_to_open > 0 && (
             <div>
               <p className="text-ds-overline uppercase text-muted-foreground">Priced, ready to open</p>
-              <p className="mt-0.5 text-[24px] font-semibold leading-none tabular-nums
+              <p className="mt-0.5 text-ds-heading font-semibold leading-none tabular-nums
                             text-[var(--tone-good-ink)]">
                 {totals.ready_to_open}
               </p>
@@ -160,7 +160,7 @@ function Negotiations() {
               <SectionHead
                 title="Waiting on a rate"
                 count={waitingRows.length}
-                note="Longest wait first. Each of these is a campaign that cannot open."
+                note="Longest wait first."
               />
               <div className="flex flex-col gap-2">
                 {waitingRows.map((r) => {
@@ -205,7 +205,7 @@ function Negotiations() {
               <SectionHead
                 title="Priced and ready to open"
                 count={ready.length}
-                note="Every rate agreed. Nothing is chasing these, so they sit until somebody opens them."
+                note="Every rate agreed. Open them."
               />
               <div className="flex flex-col gap-2">
                 {ready.map((r) => (

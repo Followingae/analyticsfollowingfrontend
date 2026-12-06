@@ -27,7 +27,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Search, Plus, Activity, CalendarClock, Megaphone } from "lucide-react"
 import { toast } from "sonner"
 import { tokenManager } from "@/utils/tokenManager"
-import { Empty, Panel, Row, Stat, StatGrid, type Tone } from "@/components/console/primitives"
+import { Empty, Panel, Row, RowMenu, Stat, StatGrid, StatusChip, type Tone } from "@/components/console/primitives"
 // Frame.io sends a superadmin back HERE after signing in, so the whole round trip begins
 // and ends inside the campaigns module. There is no integrations page to send anybody to.
 import { FrameioCallback } from "@/components/content/FrameioCallback"
@@ -191,7 +191,7 @@ export default function SuperadminCampaignsPage() {
           <div className="space-y-3">
             <p className="text-sm font-medium">Could not load the campaign list.</p>
             <p className="text-sm text-muted-foreground">
-              {failure}. This is not an all clear, and nothing here is known.
+              {failure}. Not an all clear.
             </p>
             <Button variant="outline" size="sm" onClick={fetchCampaigns}>Try again</Button>
           </div>
@@ -232,7 +232,7 @@ export default function SuperadminCampaignsPage() {
 
             {filters}
 
-            <Panel title="Campaigns" description="Open one for its timeline" flush>
+            <Panel title="Campaigns" flush>
               {ordered.map((c: any) => {
                 const s = STATUS[c.status] || { label: c.status, tone: "neutral" as Tone, cls: "" }
                 return (
@@ -255,7 +255,7 @@ export default function SuperadminCampaignsPage() {
                             </span>}
                         {c.name}
                         <Badge variant="outline" className="capitalize">{typeLabels[c.campaign_type] || c.campaign_type}</Badge>
-                        <Badge variant="outline" className={s.cls}>{s.label}</Badge>
+                        <StatusChip tone={s.tone}>{s.label}</StatusChip>
                       </span>
                     }
                     meta={
@@ -280,25 +280,11 @@ export default function SuperadminCampaignsPage() {
                         >
                           Delivery board
                         </Button>
-                        <Button
-                          size="sm" variant="ghost" className="rounded-full"
-                          /* BOTH OF THESE USED TO OPEN THE CLIENT'S OWN SCREEN.
-                             `/campaigns/{id}/posts` and `/campaigns/{id}/ugc` are the brand
-                             app. A member of staff pressing "Posts" on an internal list was
-                             dropped into the customer's view of the campaign, with the
-                             customer's chrome and none of the team's tools, and the way back
-                             was the browser's back button. UGC still has no team screen of
-                             its own, so it keeps the client one and says so; everything else
-                             goes to the campaign's own Performance tab. */
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            router.push(c.campaign_type === 'ugc'
-                              ? `/campaigns/${c.id}/ugc`
-                              : `/work/campaigns/${c.id}/performance`)
-                          }}
-                        >
-                          {c.campaign_type === 'ugc' ? 'Videos' : 'Results'}
-                        </Button>
+                        <RowMenu items={[
+                          { label: 'Open', onSelect: () => router.push(`/work/campaigns/${c.id}/timeline`) },
+                          { label: 'Delivery board', onSelect: () => router.push(`/work/campaigns/${c.id}/ladder`) },
+                          { label: c.campaign_type === 'ugc' ? 'Videos' : 'Results', onSelect: () => router.push(c.campaign_type === 'ugc' ? `/campaigns/${c.id}/ugc` : `/work/campaigns/${c.id}/performance`) },
+                        ]} />
                       </>
                     }
                     onClick={() => router.push(`/work/campaigns/${c.id}/timeline`)}

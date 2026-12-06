@@ -20,7 +20,7 @@ import { AuthGuard } from "@/components/AuthGuard"
 import { UnauthorizedAccess } from "@/components/UnauthorizedAccess"
 import { useAdminAccess } from "@/hooks/useAdminAccess"
 import { SuperAdminInterface } from "@/components/admin/SuperAdminInterface"
-import { CARD, PageHead } from "@/components/console/primitives"
+import { CARD, PageHead, RowMenu, StatusChip } from '@/components/console/primitives'
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -227,7 +227,7 @@ export default function DisplaysPage() {
               shared one now, so this screen's title weighs what every other title weighs. */}
           <PageHead
             title="Office screens"
-            sub="The wall in the office and anything else we hang. A screen link stays open until you turn it off: it runs unattended, and an expiry nobody watches is a blank wall on a Sunday. A screen that shows money is the exception, and is offered an end date."
+            sub="Office screen links. They stay open until turned off; money screens get an end date."
             action={
             <Dialog open={open} onOpenChange={setOpen}>
               <DialogTrigger asChild>
@@ -354,7 +354,7 @@ export default function DisplaysPage() {
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="font-medium">{d.label}</span>
                           {d.scope === "leadership" && <Badge variant="secondary">Shows money</Badge>}
-                          {off && <Badge variant="outline">Off</Badge>}
+                          <StatusChip tone={off ? 'neutral' : 'good'}>{off ? 'Off' : 'On'}</StatusChip>
                           {!off && (
                             <Badge variant="outline" className="gap-1 text-muted-foreground">
                               <CalendarClock className="h-3 w-3" />
@@ -410,7 +410,7 @@ export default function DisplaysPage() {
                         />
                       </div>
 
-                      <div className="flex gap-2">
+                      <div className="flex items-center gap-2">
                         <Button variant="outline" size="sm" className="gap-1.5" disabled={off}
                                 onClick={() => {
                                   navigator.clipboard.writeText(wallUrl(d))
@@ -418,14 +418,11 @@ export default function DisplaysPage() {
                                 }}>
                           <Copy className="h-3.5 w-3.5" />Copy link
                         </Button>
-                        <Button variant="outline" size="sm" className="gap-1.5" disabled={off}
-                                onClick={() => setConfirmRotate(d)}>
-                          <RefreshCw className="h-3.5 w-3.5" />New link
-                        </Button>
-                        <Button variant="ghost" size="sm" className="gap-1.5 text-muted-foreground hover:text-destructive"
-                                disabled={off} onClick={() => setConfirmRevoke(d)}>
-                          <Power className="h-3.5 w-3.5" />Turn off
-                        </Button>
+                        <RowMenu items={[
+                          { label: 'Copy link', disabled: off, onSelect: () => { navigator.clipboard.writeText(wallUrl(d)); toast.success("Link copied, open it on the screen") } },
+                          { label: 'New link', disabled: off, onSelect: () => setConfirmRotate(d) },
+                          { label: 'Turn off', destructive: true, disabled: off, onSelect: () => setConfirmRevoke(d) },
+                        ]} />
                       </div>
                     </div>
                   </div>

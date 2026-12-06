@@ -3,7 +3,7 @@ import { tokenManager } from '@/utils/tokenManager'
 import { useState, useEffect } from "react"
 import Link from "next/link"
 import { SuperadminLayout } from "@/components/layouts/SuperadminLayout"
-import { PageHead, Panel, Stat, StatGrid } from "@/components/console/primitives"
+import { PageHead, Panel, Stat, StatGrid, StatusChip } from '@/components/console/primitives'
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import {
@@ -106,7 +106,7 @@ export default function JobQueuePage() {
           </Link>
           <PageHead
             title="Job queue"
-            sub="Post analytics jobs that have been processing or queued for too long. Failing them clears the queue, it does not produce the analytics."
+            sub="Stuck post analytics jobs. Failing one clears the queue only."
             action={
               <>
               <Button variant="outline" size="sm" onClick={fetchStuckJobs} disabled={loading}>
@@ -178,8 +178,7 @@ export default function JobQueuePage() {
               </p>
           </div>
         ) : (
-          <Panel title={`Stuck Jobs (${stuckJobs.length})`}
-                 description="Jobs that have been processing or queued for too long">
+          <Panel title={`Stuck jobs (${stuckJobs.length})`}>
               {/* Each job was a bordered tinted box inside the card - a row in a list, given
                   the same weight as the list itself. They are rows now, separated by a
                   hairline the way any list of the same thing is. */}
@@ -189,7 +188,7 @@ export default function JobQueuePage() {
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
                         <code className="rounded-ds-xs bg-black/[0.05] px-1.5 py-0.5 text-xs dark:bg-white/[0.07]">{job.id.slice(0, 8)}...</code>
-                        <Badge variant={job.status === 'processing' ? 'default' : 'secondary'}>{job.status}</Badge>
+                        <StatusChip tone={job.status === 'processing' ? 'info' : 'warn'}>{job.status}</StatusChip>
                         <Badge variant="outline">{job.job_type}</Badge>
                       </div>
                       <p className="text-xs text-muted-foreground">

@@ -32,7 +32,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { SuperadminLayout } from '@/components/layouts/SuperadminLayout'
-import { PageHead, CARD } from '@/components/console/primitives'
+import { PageHead, CARD, StatusChip, RowMenu } from '@/components/console/primitives'
 import { Dash, ReadState } from '@/components/console/surfaces'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
@@ -326,7 +326,7 @@ export default function PipelinePage() {
     <SuperadminLayout>
       <PageHead
         title="Pipeline"
-        sub="Every creator we owe something, what happens to them next, and who is doing it."
+        sub="Every booked creator, what happens next, and who owns it."
       />
 
       {/* Where you are. Three populations, each with its size on it, because "how much is
@@ -601,8 +601,8 @@ export default function PipelinePage() {
                             : done ? 'text-muted-foreground' : 'font-medium')}>
                           {r.next_action || r.stage_label}
                         </span>
-                        <span className="block truncate text-xs text-muted-foreground">
-                          {r.stage_label}
+                        <span className="flex min-w-0 items-center gap-ds-2 truncate text-xs text-muted-foreground">
+                          <StatusChip tone={r.due.late ? 'bad' : done ? 'neutral' : 'info'}>{r.stage_label}</StatusChip>
                           {r.last_event.words ? ` · ${r.last_event.what} ${r.last_event.words}` : ''}
                         </span>
                       </span>
@@ -645,6 +645,10 @@ export default function PipelinePage() {
                         nobody
                       </Badge>
                     )}
+                    <RowMenu items={[
+                      { label: 'Open campaign', onSelect: () => router.push(`/work/campaigns/${r.campaign_id}`) },
+                      { label: picked.has(r.id) ? 'Unselect' : 'Select', onSelect: () => toggle(r.id) },
+                    ]} />
                   </li>
                 )
               })}

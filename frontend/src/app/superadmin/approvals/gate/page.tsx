@@ -135,8 +135,8 @@ function Gate() {
             </p>
             <p className="reading-width text-ds-caption leading-relaxed text-muted-foreground">
               {s?.enabled
-                ? 'Staff actions that move money, reach a client, change access or delete something are being held for you.'
-                : 'Everyone is acting within their own permissions. Nothing is being held.'}
+                ? 'Money, client contact, access and deletes wait for you.'
+                : 'Nothing is being held.'}
             </p>
           </div>
           <Switch checked={!!s?.enabled} disabled={busy}
@@ -148,7 +148,7 @@ function Gate() {
       <section className="space-y-3">
         <SectionHead
           title="Who acts without asking"
-          note="A tick means that person does not need you for that kind of action."
+          note="Ticked: no approval needed."
         />
 
         <div className={cn(CARD, 'overflow-hidden bg-card')}>
@@ -214,7 +214,7 @@ function Gate() {
       <section className="space-y-3">
         <SectionHead
           title="How a request is sorted"
-          note="First match wins. A DELETE is caught on the method before any of this is read."
+          note="First match wins."
         />
         <div className={cn(CARD, 'overflow-hidden bg-card')}>
           <table className="w-full text-ds-caption">

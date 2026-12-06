@@ -161,7 +161,7 @@ export default function FADashboardPage() {
         <FaPage>
           <PageHead
             title="Following App"
-            sub="The staff side of the creator app: who is waiting on a decision, what has just happened, and how big the platform is right now."
+            sub="The creator app: decisions waiting, recent activity, size."
           />
 
           {/* ─── (a) Pending Tasks ─── */}

@@ -15,7 +15,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Check, X, ExternalLink, Camera, ImageIcon, Loader2, Pencil, ChevronLeft, ChevronRight } from "lucide-react"
-import { PageHead } from "@/components/console/primitives"
+import { PageHead, RowMenu, StatusChip } from "@/components/console/primitives"
 import { FaPage, Failed, Loading, Nothing, TONE_BADGE, TONE_TEXT, type Tone } from "../_ui"
 import { faDeliverableApi, faCampaignApi } from "@/services/faAdminApi"
 import { useConfirm } from "@/components/console/confirm"
@@ -284,7 +284,7 @@ function FADeliverables() {
         <FaPage>
           <PageHead
             title="Content review"
-            sub="Every piece of content creators owe us, across every campaign: what is waiting on a review, what has been posted, and what still needs verifying before a payout is released."
+            sub="Creator content to review, posts to verify before payout."
           />
 
           <div className="flex flex-wrap items-center gap-3">
@@ -385,7 +385,7 @@ function FADeliverables() {
                               {d.cashback_linked > 0 && <><span>·</span><span className="font-medium"><Aed>{d.cashback_linked}</Aed> linked</span></>}
                             </div>
                             <div className="flex flex-wrap items-center gap-2 mt-2">
-                              <Badge variant="outline" className={`text-[10px] ${TONE_BADGE[meta.tone]}`}>{meta.label}</Badge>
+                              <StatusChip tone={meta.tone}>{meta.label}</StatusChip>
                               {(d.revision_count ?? 0) > 0 && (
                                 <span className="text-ds-caption text-muted-foreground">
                                   {d.revision_count} of {d.revision_limit} edits used
@@ -404,24 +404,6 @@ function FADeliverables() {
                         </div>
 
                         <div className="flex items-center gap-2 shrink-0">
-                          {(() => {
-                            const urls = (d.content_urls && d.content_urls.length > 0
-                              ? d.content_urls
-                              : isHttpUrl(d.content_url) ? [d.content_url] : []
-                            ).filter(isHttpUrl)
-                            if (urls.length === 0) return null
-                            return (
-                              <Button size="sm" variant="ghost" className="text-xs" onClick={() => setViewer({ d, urls, index: 0 })}>
-                                <ImageIcon className="h-4 w-4 mr-1" />
-                                Content{urls.length > 1 ? ` (${urls.length})` : ""}
-                              </Button>
-                            )
-                          })()}
-                          {isHttpUrl(d.proof_url) && (
-                            <a href={d.proof_url} target="_blank" rel="noopener noreferrer">
-                              <Button size="sm" variant="ghost" className="text-xs"><ExternalLink className="h-4 w-4 mr-1" />Proof</Button>
-                            </a>
-                          )}
 
                           {isContentReview && (
                             <>
@@ -469,6 +451,18 @@ function FADeliverables() {
                               </Button>
                             </>
                           )}
+                          {(() => {
+                            const urls = (d.content_urls && d.content_urls.length > 0
+                              ? d.content_urls
+                              : isHttpUrl(d.content_url) ? [d.content_url] : []
+                            ).filter(isHttpUrl)
+                            return (
+                              <RowMenu items={[
+                                urls.length > 0 && { label: urls.length > 1 ? `Content (${urls.length})` : 'Content', onSelect: () => setViewer({ d, urls, index: 0 }) },
+                                isHttpUrl(d.proof_url) && { label: 'Proof', onSelect: () => window.open(d.proof_url ?? undefined, '_blank', 'noopener,noreferrer') },
+                              ]} />
+                            )
+                          })()}
                         </div>
                       </div>
                   </div>

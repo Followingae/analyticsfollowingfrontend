@@ -28,7 +28,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cdnAvatar } from '@/lib/avatar'
-import { RoundButton, GroupLabel } from '@/components/console/primitives'
+import { RoundButton, GroupLabel, RowMenu } from '@/components/console/primitives'
 import {
   Age, Dash, FilterBar, NoMatches, NotAgreed, SectionHead, type FilterChip,
 } from '@/components/console/surfaces'
@@ -114,10 +114,10 @@ function ChaseRow({ r, onOpen, showCampaign }: {
           </AvatarFallback>
         </Avatar>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[14px] font-medium leading-snug">
+          <span className="block truncate text-ds-body-sm font-medium leading-snug">
             @{r.username}
           </span>
-          <span className="block truncate text-[12.5px] text-muted-foreground">
+          <span className="block truncate text-ds-caption text-muted-foreground">
             {showCampaign ? `${r.campaign} · ` : ''}{r.waiting_for} · {dueLabel(r)}
           </span>
         </span>
@@ -144,6 +144,7 @@ function ChaseRow({ r, onOpen, showCampaign }: {
           days={Math.max(0, r.since_days)}
           lateDays={r.late ? r.since_days : undefined}
         />
+        <RowMenu items={[{ label: 'Open campaign board', onSelect: onOpen }]} />
       </div>
     </div>
   )
@@ -224,16 +225,14 @@ export default function ChasingPage() {
         {/* The title was hand-set here at a size no other console screen uses. PageHead is
             the same decision made once, and it carries the tour's page anchor with it. */}
         <CampaignsHubHeader
-          note={'Booked creators waiting on a rate, a guide or the content. ' + (late > 0
-            ? `${late} past their date.`
-            : 'Nobody is late.')}
+          note={'Booked creators waiting on us. ' + (late > 0 ? `${late} late.` : 'Nobody is late.')}
         />
 
         {failure ? (
           <div className="space-y-3">
             <p className="text-sm font-medium">Could not load the list.</p>
             <p className="text-sm text-muted-foreground">
-              {failure}. This is not an all clear: somebody may still be waiting on us.
+              {failure}. Not an all clear.
             </p>
             <Button variant="outline" size="sm" onClick={() => { setLoading(true); void load() }}>
               Try again
@@ -253,7 +252,7 @@ export default function ChasingPage() {
             <CheckCircle2 className="mx-auto h-8 w-8 text-[var(--tone-good-dot)]" />
             <p className="mt-ds-3 text-sm font-medium">Nobody to chase</p>
             <p className="mt-ds-1 text-sm text-muted-foreground">
-              Every booked creator has a rate and has delivered on time.
+              Every booked creator is on time.
             </p>
           </div>
         ) : (

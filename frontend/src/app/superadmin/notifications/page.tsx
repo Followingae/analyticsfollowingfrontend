@@ -5,7 +5,7 @@ import { Loader2, Send, MailCheck, Search, Users, ShieldAlert, RefreshCw } from 
 import { toast } from "sonner"
 
 import { SuperadminLayout } from "@/components/layouts/SuperadminLayout"
-import { CARD, PageHead } from "@/components/console/primitives"
+import { CARD, PageHead, StatusChip } from "@/components/console/primitives"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
@@ -147,13 +147,11 @@ function EventRow({
               {event.audience === "brand" ? "Brand" : event.audience === "team" ? "Team" : "All"}
             </Badge>
             {emailEnabled ? (
-              <Badge className={mode === 'immediate'
-                ? "bg-[var(--tone-good-wash)] text-[var(--tone-good-ink)] hover:bg-[var(--tone-good-wash)] text-[10px]"
-                : "bg-[var(--tone-info-wash)] text-[var(--tone-info-ink)] hover:bg-[var(--tone-info-wash)] text-[10px]"}>
+              <StatusChip tone={mode === 'immediate' ? 'good' : 'info'}>
                 {mode === 'immediate' ? 'Sends straight away' : 'In the digest'}
-              </Badge>
+              </StatusChip>
             ) : (
-              <Badge variant="secondary" className="text-[10px]">In-app only</Badge>
+              <StatusChip>In-app only</StatusChip>
             )}
           </div>
           <p className="text-sm text-muted-foreground mt-1">{event.description}</p>
@@ -470,8 +468,8 @@ export default function SuperadminNotificationsPage() {
           title="Sending"
           sub={
             failure
-              ? "Control which platform events send email, how it arrives, and who receives it. An event either interrupts someone straight away, or waits and arrives as one line in the twice-daily digest."
-              : `Control which platform events send email, how it arrives, and who receives it. An event either interrupts someone straight away, or waits and arrives as one line in the twice-daily digest. ${digestCount} of the ${enabledCount} live events are in the digest, which is what stops a busy day turning into thirty emails.`
+              ? "Which events send email, how, and to whom: at once or in the twice-daily digest."
+              : `Which events send email, how, and to whom. ${digestCount} of ${enabledCount} live events go in the digest.`
           }
           action={
             <Badge variant="outline" className="gap-1.5 py-1.5 px-3">

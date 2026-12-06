@@ -39,7 +39,7 @@ import {
 import { AlertCircle, Coins, Download, Receipt, RefreshCw, Search, TrendingUp } from 'lucide-react';
 import { superadminService } from '@/utils/superadminApi';
 import { format } from 'date-fns';
-import { Empty, PageHead, Panel, Stat, StatGrid, type Tone } from '@/components/console/primitives';
+import { Empty, PageHead, Panel, Stat, StatGrid, StatusChip, type Tone } from '@/components/console/primitives';
 
 /** What `/billing/transactions` actually returns per row. */
 interface Txn {
@@ -300,9 +300,7 @@ export default function SuperadminBilling() {
                         </TableCell>
                         <TableCell>{t.user_email}</TableCell>
                         <TableCell>
-                          <Badge variant="outline" className={TYPE_SKIN[kind?.tone ?? 'neutral']}>
-                            {kind?.label || t.transaction_type}
-                          </Badge>
+                          <StatusChip tone={kind?.tone ?? 'neutral'}>{kind?.label || t.transaction_type}</StatusChip>
                         </TableCell>
                         <TableCell className="max-w-[260px] truncate text-muted-foreground">
                           {t.description || t.action || '—'}

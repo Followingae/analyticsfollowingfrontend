@@ -29,10 +29,11 @@
 
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react"
 import Link from "next/link"
-import { useSearchParams } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 import { AuthGuard } from "@/components/AuthGuard"
 import { SuperAdminInterface } from "@/components/admin/SuperAdminInterface"
 import { Button } from "@/components/ui/button"
+import { RowMenu, StatusChip, type Tone } from "@/components/console/primitives"
 import { CampaignsHubHeader } from "@/components/console/CampaignsHubHeader"
 import { Input } from "@/components/ui/input"
 import {
@@ -104,6 +105,8 @@ function progressOf(r: EnrolmentRow): { label: string; tone: "wait" | "go" | "do
    console decides once, on a screen that sits beside Payables. They name the tone tokens
    now, so "waiting" is the same colour here as it is everywhere else. Colour never travels
    without the word, and the word is the phrase above. */
+const CHIP_TONE: Record<string, Tone> = { wait: 'warn', go: 'info', done: 'good', dead: 'neutral' }
+
 const toneClass: Record<string, string> = {
   wait: "bg-[var(--tone-warn-wash)] text-[var(--tone-warn-ink)]",
   go: "bg-[var(--tone-info-wash)] text-foreground",
@@ -157,6 +160,7 @@ function EnrolmentsPage() {
      the tabs' `defaultValue` did: straight to the approval queue when there is one. */
   const [picked, setPicked] = useState<View | null>(null)
   // Opened from a proposal's "See its enrolments": only that proposal's creators.
+  const router = useRouter()
   const proposalId = useSearchParams()?.get("proposal") || undefined
 
   const load = useCallback(async () => {
@@ -277,7 +281,7 @@ function EnrolmentsPage() {
        signed, the expiry stopped mattering and the row is not late at all. */
     const overdue = !r.completed_at && r.status === "live" ? lateBy(r.expires_at) : undefined
     return (
-      <TableRow>
+      <TableRow className="cursor-pointer" onClick={() => router.push(`/work/enrolments/${r.id}`)}>
         <TableCell>
           <Link href={`/work/enrolments/${r.id}`} className="block min-w-0">
             <div className="truncate font-medium">
@@ -324,9 +328,7 @@ function EnrolmentsPage() {
           )}
         </TableCell>
         <TableCell>
-          <span className={`inline-flex rounded-full border border-transparent px-2 py-0.5 text-[11px] font-medium ${toneClass[p.tone]}`}>
-            {p.label}
-          </span>
+          <StatusChip tone={CHIP_TONE[p.tone] ?? 'neutral'}>{p.label}</StatusChip>
         </TableCell>
         <TableCell>
           {r.created_at
@@ -336,18 +338,15 @@ function EnrolmentsPage() {
         <TableCell className="text-right">
           <div className="flex items-center justify-end gap-1">
             {r.status === "live" && (
-              <Button size="icon" variant="ghost" title="Copy the link" onClick={() => copy(r)}>
+              <Button size="icon" variant="ghost" title="Copy the link" onClick={(e) => { e.stopPropagation(); copy(r) }}>
                 {copiedId === r.id ? <Check className="h-4 w-4 text-[color:var(--tone-good-ink)]" /> : <Copy className="h-4 w-4" />}
               </Button>
             )}
-            {r.status === "live" && (
-              <Button size="icon" variant="ghost" title="Retract" onClick={() => setRetracting(r)}>
-                <X className="h-4 w-4" />
-              </Button>
-            )}
-            <Button size="icon" variant="ghost" asChild title="Open">
-              <Link href={`/work/enrolments/${r.id}`}><ExternalLink className="h-4 w-4" /></Link>
-            </Button>
+            <RowMenu items={[
+              { label: 'Open', onSelect: () => router.push(`/work/enrolments/${r.id}`) },
+              r.status === "live" && { label: 'Copy the link', onSelect: () => copy(r) },
+              r.status === "live" && { label: 'Retract', destructive: true, onSelect: () => setRetracting(r) },
+            ]} />
           </div>
         </TableCell>
       </TableRow>
@@ -394,25 +393,18 @@ function EnrolmentsPage() {
       <CampaignsHubHeader
         note={proposalId
           ? <>Showing one proposal&apos;s creators. <Link href="/work/enrolments" className="underline">Show all</Link></>
-          : "Once a brand confirms a creator, this is the paperwork: the agreement they sign, the details they give us, and where their money and their product go."}
+          : "Agreements and payee details for confirmed creators."}
         action={
         <div className="flex items-center gap-2">
           <div className="relative">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Creator, brand, owner" className="w-56 pl-8" />
           </div>
-          <Button variant="outline" asChild>
-            <Link href="/work/enrolments/payments">
-              <Banknote className="mr-2 h-4 w-4" /> Payments
-            </Link>
-          </Button>
-          {/* Gated the way "New link" is. The server has always refused a non-leadership
-              export, so the button was only ever a 403 for the people who could see it. */}
-          {isLeadership && (
-            <Button variant="outline" onClick={() => { void exportRoster() }}>
-              <Download className="mr-2 h-4 w-4" /> Export
-            </Button>
-          )}
+          {/* Export is leadership only, as the server enforces. */}
+          <RowMenu label="More" items={[
+            { label: 'Payments', onSelect: () => router.push('/work/enrolments/payments') },
+            isLeadership && { label: 'Export', onSelect: () => { void exportRoster() } },
+          ]} />
           {/* Every other link on this screen was raised from a booking that already exists.
               This is the one way to paper a creator with no proposal behind them. */}
           {isLeadership && (
@@ -455,7 +447,7 @@ function EnrolmentsPage() {
                     icon={Banknote}
                     title="Payees to confirm"
                     count={payeeWaiting.length}
-                    note="These creators are signed and their bank details are in. Somebody has to check the holder name and last four digits with them directly before anything pays out."
+                    note="Check holder name and last four digits before any payout."
                   />
                   <Grid list={payeeWaiting} />
                 </>
@@ -482,7 +474,7 @@ function EnrolmentsPage() {
                     icon={CircleCheck}
                     title="Signed"
                     count={done.length}
-                    note="These creators signed the agreement and gave us their details."
+                    note="Signed, details in."
                   />
                   <Grid list={done} />
                 </>
@@ -498,7 +490,7 @@ function EnrolmentsPage() {
                     icon={X}
                     title="Cancelled"
                     count={dead.length}
-                    note="Retracted, rejected or expired. Nothing was signed through any of these."
+                    note="Retracted, rejected or expired."
                   />
                   <Grid list={dead} />
                 </>

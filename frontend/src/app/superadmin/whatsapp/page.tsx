@@ -32,7 +32,7 @@ import {
   whatsappApi, type WhatsAppOverview, type WhatsAppContact, type WhatsAppCredentials,
   type WhatsAppTemplate, type WhatsAppBroadcast, type AudienceSpec,
 } from "@/services/whatsappApi"
-import { PageHead, Panel, Stat } from "@/components/console/primitives"
+import { PageHead, Panel, RowMenu, Stat, StatusChip, toneOf, type Tone } from "@/components/console/primitives"
 
 /* The five headline figures used to be five cards, and inside each card the icon sat in a
    rounded, tinted box of its own — so eleven edges stood between "how many contacts" and
@@ -128,7 +128,7 @@ export default function SuperadminWhatsAppPage() {
             already says which channel this is. */}
         <PageHead
           title="WhatsApp marketing"
-          sub="Broadcast to the influencers in our network: the app launch, campaigns and updates. Opt-outs are honoured automatically."
+          sub="Broadcasts to our creator network. Opt-outs are honoured."
         />
 
         {failure && (
@@ -136,8 +136,7 @@ export default function SuperadminWhatsAppPage() {
             <div className="min-w-0">
               <p className="text-ds-label">Could not load the WhatsApp data</p>
               <p className="mt-ds-1 text-ds-body-sm text-muted-foreground">
-                Nothing below is a count. Contacts, broadcasts and templates may all be there,
-                this page just could not read them. {failure}
+                Nothing below is a count. {failure}
               </p>
             </div>
             <Button variant="outline" size="sm" className="ml-auto" onClick={loadTop}>
@@ -481,24 +480,9 @@ function Funnel({ label, value, sub, tone }: { label: string; value: number | st
  * where the failure codes are also explained rather than printed as numbers. */
 
 function StatusBadge({ status }: { status: string }) {
-  /* These were nine light-mode-only literals — bg-blue-100 with no dark answer, so in dark
-     mode the chips stayed paper-white. They are the console tone washes now, which carry a
-     value for both modes and mean the same thing on every other screen. */
-  const good = "bg-[var(--tone-good-wash)] text-[var(--tone-good-ink)]"
-  const info = "bg-[var(--tone-info-wash)] text-[var(--tone-info-ink)]"
-  const bad = "bg-[var(--tone-bad-wash)] text-[var(--tone-bad-ink)]"
-  const map: Record<string, string> = {
-    sending: info,
-    sent: "bg-[var(--tone-neutral-wash)] text-foreground",
-    delivered: good,
-    read: info,
-    draft: "bg-black/[0.05] text-muted-foreground dark:bg-white/[0.08]",
-    failed: bad,
-    undelivered: bad,
-    queued: "bg-[var(--tone-warn-wash)] text-[var(--tone-warn-ink)]",
-    cancelled: "bg-black/[0.05] text-muted-foreground dark:bg-white/[0.08]",
-  }
-  return <Badge className={`${map[status] || ""} border-0`} variant="secondary">{status}</Badge>
+  /* The shared console status chip, one tone per delivery state. */
+  const tone: Tone = /(failed|undelivered)/.test(status) ? 'bad' : /delivered/.test(status) ? 'good' : /queued/.test(status) ? 'warn' : /(sending|read)/.test(status) ? 'info' : 'neutral'
+  return <StatusChip tone={tone}>{status}</StatusChip>
 }
 
 /* ======================================================================= */
@@ -815,14 +799,11 @@ function TemplatesTab({ templates, failed, onChange }: {
                     as is" and "we do not know what this needs". Absent is a dash. */}
                 <TableCell>{t.variables ? t.variables.length : "—"}</TableCell>
                 <TableCell><ApprovalBadge status={t.approval_status} /></TableCell>
-                <TableCell>{t.status}</TableCell>
+                <TableCell><StatusChip tone={toneOf(t.status)}>{t.status}</StatusChip></TableCell>
                 <TableCell className="text-right">
-                  {t.status === "active" && (
-                    <Button variant="ghost" size="sm" className="gap-1.5"
-                            onClick={() => setConfirmArchive(t)}>
-                      <Archive className="h-4 w-4" />Archive
-                    </Button>
-                  )}
+                  <RowMenu items={[
+                    t.status === "active" && { label: 'Archive', destructive: true, onSelect: () => setConfirmArchive(t) },
+                  ]} />
                 </TableCell>
               </TableRow>
             ))}

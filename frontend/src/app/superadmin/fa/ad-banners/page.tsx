@@ -10,7 +10,7 @@ import { Switch } from "@/components/ui/switch"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Plus, ImageIcon, Pencil, Trash2, Upload, Loader2, X, ExternalLink, Link2 } from "lucide-react"
-import { CARD, PageHead } from "@/components/console/primitives"
+import { CARD, PageHead, RowMenu, StatusChip } from '@/components/console/primitives'
 import { FaPage, Failed, Loading, Nothing, TONE_BADGE } from "../_ui"
 import { faAdBannerApi, type AdBanner } from "@/services/faAdminApi"
 import { toast } from "sonner"
@@ -191,7 +191,7 @@ export default function FAAdBannersPage() {
         <FaPage>
           <PageHead
             title="Ad banners"
-            sub="The promo cards in the creator app's home carousel. Only active banners are shown to creators, and the sort order is the order they scroll past."
+            sub="Promo cards in the creator app home. Active ones show, in sort order."
             action={
               <Dialog open={dialogOpen} onOpenChange={(o: boolean) => { setDialogOpen(o); if (!o) setEditing(null) }}>
                 <DialogTrigger asChild>
@@ -223,9 +223,7 @@ export default function FAAdBannersPage() {
                     <h3 className="truncate font-semibold">{b.title || "Untitled banner"}</h3>
                     <div className="flex shrink-0 items-center gap-1">
                       <Badge variant="outline" className={`text-[10px] ${TONE_BADGE.neutral}`}>#{b.sort_order}</Badge>
-                      <Badge variant="outline" className={`text-[10px] ${b.is_active ? TONE_BADGE.good : TONE_BADGE.neutral}`}>
-                        {b.is_active ? "Live in the app" : "Hidden"}
-                      </Badge>
+                      <StatusChip tone={b.is_active ? 'good' : 'neutral'}>{b.is_active ? "Live in the app" : "Hidden"}</StatusChip>
                     </div>
                   </div>
                   {b.link_url && (
@@ -238,12 +236,14 @@ export default function FAAdBannersPage() {
                     <Button size="sm" variant="outline" onClick={() => { setEditing(b); setDialogOpen(true) }}>
                       <Pencil className="h-3 w-3 mr-1" />Edit
                     </Button>
-                    <Button size="sm" variant="outline" onClick={() => handleDelete(b)}>
-                      <Trash2 className="h-3 w-3 mr-1" />Delete
-                    </Button>
                     <div className="ml-auto flex items-center gap-2">
                       <span className="text-ds-caption text-muted-foreground">Show it</span>
                       <Switch checked={b.is_active} onCheckedChange={() => toggleActive(b)} />
+                      <RowMenu items={[
+                        { label: 'Edit', onSelect: () => { setEditing(b); setDialogOpen(true) } },
+                        { label: b.is_active ? 'Hide' : 'Show', onSelect: () => toggleActive(b) },
+                        { label: 'Delete', destructive: true, onSelect: () => handleDelete(b) },
+                      ]} />
                     </div>
                   </div>
                 </div>
@@ -254,7 +254,7 @@ export default function FAAdBannersPage() {
           {loading && banners.length === 0 && <Loading label="Loading banners" />}
           {!loading && error && <Failed what="ad banners" onRetry={load} />}
           {!loading && !error && banners.length === 0 && (
-            <Nothing>No banners yet. The home carousel in the creator app is empty until you add one.</Nothing>
+            <Nothing>No banners yet.</Nothing>
           )}
         </FaPage>
       </SuperAdminInterface>

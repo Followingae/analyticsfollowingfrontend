@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from "react"
 import { AuthGuard } from "@/components/AuthGuard"
 import { SuperAdminInterface } from "@/components/admin/SuperAdminInterface"
-import { CARD, PageHead, Stat, StatGrid } from "@/components/console/primitives"
+import { CARD, PageHead, Stat, StatGrid, StatusChip } from "@/components/console/primitives"
 import { FaPage, Failed, Loading, Nothing, TONE_BADGE, type Tone } from "../_ui"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -388,8 +388,8 @@ export default function FANotificationsPage() {
             title="Notifications"
             sub={
               total == null
-                ? "Push notifications to creators in the Following App. Send to everybody, to one tier, or to a single person."
-                : `${formatNumber(total)} notifications sent so far. Send to everybody, to one tier, or to a single person.`
+                ? "Push notifications to creators: everybody, one tier or one person."
+                : `${formatNumber(total)} sent so far. To everybody, one tier or one person.`
             }
             action={<ComposeDialog onSent={refresh} />}
           />
@@ -518,9 +518,9 @@ export default function FANotificationsPage() {
                         <TableCell className="text-muted-foreground max-w-[280px] truncate">{n.message}</TableCell>
                         <TableCell>
                           {n.read ? (
-                            <Badge className="bg-[var(--tone-good-wash)] text-[var(--tone-good-ink)] border-0 text-[11px]">Read</Badge>
+                            <StatusChip tone="good">Read</StatusChip>
                           ) : (
-                            <Badge variant="outline" className="text-[11px] text-muted-foreground">Unread</Badge>
+                            <StatusChip>Unread</StatusChip>
                           )}
                         </TableCell>
                         <TableCell className="text-right text-xs text-muted-foreground whitespace-nowrap">

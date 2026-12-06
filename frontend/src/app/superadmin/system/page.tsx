@@ -41,7 +41,7 @@ export default function SuperadminSystemPage() {
       <div className="space-y-ds-5">
         <PageHead
           title="System"
-          sub="The platform's own plumbing: what the workers are doing, and what the office screens are showing."
+          sub="Workers, jobs, images and office screens."
         />
 
         <div className="divide-y divide-black/[0.06] border-y border-black/[0.06] dark:divide-white/[0.07] dark:border-white/[0.07]">

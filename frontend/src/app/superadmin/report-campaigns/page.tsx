@@ -1,6 +1,8 @@
 "use client"
 
 import { useCallback, useEffect, useState } from "react"
+import { useRouter } from "next/navigation"
+import { RowMenu, StatusChip } from "@/components/console/primitives"
 import Link from "next/link"
 import { toast } from "sonner"
 // Every superadmin page supplies its own shell — app/superadmin/layout.tsx is a
@@ -32,6 +34,7 @@ import {
 } from "lucide-react"
 
 export default function ReportCampaignsPage() {
+  const router = useRouter()
   const [rows, setRows] = useState<ReportCampaignSummary[]>([])
   const [loading, setLoading] = useState(true)
   const [creating, setCreating] = useState(false)
@@ -123,6 +126,7 @@ export default function ReportCampaignsPage() {
     <SuperadminLayout>
     <div className="space-y-ds-5 p-ds-4">
       <CampaignsHubHeader
+        note="Measured reports from live post links, shared with the client."
         action={
           <Button className="gap-1.5" onClick={() => setOpen(true)}>
             <Plus className="h-4 w-4" /> New report campaign
@@ -130,11 +134,6 @@ export default function ReportCampaignsPage() {
         }
       />
 
-      <p className="max-w-2xl text-ds-body text-muted-foreground">
-        Create a campaign, paste the post and reel links it produced, and share a measured
-        performance report with the client. Every figure is counted from the live posts:
-        nothing is estimated.
-      </p>
 
       <Dialog open={open} onOpenChange={setOpen}>
           <DialogContent>
@@ -222,12 +221,12 @@ export default function ReportCampaignsPage() {
                     {/* text-emerald-600 was a raw palette step; "shared" is the console's
                         good tone, decided once. */}
                     {r.share_token ? (
-                      <Badge variant="outline" className="gap-1 font-normal text-[var(--tone-good-ink)]">
-                        <Eye className="h-3 w-3" /> Shared
+<StatusChip tone="good">
+                        Shared
                         {typeof r.share_views === "number"
                           ? ` · ${r.share_views} view${r.share_views === 1 ? "" : "s"}`
                           : ""}
-                      </Badge>
+                      </StatusChip>
                     ) : null}
                   </div>
                   <p className="mt-ds-1 text-ds-caption text-muted-foreground">
@@ -240,25 +239,6 @@ export default function ReportCampaignsPage() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  <Button asChild variant="secondary" size="sm" className="gap-1.5">
-                    <Link href={`/work/report-campaigns/${r.id}`}>
-                      <BarChart3 className="h-3.5 w-3.5" /> View report
-                    </Link>
-                  </Button>
-                  <Button asChild variant="outline" size="sm" className="gap-1.5">
-                    <Link href={`/work/campaigns/${r.id}/performance`}>
-                      <Plus className="h-3.5 w-3.5" /> Add posts
-                    </Link>
-                  </Button>
-
-                  {r.share_token && (
-                    <Button asChild variant="ghost" size="sm" className="gap-1.5"
-                            title="Open the client-facing report">
-                      <a href={`/r/${r.share_token}`} target="_blank" rel="noopener noreferrer">
-                        <ExternalLink className="h-3.5 w-3.5" /> Preview
-                      </a>
-                    </Button>
-                  )}
 
                   <Button size="sm" variant={r.share_token ? "secondary" : "default"}
                           className="gap-1.5" disabled={busyId === r.id}
@@ -270,13 +250,13 @@ export default function ReportCampaignsPage() {
                     {copied === r.id ? "Copied" : r.share_token ? "Copy link" : "Create share link"}
                   </Button>
 
-                  {r.share_token && (
-                    <Button size="sm" variant="ghost" disabled={busyId === r.id}
-                            className="gap-1.5 text-muted-foreground"
-                            onClick={() => setRevoking(r)}>
-                      <EyeOff className="h-3.5 w-3.5" /> Revoke
-                    </Button>
-                  )}
+                  <RowMenu items={[
+                    { label: 'Open report', onSelect: () => router.push(`/work/report-campaigns/${r.id}`) },
+                    { label: 'Add posts', onSelect: () => router.push(`/work/campaigns/${r.id}/performance`) },
+                    !!r.share_token && { label: 'Preview client report', onSelect: () => window.open(`/r/${r.share_token}`, '_blank', 'noopener,noreferrer') },
+                    { label: r.share_token ? 'Copy link' : 'Create share link', disabled: busyId === r.id, onSelect: () => share(r) },
+                    !!r.share_token && { label: 'Revoke link', destructive: true, disabled: busyId === r.id, onSelect: () => setRevoking(r) },
+                  ]} />
                 </div>
               </div>
             </div>
