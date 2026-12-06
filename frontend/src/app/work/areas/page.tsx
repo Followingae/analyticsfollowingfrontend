@@ -37,7 +37,11 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import { Loader2, Plus, Trash2, ListChecks, Building2, Link2, Rocket, Lock } from "lucide-react"
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { JobsBoard } from "@/components/jobs/JobsBoard"
+import { Loader2, Plus, Trash2, ListChecks, Building2, Link2, Rocket, Lock, MoreHorizontal, ExternalLink } from "lucide-react"
 import { toast } from "sonner"
 import { imdListsApi, type ImdListSummary, type AreaBrief } from "@/services/imdListsApi"
 import { clientApi } from "@/services/clientManagementApi"
@@ -367,6 +371,9 @@ function AreasPage() {
             )}
           </div>
 
+          {/* The retired Jobs board lives here now: every live brief, Find to Paid. */}
+          {kind === "client" && !fromTeam && <JobsBoard />}
+
           {loading ? (
             <div className="flex justify-center py-20"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
           ) : loadError ? (
@@ -425,7 +432,8 @@ function AreasPage() {
                       : 0
                     const awaiting = a.awaiting_count ?? 0
                     return (
-                      <TableRow key={a.id} className="group">
+                      <TableRow key={a.id} className="group cursor-pointer"
+                                onClick={() => router.push(`/work/areas/${a.id}`)}>
                         <TableCell className="max-w-[22rem]">
                           <Link href={`/work/areas/${a.id}`} className="block">
                             <span className="flex flex-wrap items-center gap-ds-2">
@@ -499,14 +507,31 @@ function AreasPage() {
                         <TableCell className="text-muted-foreground">
                           {a.owner_email ? a.owner_email.split("@")[0] : "–"}
                         </TableCell>
-                        <TableCell>
-                          {canDestroy && canStock && (
-                            <Button size="icon" variant="ghost"
-                                    className="h-7 w-7 opacity-0 transition-opacity group-hover:opacity-100"
-                                    onClick={() => setToDelete(a)}>
-                              <Trash2 className="h-3.5 w-3.5 text-muted-foreground" />
-                            </Button>
-                          )}
+                        {/* One 3-dot menu, always visible, last cell. */}
+                        <TableCell onClick={e => e.stopPropagation()}>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button size="icon" variant="ghost" className="h-7 w-7"
+                                      aria-label={`More for ${a.name}`}>
+                                <MoreHorizontal className="h-4 w-4 text-muted-foreground" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuItem asChild>
+                                <Link href={`/work/areas/${a.id}`}>
+                                  <ExternalLink className="h-3.5 w-3.5" />Open roster
+                                </Link>
+                              </DropdownMenuItem>
+                              {canDestroy && canStock && (
+                                <>
+                                  <DropdownMenuSeparator />
+                                  <DropdownMenuItem variant="destructive" onSelect={() => setToDelete(a)}>
+                                    <Trash2 className="h-3.5 w-3.5" />Delete roster
+                                  </DropdownMenuItem>
+                                </>
+                              )}
+                            </DropdownMenuContent>
+                          </DropdownMenu>
                         </TableCell>
                       </TableRow>
                     )

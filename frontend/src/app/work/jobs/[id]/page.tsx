@@ -75,8 +75,8 @@ function JobPage() {
   return (
     <SuperadminLayout>
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-7 pb-24">
-        <Link href="/work/jobs" className="inline-flex w-fit items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground">
-          <ArrowLeft className="h-3.5 w-3.5" />Jobs
+        <Link href="/work/areas" className="inline-flex w-fit items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground">
+          <ArrowLeft className="h-3.5 w-3.5" />Client lists
         </Link>
         {!d ? (failed ? <LoadFailed onRetry={load} /> : <Spinner />) : (
           <JobBody d={d} stage={stage} source={source} pickedOnly={pickedOnly}

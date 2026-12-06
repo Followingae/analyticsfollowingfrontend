@@ -158,6 +158,22 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       ...platformRedirects(AREAS),
+      // Retired screens go to their one home, never a 404. Temporary, so they can be undone.
+      ...[
+        ['/ops', '/work/campaigns'],
+        ['/ops/campaigns', '/work/campaigns'],
+        ['/ops/campaigns/:id', '/work/campaigns/:id/timeline'],
+        ['/ops/campaigns/:id/deliverables', '/work/campaigns/:id/content'],
+        ['/ops/campaigns/:id/settings', '/work/campaigns/:id/timeline'],
+        ['/ops/campaigns/:id/workstreams', '/work/campaigns/:id/ladder'],
+        ['/ops/campaigns/:id/workstreams/:ws', '/work/campaigns/:id/ladder'],
+        ['/work/operations', '/work/inbox'],
+        ['/superadmin/operations', '/work/inbox'],
+        ['/superadmin', '/work/today'],
+        ['/superadmin/:path*', '/work/:path*'],
+        ['/admin', '/work/today'],
+        ['/admin/:path*', '/work/:path*'],
+      ].map(([source, destination]) => ({ source, destination, permanent: false })),
       {
         source: '/login',
         destination: '/auth/login',
