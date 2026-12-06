@@ -241,17 +241,13 @@ function AreasPage() {
             action={canDestroy ? (
         <Dialog open={openStart} onOpenChange={setOpenStart}>
           <DialogTrigger asChild>
-            <Button data-tour="start-sourcing"
-                    className="gap-2 rounded-full bg-neutral-900 px-5 text-white hover:bg-neutral-800 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200">
+            <Button data-tour="start-sourcing" className="gap-ds-2">
               <Rocket className="h-4 w-4" />Start sourcing</Button>
           </DialogTrigger>
           <DialogContent className="max-w-2xl">
             <DialogHeader>
               <DialogTitle>Start sourcing for a brand</DialogTitle>
-              <DialogDescription>
-                This is what tells the talent team to begin. Write what we are looking for —
-                it goes out with the alert, so they know before they open anything.
-              </DialogDescription>
+              <DialogDescription>What we are looking for goes out with the alert to talent.</DialogDescription>
             </DialogHeader>
             <div className="flex max-h-[62vh] flex-col gap-ds-3 overflow-y-auto pr-1">
               <div className="space-y-1.5">
@@ -328,15 +324,13 @@ function AreasPage() {
             <Dialog open={openPack} onOpenChange={setOpenPack}>
               {canStock && (
                 <DialogTrigger asChild>
-                  <Button variant="outline" className="gap-2 rounded-full px-5"><Plus className="h-4 w-4" />New pack</Button>
+                  <Button variant="outline" className="gap-ds-2"><Plus className="h-4 w-4" />New pack</Button>
                 </DialogTrigger>
               )}
               <DialogContent>
                 <DialogHeader>
                   <DialogTitle>New sample pack</DialogTitle>
-                  <DialogDescription>
-                    A standing set anyone can send a prospect — name it for what someone would ask for.
-                  </DialogDescription>
+                  <DialogDescription>A standing set anyone can send a prospect.</DialogDescription>
                 </DialogHeader>
                 <div className="space-y-4">
                   <div className="space-y-1.5">
@@ -346,7 +340,7 @@ function AreasPage() {
                   <div className="space-y-1.5">
                     <Label>Description</Label>
                     <Textarea value={packDesc} onChange={e => setPackDesc(e.target.value)} rows={2}
-                              placeholder="Optional — who this pack is for" />
+                              placeholder="Optional: who this pack is for" />
                   </div>
                 </div>
                 <DialogFooter>
@@ -360,7 +354,7 @@ function AreasPage() {
             {/* You were sent here from one brand, so the screen says so rather than looking
                 like the whole roster is this short. */}
             {fromTeam && kind === "client" && (
-              <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
+              <div className="flex items-center gap-ds-1 text-ds-body-sm text-muted-foreground">
                 <Building2 className="h-3.5 w-3.5" />
                 <span className="text-foreground">{fromBrandName || "One brand"}</span>
                 <button type="button" className="hover:text-foreground hover:underline"
@@ -375,31 +369,28 @@ function AreasPage() {
           {kind === "client" && !fromTeam && <JobsBoard />}
 
           {loading ? (
-            <div className="flex justify-center py-20"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
+            <div className="flex justify-center py-ds-6"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
           ) : loadError ? (
-            <div className="flex flex-col items-center gap-ds-2 py-16 text-center">
-              <p className="text-ds-label">Rosters did not load</p>
-              <p className="max-w-md text-ds-caption text-muted-foreground">
-                {loadError}. Nothing has been lost, the list simply did not come back.
-              </p>
+            <div className="flex flex-col items-center gap-ds-2 py-ds-6 text-center">
+              <p className="text-ds-body-sm text-muted-foreground">Rosters did not load: {loadError}</p>
               <Button variant="outline" size="sm" className="mt-ds-1" onClick={load}>Try again</Button>
             </div>
           ) : shown.length === 0 ? (
             /* A dashed card with a bordered circle inside it: two boxes drawn round the
                sentence "there is nothing here". Both come off — the words say it. */
-            <div className="py-16 text-center">
+            <div className="py-ds-6 text-center">
               <ListChecks className="mx-auto h-6 w-6 text-muted-foreground/60" />
               <p className="mt-ds-3 font-medium">
                 {kind === "sample" ? "No packs yet"
                   : fromTeam ? `No roster for ${fromBrandName || "this brand"} yet`
                   : "No brand has been released yet"}
               </p>
-              <p className="mx-auto mt-ds-1 max-w-md text-sm text-muted-foreground">
+              <p className="mx-auto mt-ds-1 max-w-md text-ds-body-sm text-muted-foreground">
                 {kind === "sample"
-                  ? "A pack like “Fitness UAE” lets anyone answer a prospect on the spot."
+                  ? "A pack lets anyone answer a prospect on the spot."
                   : canDestroy
-                  ? "Release a brand with Start sourcing and the talent team is told what to look for."
-                  : "A founder releases a brand with the brief, and it appears here for the talent team to work."}
+                  ? "Start sourcing tells the talent team what to look for."
+                  : "A founder releases a brand, then it appears here."}
               </p>
             </div>
           ) : (

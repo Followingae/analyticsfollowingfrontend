@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation"
 import { AuthGuard } from "@/components/AuthGuard"
 import { SuperAdminInterface } from "@/components/admin/SuperAdminInterface"
 import { FirstPartyAudienceAnalytics } from "@/components/analytics/FirstPartyAudienceAnalytics"
-import { CARD, PageHead } from "@/components/console/primitives"
+import { CARD, PageHead, RowMenu, StatusChip } from "@/components/console/primitives"
 import { CreatorsHubHeader } from "@/components/console/CreatorsHubHeader"
 import { shortName } from "@/lib/destinations"
 import {
@@ -198,39 +198,25 @@ function OAuthHealthBadges({ m }: { m: Partial<FAMember> }) {
   const days = tokenDaysLeft(m.instagram_token_expires_at)
   const tokenWarn = days != null && days < 7
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
+    <div className="flex flex-wrap items-center gap-ds-1">
       {m.instagram_oauth_verified && !m.needs_reconnect ? (
-        <Badge variant="outline" className={`px-1.5 text-[10px] ${TONE_BADGE.good}`}>
-          <ShieldCheck className="mr-1 h-3 w-3" />Instagram connected
-        </Badge>
+        <StatusChip tone="good">Instagram connected</StatusChip>
       ) : (
-        <Badge variant="outline" className={`px-1.5 text-[10px] ${TONE_BADGE.bad}`}>
-          <ShieldX className="mr-1 h-3 w-3" />{m.needs_reconnect ? "Needs to reconnect" : "Not connected"}
-        </Badge>
+        <StatusChip tone="bad">{m.needs_reconnect ? "Needs to reconnect" : "Not connected"}</StatusChip>
       )}
       {m.instagram_account_type && (
-        <Badge variant="outline" className={`px-1.5 text-[10px] capitalize ${TONE_BADGE.neutral}`}>
-          {m.instagram_account_type.toLowerCase()}
-        </Badge>
+        <StatusChip>{m.instagram_account_type.toLowerCase()}</StatusChip>
       )}
       {days != null && (
-        <Badge
-          variant="outline"
-          className={`px-1.5 text-[10px] ${tokenWarn ? TONE_BADGE.warn : TONE_BADGE.neutral}`}
-        >
-          <Clock className="mr-1 h-3 w-3" />
+        <StatusChip tone={tokenWarn ? "warn" : "neutral"}>
           {days < 0 ? `Token expired ${Math.abs(days)}d ago` : `Token expires in ${days}d`}
-        </Badge>
+        </StatusChip>
       )}
       {(m.instagram_refresh_failures ?? 0) > 0 && (
-        <Badge variant="outline" className={`px-1.5 text-[10px] ${TONE_BADGE.warn}`}>
-          <RefreshCcw className="mr-1 h-3 w-3" />{m.instagram_refresh_failures} failed refreshes
-        </Badge>
+        <StatusChip tone="warn">{m.instagram_refresh_failures} failed refreshes</StatusChip>
       )}
       {m.analytics_status && (
-        <Badge variant="outline" className={`px-1.5 text-[10px] capitalize ${TONE_BADGE[ANALYTICS_STATUS_TONE[m.analytics_status] ?? "neutral"]}`}>
-          <Sparkles className="mr-1 h-3 w-3" />Analytics {m.analytics_status}
-        </Badge>
+        <StatusChip tone={(ANALYTICS_STATUS_TONE[m.analytics_status] ?? "neutral") as Tone}>Analytics {m.analytics_status}</StatusChip>
       )}
     </div>
   )
@@ -707,10 +693,10 @@ function MemberCard({ member, onAction, selected, onToggleSelect }: {
                     {member.tier}
                   </Badge>
                   {member.verified && (
-                    <Badge variant="outline" className={`px-1.5 text-[10px] ${TONE_BADGE.neutral}`}>Verified on Instagram</Badge>
+                    <StatusChip>Verified on Instagram</StatusChip>
                   )}
                   {!isEligible && (
-                    <Badge variant="outline" className={`px-1.5 py-0 text-[10px] ${TONE_BADGE.warn}`}>Below our bar</Badge>
+                    <StatusChip tone="warn">Below our bar</StatusChip>
                   )}
                 </div>
                 <HandleLine member={member} onSaved={onAction} />
@@ -748,29 +734,16 @@ function MemberCard({ member, onAction, selected, onToggleSelect }: {
                 </>
               )}
               {approvalStatus === "approved" && !deleteConfirm && (
-                <div className="flex items-center gap-2">
-                  <Badge variant="outline" className={TONE_BADGE.good}>
-                    <ShieldCheck className="h-3 w-3 mr-1" />Approved
-                  </Badge>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={handleRunAnalytics}
-                    disabled={analyzing || member.analytics_status === "processing"}
-                    className="h-7 px-2 text-xs"
-                    title="Run Creator Analytics on this member's Instagram"
-                  >
-                    <Sparkles className={`h-3.5 w-3.5 mr-1 ${analyzing ? "animate-pulse" : ""}`} />
-                    {analyzing || member.analytics_status === "processing" ? "Analyzing…" : "Run Analytics"}
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => setDeleteConfirm(true)}
-                    className={`h-7 px-2 ${TONE_TEXT.bad}`}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </Button>
+                <div className="flex items-center gap-ds-2">
+                  <StatusChip tone="good">Approved</StatusChip>
+                  {(analyzing || member.analytics_status === "processing") && (
+                    <span className="text-ds-caption text-muted-foreground">Analyzing…</span>
+                  )}
+                  <RowMenu items={[
+                    { label: "Run Analytics", onSelect: handleRunAnalytics,
+                      disabled: analyzing || member.analytics_status === "processing" },
+                    { label: "Delete", onSelect: () => setDeleteConfirm(true), destructive: true },
+                  ]} />
                 </div>
               )}
               {approvalStatus === "approved" && deleteConfirm && (
@@ -796,18 +769,11 @@ function MemberCard({ member, onAction, selected, onToggleSelect }: {
                 </div>
               )}
               {approvalStatus === "rejected" && !deleteConfirm && (
-                <div className="flex items-center gap-2">
-                  <Badge variant="outline" className={TONE_BADGE.bad}>
-                    <ShieldX className="h-3 w-3 mr-1" />Rejected
-                  </Badge>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => setDeleteConfirm(true)}
-                    className={`h-7 px-2 ${TONE_TEXT.bad}`}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </Button>
+                <div className="flex items-center gap-ds-2">
+                  <StatusChip tone="bad">Rejected</StatusChip>
+                  <RowMenu items={[
+                    { label: "Delete", onSelect: () => setDeleteConfirm(true), destructive: true },
+                  ]} />
                 </div>
               )}
               {approvalStatus === "rejected" && deleteConfirm && (
@@ -1128,8 +1094,8 @@ function FAMembers() {
             title={shortName("/work/fa/members")}
             sub={
               totalCount == null
-                ? "Everyone who has signed up to the Following App. Approving somebody lets them apply to campaigns."
-                : `${totalCount} creators have signed up to the Following App. Approving somebody lets them apply to campaigns.`
+                ? "App signups. Approved creators can apply to campaigns."
+                : `${totalCount} app signups. Approved creators can apply to campaigns.`
             }
             action={
               <>
@@ -1161,7 +1127,7 @@ function FAMembers() {
           {/* Each count is a dash until its request answers. A queue counter that shows a
               nought when it could not ask is the difference between "nobody is waiting"
               and "we do not know", and only one of those means you can go home. */}
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-ds-2">
             {([
               { key: "pending" as const, icon: Clock, label: "Waiting on us", count: counts.pending,
                 title: "Signups that finished but still need a decision" },
@@ -1207,7 +1173,7 @@ function FAMembers() {
               )}
             </div>
           ) : (
-            <div className="space-y-3">
+            <div className="space-y-ds-3">
               {selectable && filteredMembers.length > 0 && (
                 <div className="flex flex-wrap items-center gap-3 rounded-ds-md border border-black/[0.06] px-4 py-2.5 dark:border-white/[0.07]">
                   <Checkbox

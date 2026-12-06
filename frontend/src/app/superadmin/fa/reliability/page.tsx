@@ -13,7 +13,8 @@ import { Badge } from "@/components/ui/badge"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { AlertTriangle, ShieldCheck, Clock, Instagram, Phone, ChevronDown } from "lucide-react"
-import { PageHead, Stat, StatGrid } from "@/components/console/primitives"
+import { PageHead, Stat, StatGrid, StatusChip } from "@/components/console/primitives"
+import { FilterBar } from "@/components/console/surfaces"
 import { CreatorsHubHeader } from "@/components/console/CreatorsHubHeader"
 import {
   FaPage, Failed, Loading, Nothing, TONE_BADGE, TONE_TEXT, figure, type Tone,
@@ -113,7 +114,7 @@ export default function FAReliabilityPage() {
           <CreatorsHubHeader className="mb-0" bare />
           <PageHead
             title="Creator reliability"
-            sub="App creators only, scored on whether they deliver and whether they deliver on time. The point of the board is to reach somebody before a deadline turns into a default."
+            sub="App creators scored on delivering, and on time."
           />
 
           {/* Two figures, given the room the bordered pills were using. A count that never
@@ -127,12 +128,14 @@ export default function FAReliabilityPage() {
                   hint="Worth a message today" />
           </StatGrid>
 
-          <Tabs value={tab} onValueChange={(v: string) => setTab(v as typeof tab)}>
-            <TabsList>
-              <TabsTrigger value="at_risk">At risk{summary.at_risk ? ` · ${summary.at_risk}` : ""}</TabsTrigger>
-              <TabsTrigger value="all">Everyone</TabsTrigger>
-            </TabsList>
-          </Tabs>
+          <FilterBar
+            chips={[
+              { key: "at_risk", label: "At risk", n: summary.at_risk ?? 0 },
+              { key: "all", label: "Everyone", n: summary.total ?? 0 },
+            ]}
+            value={tab}
+            onChange={(k: string) => setTab(k as typeof tab)}
+          />
 
           {loading ? (
             <Loading label="Loading the board" />
@@ -160,11 +163,11 @@ export default function FAReliabilityPage() {
                         <AvatarFallback>{initials(c.full_name, c.instagram_username)}</AvatarFallback>
                       </Avatar>
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-ds-2">
                           {c.instagram_username ? (
                             <Link className="truncate font-medium hover:underline" href={`/creator-analytics/${encodeURIComponent(c.instagram_username)}`}>{c.full_name || c.instagram_username}</Link>
                           ) : <span className="truncate font-medium">{c.full_name || "Creator"}</span>}
-                          <Badge variant="outline" className={TONE_BADGE[sm.tone]}>{sm.label}</Badge>
+                          <StatusChip tone={sm.tone as Tone}>{sm.label}</StatusChip>
                         </div>
                         <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
                           {c.instagram_username ? <span className="inline-flex items-center gap-1"><Instagram className="h-3 w-3" />@{c.instagram_username}</span> : null}
@@ -181,18 +184,14 @@ export default function FAReliabilityPage() {
                     </div>
 
                     {/* What is actually on their record */}
-                    <div className="mt-ds-2 flex flex-wrap items-center gap-1.5">
+                    <div className="mt-ds-2 flex flex-wrap items-center gap-ds-1">
                       {c.open_defaults > 0 ? (
-                        <span className={`inline-flex items-center gap-1 rounded-ds-xs px-2 py-0.5 text-xs font-medium ${TONE_BADGE.bad}`}>
-                          <AlertTriangle className="h-3 w-3" /> {c.open_defaults} open default{c.open_defaults === 1 ? "" : "s"}
-                        </span>
+                        <StatusChip tone="bad">{c.open_defaults} open default{c.open_defaults === 1 ? "" : "s"}</StatusChip>
                       ) : null}
-                      {c.defaults > 0 ? <span className={`rounded-ds-xs px-2 py-0.5 text-xs ${TONE_BADGE.neutral}`}>{c.defaults} missed of the last 10</span> : null}
-                      {c.lates > 0 ? <span className={`rounded-ds-xs px-2 py-0.5 text-xs ${TONE_BADGE.neutral}`}>{c.lates} late of the last 10</span> : null}
+                      {c.defaults > 0 ? <StatusChip>{c.defaults} missed of the last 10</StatusChip> : null}
+                      {c.lates > 0 ? <StatusChip>{c.lates} late of the last 10</StatusChip> : null}
                       {c.defaults === 0 && c.lates === 0 && c.resolved_count > 0 ? (
-                        <span className={`inline-flex items-center gap-1 rounded-ds-xs px-2 py-0.5 text-xs font-medium ${TONE_BADGE.good}`}>
-                          <ShieldCheck className="h-3 w-3" /> Spotless
-                        </span>
+                        <StatusChip tone="good">Spotless</StatusChip>
                       ) : null}
                       {c.overdue_deliverables.length > 0 ? (
                         <button
@@ -219,9 +218,9 @@ export default function FAReliabilityPage() {
                             </div>
                             <div className="flex shrink-0 items-center gap-2">
                               {o.extension_used ? <span className="text-ds-caption text-muted-foreground">extended once</span> : null}
-                              <Badge variant="outline" className={o.defaulted ? TONE_BADGE.bad : TONE_BADGE.warn}>
+                              <StatusChip tone={o.defaulted ? "bad" : "warn"}>
                                 {o.defaulted ? "Missed" : `${o.days_overdue ?? 0}d overdue`}
-                              </Badge>
+                              </StatusChip>
                             </div>
                           </div>
                         ))}

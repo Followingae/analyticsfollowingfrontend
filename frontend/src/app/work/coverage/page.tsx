@@ -22,7 +22,7 @@ import { ArrowRight, Coins, Database, TimerReset } from 'lucide-react'
 import { toast } from 'sonner'
 import { API_CONFIG } from '@/config/api'
 import { fetchWithAuth } from '@/utils/apiInterceptor'
-import { Empty, MiniBar, PageHead, Panel, Row, Stat, StatGrid } from '@/components/console/primitives'
+import { Empty, MiniBar, PageHead, Panel, Row, Stat, StatGrid, StatusChip } from '@/components/console/primitives'
 import { Failed } from '@/components/console/surfaces'
 import { CreatorsHubHeader } from '@/components/console/CreatorsHubHeader'
 
@@ -168,7 +168,7 @@ export default function CoveragePage() {
       <div className="space-y-ds-5">
         <PageHead
           title="Coverage"
-          sub="A creator counts only once we hold a rate. A name without one cannot be quoted."
+          sub="Only creators with a rate count."
           /* The hub header directly above now carries "Add or import creators" as its primary
              button, so the same button here would be the second one on the screen. */
         />
@@ -225,7 +225,7 @@ export default function CoveragePage() {
             in one object instead of asking the reader to hold two. */}
         <Panel
           title="Category against market"
-          description="Ranked strongest first. Darker is stronger, and the pale cells are the backlog."
+          description="Strongest first. Pale cells are the backlog."
         >
           <div className="overflow-x-auto pb-1">
             <table className="border-separate" style={{ borderSpacing: '6px' }}>
@@ -316,9 +316,9 @@ export default function CoveragePage() {
                 ? 'How many creators have no category did not come back'
                 : `${uncategorised} creators have no category`}
               meta="They appear in no cell above"
-              right={<Badge variant="outline">
+              right={<StatusChip tone={uncategorised == null ? 'neutral' : uncategorised ? 'warn' : 'good'}>
                 {uncategorised == null ? 'Unknown' : uncategorised ? 'Fix' : 'Clear'}
-              </Badge>}
+              </StatusChip>}
               onClick={() => router.push(
                 `/work/influencers?categories=${encodeURIComponent(NO_VALUE)}`)}
             />
@@ -328,9 +328,9 @@ export default function CoveragePage() {
                 ? 'How many creators have no market did not come back'
                 : `${noMarket} creators have no market`}
               meta="Market is the first thing a client asks about"
-              right={<Badge variant="outline">
+              right={<StatusChip tone={noMarket == null ? 'neutral' : noMarket ? 'warn' : 'good'}>
                 {noMarket == null ? 'Unknown' : noMarket ? 'Fix' : 'Clear'}
-              </Badge>}
+              </StatusChip>}
               onClick={() => router.push(
                 `/work/influencers?countries=${encodeURIComponent(NO_VALUE)}`)}
             />
@@ -342,9 +342,9 @@ export default function CoveragePage() {
                   ? `${staleUnknown} rates carry no capture date, so we cannot say how old they are`
                   : `${stale} rates are over six months old`}
               meta="Worth re-checking before quoting"
-              right={<Badge variant="outline">
+              right={<StatusChip tone={stale == null ? 'neutral' : (stale || staleUnknown) ? 'warn' : 'good'}>
                 {stale == null ? 'Unknown' : staleUnknown ? 'Not recorded' : stale ? 'Refresh' : 'Clear'}
-              </Badge>}
+              </StatusChip>}
               onClick={() => router.push(
                 staleUnknown ? '/work/influencers?pricing=costed' : '/work/influencers?stale_costs=true')}
             />
@@ -355,7 +355,7 @@ export default function CoveragePage() {
                 tone="warn"
                 title={`${releasedUnpriced} creators are live but have no sell price`}
                 meta="The proposal picker refuses them"
-                right={<Badge variant="outline">Price</Badge>}
+                right={<StatusChip tone="warn">Price</StatusChip>}
                 onClick={() => router.push('/work/influencers?status=active&pricing=unquotable')}
               />
             )}

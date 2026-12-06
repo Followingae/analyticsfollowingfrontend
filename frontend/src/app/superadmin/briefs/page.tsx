@@ -22,7 +22,7 @@ import { Textarea } from '@/components/ui/textarea'
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog'
-import { CARD, PageHead } from '@/components/console/primitives'
+import { CARD, PageHead, StatusChip } from '@/components/console/primitives'
 import { brandBriefs, type AdminBrief, type BrandAccount } from '@/services/brandBriefApi'
 import { STATUS, BrandLogo, ago } from './shared'
 import { cn } from '@/lib/utils'
@@ -58,28 +58,28 @@ function Briefs() {
     <div className="space-y-ds-6">
       <PageHead
         title="Brand briefs"
-        sub="Send a brand a link, they fill in their campaign brief with the assistant, and it comes back to Requests. A founder turns it into a sourcing round."
+        sub="Brief links sent to brands, and the briefs that came back."
         action={<Button onClick={() => setCreating(true)}><Plus className="mr-1.5 h-4 w-4" />New brief link</Button>}
       />
 
       {rows && rows.length > 0 && (
-        <div className="flex flex-wrap gap-2 text-sm text-muted-foreground">
-          <span className="rounded-full border px-3 py-1">{counts.waiting} not started</span>
-          <span className="rounded-full border px-3 py-1">{counts.filling} being filled</span>
-          <span className="rounded-full border bg-[var(--tone-info-wash)] px-3 py-1 font-medium text-foreground">{counts.in} sent to us</span>
+        <div className="flex flex-wrap gap-ds-2">
+          <StatusChip>{counts.waiting} not started</StatusChip>
+          <StatusChip tone="warn">{counts.filling} being filled</StatusChip>
+          <StatusChip tone="info">{counts.in} sent to us</StatusChip>
         </div>
       )}
 
       <div className={cn(CARD, 'overflow-hidden bg-card')}>
         {failed ? (
-          <p className="px-6 py-12 text-center text-sm text-muted-foreground">Could not load the briefs. Refresh to try again.</p>
+          <p className="px-ds-6 py-ds-6 text-center text-ds-body-sm text-muted-foreground">Could not load the briefs. Refresh to try again.</p>
         ) : rows === null ? (
           <div className="flex items-center gap-2 px-6 py-12 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Loading</div>
         ) : rows.length === 0 ? (
-          <div className="flex flex-col items-center gap-3 px-6 py-16 text-center">
-            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary text-primary-foreground"><Sparkles className="h-5 w-5" /></span>
-            <p className="text-base font-semibold">No brief links yet</p>
-            <p className="max-w-sm text-sm text-muted-foreground">Make one for a brand and send it to them. They can attach a brief they already have and the assistant fills in the rest.</p>
+          <div className="flex flex-col items-center gap-ds-3 px-ds-6 py-ds-6 text-center">
+            <span className="flex h-12 w-12 items-center justify-center rounded-ds-xl bg-primary text-primary-foreground"><Sparkles className="h-5 w-5" /></span>
+            <p className="text-ds-subheading">No brief links yet</p>
+            <p className="max-w-sm text-ds-body-sm text-muted-foreground">Make one and send it to a brand.</p>
             <Button className="mt-2" onClick={() => setCreating(true)}><Plus className="mr-1.5 h-4 w-4" />New brief link</Button>
           </div>
         ) : (
@@ -97,9 +97,7 @@ function Briefs() {
                     </p>
                   </div>
                   <span className="col-start-2 md:col-start-auto">
-                    <span className={cn('inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium', STATUS[r.status].tone)}>
-                      {STATUS[r.status].label}
-                    </span>
+                    <StatusChip tone={STATUS[r.status].chip}>{STATUS[r.status].label}</StatusChip>
                   </span>
                   <span className="col-start-2 text-sm text-muted-foreground md:col-start-auto">
                     {r.status === 'submitted' || r.status === 'sourcing'

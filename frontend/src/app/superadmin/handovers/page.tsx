@@ -25,7 +25,7 @@ import { AuthGuard } from '@/components/AuthGuard'
 import { SuperadminLayout } from '@/components/layouts/SuperadminLayout'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { CARD, PageHead } from '@/components/console/primitives'
+import { CARD, PageHead, RowMenu, StatusChip } from '@/components/console/primitives'
 import { ClientsHubHeader } from '@/components/console/ClientsHubHeader'
 import { ReadState, SectionHead } from '@/components/console/surfaces'
 import { API_CONFIG } from '@/config/api'
@@ -110,12 +110,12 @@ function Handovers() {
   const sent = links.filter((l) => l.sent_at)
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-ds-5">
       {/* A Clients tab, so it wears the Clients tab row like the others. */}
       <ClientsHubHeader bare />
       <PageHead
         title="Ready to send"
-        sub="Links a founder has checked. You send them from your own inbox, as always."
+        sub="Checked links, sent from your own inbox."
       />
 
       <ReadState
@@ -126,20 +126,19 @@ function Handovers() {
           <Loader2 className="h-4 w-4 animate-spin" /> Looking
         </div>}
       >
-        <div className="space-y-7">
+        <div className="space-y-ds-6">
           {toSend.length > 0 && (
-            <section className="space-y-3">
+            <section className="space-y-ds-3">
               <SectionHead
                 title="Waiting to go out"
                 count={toSend.length}
-                note="Copy the link into your own email. Then say you have sent it."
               />
-              <div className="flex flex-col gap-2">
+              <div className="flex flex-col gap-ds-2">
                 {toSend.map((l) => (
-                  <article key={l.token} className={cn(CARD, 'bg-card p-4')}>
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div className="min-w-0 flex-1 space-y-1">
-                        <div className="flex flex-wrap items-center gap-2">
+                  <article key={l.token} className={cn(CARD, 'bg-card p-ds-4')}>
+                    <div className="flex flex-wrap items-start justify-between gap-ds-3">
+                      <div className="min-w-0 flex-1 space-y-ds-1">
+                        <div className="flex flex-wrap items-center gap-ds-2">
                           <span className="text-ds-label font-semibold">
                             {l.client || 'No client on record'}
                           </span>
@@ -147,11 +146,7 @@ function Handovers() {
                               possession of the URL. Worth saying out loud before somebody
                               forwards it on. */}
                           {l.reveal_mode === 'open' && (
-                            <Badge variant="outline"
-                                   className="border-transparent bg-[var(--tone-warn-wash)]
-                                              text-[var(--tone-warn-ink)] text-ds-overline">
-                              Full roster and prices
-                            </Badge>
+                            <StatusChip tone="warn">Full roster and prices</StatusChip>
                           )}
                         </div>
                         <p className="truncate text-ds-caption text-muted-foreground">
@@ -170,15 +165,9 @@ function Handovers() {
                         </p>
                       </div>
 
-                      <div className="flex shrink-0 flex-wrap gap-1.5">
+                      <div className="flex shrink-0 flex-wrap items-center gap-ds-1">
                         <Button size="sm" variant="outline" onClick={() => copy(l)}>
                           <Copy className="mr-1.5 h-3.5 w-3.5" /> Copy link
-                        </Button>
-                        <Button size="sm" variant="ghost" asChild>
-                          <a href={l.url} target="_blank" rel="noreferrer"
-                             aria-label="Open the link as the client sees it">
-                            <ExternalLink className="h-3.5 w-3.5" />
-                          </a>
                         </Button>
                         <Button size="sm" disabled={busy === l.token}
                                 onClick={() => markSent(l)}>
@@ -187,6 +176,10 @@ function Handovers() {
                             : <Send className="mr-1.5 h-3.5 w-3.5" />}
                           I have sent it
                         </Button>
+                        <RowMenu items={[
+                          { label: 'Open as the client sees it', onSelect: () => window.open(l.url, '_blank', 'noreferrer') },
+                          { label: 'Copy link', onSelect: () => copy(l) },
+                        ]} />
                       </div>
                     </div>
                   </article>
@@ -196,14 +189,13 @@ function Handovers() {
           )}
 
           {sent.length > 0 && (
-            <section className="space-y-3">
-              <SectionHead title="Gone to the client" count={sent.length}
-                           note="On the client's record, with who sent it and when." />
-              <div className="flex flex-col gap-1.5">
+            <section className="space-y-ds-3">
+              <SectionHead title="Gone to the client" count={sent.length} />
+              <div className="flex flex-col gap-ds-1">
                 {sent.map((l) => (
                   <div key={l.token}
-                       className={cn(CARD, 'flex flex-wrap items-center gap-3 bg-card px-4 py-2.5')}>
-                    <Check className="h-3.5 w-3.5 shrink-0 text-[var(--tone-good-ink)]" />
+                       className={cn(CARD, 'flex flex-wrap items-center gap-ds-3 bg-card px-ds-4 py-ds-2')}>
+                    <StatusChip tone="good">Sent</StatusChip>
                     <span className="min-w-0 flex-1 truncate text-ds-caption">
                       <span className="font-medium">{l.client || l.proposal}</span>
                       {' · '}{l.proposal}

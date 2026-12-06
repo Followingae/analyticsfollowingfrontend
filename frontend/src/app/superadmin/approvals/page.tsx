@@ -35,7 +35,7 @@ import { Check, X } from "lucide-react"
 import { toast } from "sonner"
 import { API_CONFIG } from "@/config/api"
 import { fetchWithAuth } from "@/utils/apiInterceptor"
-import { Panel, Row, type Tone } from "@/components/console/primitives"
+import { Panel, Row, StatusChip, type Tone } from "@/components/console/primitives"
 import { Age, FilterBar, NoMatches, Owner, type FilterChip } from "@/components/console/surfaces"
 import { ActionIcon } from "@/components/console/Glyph"
 import { MoneyHubHeader } from "@/components/console/MoneyHubHeader"
@@ -206,7 +206,7 @@ export default function ApprovalsPage() {
         <div className="mx-auto max-w-4xl space-y-ds-5 p-4 md:p-7">
           <MoneyHubHeader
             title="Approvals"
-            sub="Two queues. Things the platform stopped and is holding for you, and decisions we have asked a founder for by email."
+            sub="What the platform is holding, and what a founder was asked to decide."
           />
 
           {/* Campaigns a self-serve merchant built and submitted. Above the held actions
@@ -220,10 +220,9 @@ export default function ApprovalsPage() {
           <HeldActions />
 
           {failure ? (
-            <div className="space-y-3">
-              <p className="text-sm font-medium">Could not load the approvals.</p>
-              <p className="text-sm text-muted-foreground">
-                {failure}. This is not an all clear: something may still be waiting on a founder.
+            <div className="space-y-ds-3">
+              <p className="text-ds-body-sm text-muted-foreground">
+                Could not load the approvals: {failure}. Not an all clear.
               </p>
               <Button variant="outline" size="sm" onClick={() => { setLoading(true); load() }}>
                 Try again
@@ -244,9 +243,6 @@ export default function ApprovalsPage() {
               {items.length > 0 && (
                 <Panel
                   title={tab === "waiting" ? "Waiting on a founder" : "Answered"}
-                  description={tab === "waiting"
-                    ? "How long each one has sat there"
-                    : "What came back, and who sent it"}
                   flush
                 >
                   {shown.map((a) => {
@@ -261,13 +257,13 @@ export default function ApprovalsPage() {
                         key={a.id}
                         tone={tone}
                         title={
-                          <span className="flex flex-wrap items-center gap-2">
-                            <Badge variant="outline">{ACTION_LABEL[a.action] ?? a.action}</Badge>
+                          <span className="flex flex-wrap items-center gap-ds-2">
+                            <StatusChip>{ACTION_LABEL[a.action] ?? a.action}</StatusChip>
                             <span className="min-w-0 truncate font-normal">{a.summary}</span>
                           </span>
                         }
                         meta={
-                          <span className="inline-flex items-center gap-1.5">
+                          <span className="inline-flex items-center gap-ds-1">
                             {/* Who is holding it, as a sentence. `Owner` has two tenses and
                                 neither of them fits a decision that is already made, so an
                                 answered row names the approver in prose instead of claiming
@@ -297,19 +293,13 @@ export default function ApprovalsPage() {
                         right={
                           <>
                             {a.decision === "approved" && (
-                              <Badge variant="outline" className="gap-1 border-transparent bg-[var(--tone-good-wash)] text-[var(--tone-good-ink)]">
-                                <Check className="h-3 w-3" />Approved
-                              </Badge>
+                              <StatusChip tone="good">Approved</StatusChip>
                             )}
                             {a.decision === "rejected" && (
-                              <Badge variant="outline" className="gap-1 text-muted-foreground">
-                                <X className="h-3 w-3" />Turned down
-                              </Badge>
+                              <StatusChip>Turned down</StatusChip>
                             )}
                             {expired && (
-                              <Badge variant="outline" className="border-transparent bg-[var(--tone-bad-wash)] text-[var(--tone-bad-ink)]">
-                                Expired
-                              </Badge>
+                              <StatusChip tone="bad">Expired</StatusChip>
                             )}
                             {/* The wait was a hand-picked amber-600, a fourth amber beside the
                                 three the console decides once, and it put the age and the
@@ -319,6 +309,10 @@ export default function ApprovalsPage() {
                             {!a.decided_at && (
                               <Age days={daysSince(a.created_at)} lateDays={lateBy(a.expires_at)} />
                             )}
+                          </>
+                        }
+                        actions={
+                          <>
                             {/* Only on a row that is actually waiting, and only when the
                                 row knows WHICH THING is waiting: the endpoint is addressed
                                 by the entity, so without an entity id there is nothing to
