@@ -38,7 +38,7 @@ import { Label } from '@/components/ui/label'
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog'
-import { CARD, PageHead } from '@/components/console/primitives'
+import { CARD, PageHead, RowMenu } from '@/components/console/primitives'
 import { CreatorsHubHeader } from '@/components/console/CreatorsHubHeader'
 import { ReadState, SectionHead } from '@/components/console/surfaces'
 import { useConfirm } from '@/components/console/confirm'
@@ -203,11 +203,11 @@ function Lists() {
   }, [facets, lists])
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-ds-5">
       <CreatorsHubHeader className="mb-0" bare />
       <PageHead
         title="Standing lists"
-        sub="A list is a question, not a set of names. It answers itself every time you open it."
+        sub="Saved questions that answer themselves each time you open them."
         action={<Button onClick={() => setBuilder(true)}>
           <Plus className="mr-1.5 h-3.5 w-3.5" /> New list
         </Button>}
@@ -216,10 +216,7 @@ function Lists() {
       {/* The honest caveat, once, where somebody will read it before they trust a count. */}
       {facets && facets.without_country > 0 && (
         <p className="reading-width text-ds-caption text-muted-foreground">
-          {facets.roster} creators on the roster.{' '}
-          <span className="font-medium text-foreground">{facets.without_country}</span>{' '}
-          have no country we can place them in, so they appear in category lists but never in
-          a country one.
+          <span className="font-medium text-foreground">{facets.without_country}</span> of {facets.roster} have no country, so no country list shows them.
         </p>
       )}
 
@@ -231,11 +228,11 @@ function Lists() {
           <Loader2 className="h-4 w-4 animate-spin" /> Working them out
         </div>}
       >
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-ds-3 sm:grid-cols-2 lg:grid-cols-3">
           {lists.map((l) => (
             <article key={l.id}
-                     className={cn(CARD, 'group flex flex-col gap-2 bg-card p-4')}>
-              <div className="flex items-start justify-between gap-2">
+                     className={cn(CARD, 'group flex flex-col gap-ds-2 bg-card p-ds-4')}>
+              <div className="flex items-start justify-between gap-ds-2">
                 <button type="button" onClick={() => openList(l)}
                         className="min-w-0 flex-1 text-left">
                   <p className="truncate text-ds-label font-semibold">{l.name}</p>
@@ -243,16 +240,13 @@ function Lists() {
                     {describe(l.filter, facets)}
                   </p>
                 </button>
-                <div className="flex shrink-0 gap-0.5 opacity-0 transition group-hover:opacity-100
-                                focus-within:opacity-100">
-                  <Button size="icon" variant="ghost" className="h-7 w-7"
-                          aria-label={l.pinned ? 'Unpin' : 'Pin'} onClick={() => pin(l)}>
-                    <Pin className={cn('h-3.5 w-3.5', l.pinned && 'fill-current')} />
-                  </Button>
-                  <Button size="icon" variant="ghost" className="h-7 w-7"
-                          aria-label="Delete" onClick={() => remove(l)}>
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </Button>
+                <div className="flex shrink-0 items-center gap-ds-1">
+                  {l.pinned && <Pin className="h-3.5 w-3.5 fill-current text-muted-foreground" aria-label="Pinned" />}
+                  <RowMenu items={[
+                    { label: 'Open', onSelect: () => openList(l) },
+                    { label: l.pinned ? 'Unpin' : 'Pin', onSelect: () => pin(l) },
+                    { label: 'Delete', onSelect: () => remove(l), destructive: true },
+                  ]} />
                 </div>
               </div>
               <button type="button" onClick={() => openList(l)}
@@ -272,9 +266,9 @@ function Lists() {
       {/* Ready-made questions, offered rather than installed, so nobody inherits twelve
           lists they never asked for. */}
       {!loading && suggestions.length > 0 && (
-        <section className="space-y-3">
-          <SectionHead title="Ready to add" note="One click each. Change or delete them later." />
-          <div className="flex flex-wrap gap-2">
+        <section className="space-y-ds-3">
+          <SectionHead title="Ready to add" />
+          <div className="flex flex-wrap gap-ds-2">
             {suggestions.map((s) => (
               <button key={s.name} type="button" onClick={() => addSuggested(s)}
                       className="inline-flex items-center gap-1.5 rounded-full border bg-background

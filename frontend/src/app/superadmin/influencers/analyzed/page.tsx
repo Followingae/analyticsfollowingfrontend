@@ -16,7 +16,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar"
-import { CARD, PageHead, Stat, StatGrid } from "@/components/console/primitives"
+import { CARD, PageHead, Stat, StatGrid, StatusChip } from "@/components/console/primitives"
 import { CreatorsHubHeader } from "@/components/console/CreatorsHubHeader"
 import { shortName } from "@/lib/destinations"
 import { Search, Users, BadgeCheck, TrendingUp, BarChart3, ArrowUpRight } from "lucide-react"
@@ -115,7 +115,7 @@ export default function AnalyzedCreatorsPage() {
         <CreatorsHubHeader className="mb-0" bare />
         <PageHead
           title={shortName("/work/influencers/analyzed")}
-          sub="Instagram creators run through Creator Analytics. Separate from the curated Master Database."
+          sub="Creators run through Creator Analytics."
         />
 
         {/* Three metric cards, each with its own border, background and padding, sitting
@@ -152,11 +152,7 @@ export default function AnalyzedCreatorsPage() {
         ) : failure ? (
           <div className="py-ds-6 text-center">
             <p className="text-ds-subheading">Could not load the analyzed creators</p>
-            <p className="mt-ds-2 text-ds-body text-muted-foreground">
-              This is not an empty database. The list did not come back, so nothing on this
-              screen is a count of what we hold.
-            </p>
-            <p className="mt-ds-2 text-ds-caption text-muted-foreground">{failure}</p>
+            <p className="mt-ds-2 text-ds-body-sm text-muted-foreground">{failure}. Not an empty database.</p>
             <Button variant="outline" size="sm" className="mt-ds-3"
                     onClick={() => { setPage(1); load(1, search, false) }}>
               Try again
@@ -192,9 +188,7 @@ export default function AnalyzedCreatorsPage() {
                           </div>
                           <p className="truncate text-xs text-muted-foreground">{c.full_name || "-"}</p>
                           {(c.content_type || c.category) && (
-                            <Badge variant="secondary" className="mt-1.5 capitalize text-[10px]">
-                              {c.content_type || c.category}
-                            </Badge>
+                            <span className="mt-ds-1 inline-flex capitalize"><StatusChip>{c.content_type || c.category}</StatusChip></span>
                           )}
                         </div>
                       </div>
