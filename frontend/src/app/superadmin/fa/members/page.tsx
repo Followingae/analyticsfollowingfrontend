@@ -66,6 +66,8 @@ import {
 } from "@/components/ui/sheet"
 import { faMemberApi, faMemberCampaignsApi } from "@/services/faAdminApi"
 import { toast } from "sonner"
+import { useAdminAccess } from "@/hooks/useAdminAccess"
+import { AddCreatorsDialog } from "@/components/superadmin/influencer-database/AddCreatorsDialog"
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -126,6 +128,8 @@ interface FAMember {
   instagram_insights?: InstagramInsights | null
   instagram_audience_fetched_at?: string | null
   analytics_source?: string | null
+  /** False when the member has no master database record yet. */
+  in_database?: boolean
 }
 
 interface InstagramAudienceDemographics {
@@ -564,6 +568,26 @@ function HandleLine({ member, onSaved }: { member: FAMember; onSaved: () => void
   )
 }
 
+/** One creator, one record: an app member with no database record, and talent's way in. */
+function NotInDatabase({ member, onAdded }: { member: FAMember; onAdded: () => void }) {
+  const { role, staffRole, isSuperAdmin, isFullAccessStaff } = useAdminAccess()
+  const [open, setOpen] = useState(false)
+  if (member.in_database !== false || !member.instagram_username) return null
+  const canAdd = isSuperAdmin || role === "admin" || isFullAccessStaff || staffRole === "talent_manager"
+  return (
+    <>
+      <StatusChip tone="warn">Not in database</StatusChip>
+      {canAdd && (
+        <Button variant="outline" size="sm" className="h-6 px-2 text-[11px]" onClick={() => setOpen(true)}>
+          Add to database
+        </Button>
+      )}
+      <AddCreatorsDialog open={open} onOpenChange={setOpen}
+        initialHandles={[member.instagram_username]} onAdded={onAdded} />
+    </>
+  )
+}
+
 function MemberCard({ member, onAction, selected, onToggleSelect }: {
   member: FAMember
   onAction: () => void
@@ -698,6 +722,7 @@ function MemberCard({ member, onAction, selected, onToggleSelect }: {
                   {!isEligible && (
                     <StatusChip tone="warn">Below our bar</StatusChip>
                   )}
+                  <NotInDatabase member={member} onAdded={onAction} />
                 </div>
                 <HandleLine member={member} onSaved={onAction} />
                 {member.instagram_bio && (

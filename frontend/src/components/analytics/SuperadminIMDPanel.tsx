@@ -30,6 +30,9 @@ import { superadminApi } from '@/services/superadminApi'
 import { toast } from 'sonner'
 import { useMoneyColumns } from '@/components/superadmin/influencer-database/useMoneyColumns'
 import { useAdminAccess } from '@/hooks/useAdminAccess'
+import { AddCreatorsDialog } from '@/components/superadmin/influencer-database/AddCreatorsDialog'
+import { API_CONFIG } from '@/config/api'
+import { fetchWithAuth } from '@/utils/apiInterceptor'
 
 interface SuperadminIMDPanelProps {
   influencer: MasterInfluencer
@@ -249,15 +252,78 @@ export function SuperadminIMDPanel({ influencer, onUpdated }: SuperadminIMDPanel
   )
 }
 
+/** The person's other records, read by handle (one creator, one record). */
+interface CreatorRecords {
+  database: { id: string; status: string } | null
+  app_member: { id: string; status: string | null; account: string | null; joined_at: string | null } | null
+  not_in_database: boolean
+  bookings: number
+  last_booking_at: string | null
+}
+
+const APP_STATUS: Record<string, string> = {
+  approved: 'On app',
+  pending: 'Waiting for approval',
+  signing_up: 'Signing up',
+  rejected: 'Not approved',
+}
+
+function OtherRecords({ username, records, canAdd, onAdded }: {
+  username: string; records: CreatorRecords; canAdd: boolean; onAdded: () => void
+}) {
+  const [adding, setAdding] = useState(false)
+  const m = records.app_member
+  const last = records.last_booking_at ? new Date(records.last_booking_at).toLocaleDateString('en-GB', {
+    day: 'numeric', month: 'short', year: 'numeric',
+  }) : null
+  return (
+    <Card>
+      <CardContent className="flex flex-wrap items-center gap-x-6 gap-y-2 p-4 text-sm">
+        <span className="font-semibold">Other records</span>
+        <span>
+          <span className="text-muted-foreground">App: </span>
+          {m ? (APP_STATUS[m.status || ''] || m.status || 'Member') : 'Not on app'}
+        </span>
+        <span>
+          <span className="text-muted-foreground">Bookings: </span>
+          {records.bookings}
+        </span>
+        <span>
+          <span className="text-muted-foreground">Last booking: </span>
+          {last || 'None yet'}
+        </span>
+        {records.not_in_database && (
+          <span className="flex items-center gap-2">
+            <Badge variant="outline">Not in database</Badge>
+            {canAdd && (
+              <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => setAdding(true)}>
+                Add to database
+              </Button>
+            )}
+          </span>
+        )}
+      </CardContent>
+      <AddCreatorsDialog
+        open={adding}
+        onOpenChange={setAdding}
+        initialHandles={[username]}
+        onAdded={onAdded}
+      />
+    </Card>
+  )
+}
+
 /**
- * The team's view of a creator on the creator page: loads the master database record
- * by handle and shows the panel. Draws nothing for brands or when the creator is not
- * in the database.
+ * The team's view of a creator on the creator page: the master database panel when the
+ * creator is in it, and the person's other records (app, bookings). Draws nothing for
+ * brands.
  */
 export function CreatorInternalPanel({ username }: { username: string }) {
-  const { role, isStaff, isSuperAdmin, can, loading } = useAdminAccess()
+  const { role, staffRole, isStaff, isSuperAdmin, isFullAccessStaff, can, loading } = useAdminAccess()
   const internal = !loading && (isSuperAdmin || role === 'admin' || isStaff) && can('influencers')
+  const canAdd = isSuperAdmin || role === 'admin' || isFullAccessStaff || staffRole === 'talent_manager'
   const [influencer, setInfluencer] = useState<MasterInfluencer | null>(null)
+  const [records, setRecords] = useState<CreatorRecords | null>(null)
   const [tick, setTick] = useState(0)
 
   useEffect(() => {
@@ -270,9 +336,23 @@ export function CreatorInternalPanel({ username }: { username: string }) {
         setInfluencer(d?.source === 'database' && d.influencer ? d.influencer as MasterInfluencer : null)
       })
       .catch(() => { if (active) setInfluencer(null) })
+    fetchWithAuth(`${API_CONFIG.BASE_URL}/api/v1/admin/creator-people/by-handle/${encodeURIComponent(username)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => { if (active) setRecords(j?.data ?? null) })
+      .catch(() => { if (active) setRecords(null) })
     return () => { active = false }
   }, [internal, username, tick])
 
-  if (!internal || !influencer) return null
-  return <SuperadminIMDPanel influencer={influencer} onUpdated={() => setTick((t) => t + 1)} />
+  if (!internal) return null
+  const refresh = () => setTick((t) => t + 1)
+  const showRecords = records && (records.app_member || records.bookings > 0)
+  if (!influencer && !showRecords) return null
+  return (
+    <div className="space-y-3">
+      {influencer && <SuperadminIMDPanel influencer={influencer} onUpdated={refresh} />}
+      {showRecords && records && (
+        <OtherRecords username={username} records={records} canAdd={canAdd} onAdded={refresh} />
+      )}
+    </div>
+  )
 }

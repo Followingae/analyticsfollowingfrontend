@@ -15,6 +15,7 @@ import Link from "next/link"
 import { SuperadminLayout } from "@/components/layouts/SuperadminLayout"
 import { PageHead } from "@/components/console/primitives"
 import { ChevronRight, Monitor, Workflow } from "lucide-react"
+import { StaffAccessSwitch } from "@/components/admin/StaffAccessSwitch"
 
 export const dynamic = 'force-dynamic'
 
@@ -63,6 +64,8 @@ export default function SuperadminSystemPage() {
             )
           })}
         </div>
+
+        <StaffAccessSwitch />
       </div>
     </SuperadminLayout>
   )
