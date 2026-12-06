@@ -49,7 +49,7 @@ export default function SuperadminStaffPage() {
       <div className="space-y-ds-5">
         <PageHead
           title="Staff"
-          sub="The internal team. Control which modules each member can open, and which clients they can see."
+          sub="The internal team: modules and clients each person can open."
         />
 
         {loading ? (

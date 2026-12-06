@@ -470,8 +470,8 @@ export default function SuperadminNotificationsPage() {
           title="Sending"
           sub={
             failure
-              ? "Control which platform events send email, how it arrives, and who receives it. An event either interrupts someone straight away, or waits and arrives as one line in the twice-daily digest."
-              : `Control which platform events send email, how it arrives, and who receives it. An event either interrupts someone straight away, or waits and arrives as one line in the twice-daily digest. ${digestCount} of the ${enabledCount} live events are in the digest, which is what stops a busy day turning into thirty emails.`
+              ? "Which events send email, how, and to whom: at once or in the twice-daily digest."
+              : `Which events send email, how, and to whom. ${digestCount} of ${enabledCount} live events go in the digest.`
           }
           action={
             <Badge variant="outline" className="gap-1.5 py-1.5 px-3">

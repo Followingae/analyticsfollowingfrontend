@@ -128,7 +128,7 @@ export default function SuperadminWhatsAppPage() {
             already says which channel this is. */}
         <PageHead
           title="WhatsApp marketing"
-          sub="Broadcast to the influencers in our network: the app launch, campaigns and updates. Opt-outs are honoured automatically."
+          sub="Broadcasts to our creator network. Opt-outs are honoured."
         />
 
         {failure && (

@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Plus, Store, Pencil, Trash2, Upload, Loader2, X, Copy, RefreshCw } from "lucide-react"
-import { CARD, PageHead } from "@/components/console/primitives"
+import { CARD, PageHead, RowMenu, StatusChip } from '@/components/console/primitives'
 import { FaPage, Failed, Loading, Nothing, TONE_BADGE } from "../_ui"
 import { faMerchantApi, faClientApi } from "@/services/faAdminApi"
 import { toast } from "sonner"
@@ -230,7 +230,7 @@ export default function FAMerchantsPage() {
         <FaPage>
           <PageHead
             title="Merchants"
-            sub="The places a creator actually walks into. A merchant is where cashback gets redeemed and where a dine-in visit is confirmed, so its venue code lives here too."
+            sub="Venues where cashback is redeemed and visits confirmed."
             action={
               <Dialog open={dialogOpen} onOpenChange={(o: boolean) => { setDialogOpen(o); if (!o) setEditing(null) }}>
                 <DialogTrigger asChild>
@@ -264,7 +264,7 @@ export default function FAMerchantsPage() {
                   )}
                   {m.location_address && <p className="text-xs text-muted-foreground mb-3">{m.location_address}</p>}
                   {!m.brand_user_id && (
-                    <Badge variant="outline" className={`mb-2 text-[10px] ${TONE_BADGE.bad}`}>No brand linked</Badge>
+                    <StatusChip tone="bad" className="mb-2">No brand linked</StatusChip>
                   )}
 
                   {/* The venue code. Print it on a card by the till: it's the whole
@@ -297,17 +297,21 @@ export default function FAMerchantsPage() {
                           </Button>
                         </div>
                       </div>
-                      <p className="mt-1 text-ds-caption text-muted-foreground">Venue staff type this to confirm a walk-in</p>
                     </div>
                   )}
 
-                  <div className="flex gap-2">
+                  <div className="flex items-center gap-2">
                     <Button size="sm" variant="outline" onClick={() => { setEditing(m); setDialogOpen(true) }}>
                       <Pencil className="h-3 w-3 mr-1" />Edit
                     </Button>
-                    <Button size="sm" variant="outline" onClick={() => handleDelete(m)}>
-                      <Trash2 className="h-3 w-3 mr-1" />Delete
-                    </Button>
+                    <span className="ml-auto">
+                      <RowMenu items={[
+                        { label: 'Edit', onSelect: () => { setEditing(m); setDialogOpen(true) } },
+                        m.venue_code && { label: 'Copy venue code', onSelect: () => { navigator.clipboard.writeText(m.venue_code); toast.success("Venue code copied") } },
+                        m.venue_code && { label: 'New venue code', disabled: rotating === m.id, onSelect: () => handleRotate(m) },
+                        { label: 'Delete', destructive: true, onSelect: () => handleDelete(m) },
+                      ]} />
+                    </span>
                   </div>
                 </div>
               </div>
@@ -319,7 +323,7 @@ export default function FAMerchantsPage() {
           {loading && merchants.length === 0 && <Loading label="Loading merchants" />}
           {!loading && error && <Failed what="merchants" onRetry={load} />}
           {!loading && !error && merchants.length === 0 && (
-            <Nothing>No merchants yet. Add the first one to run a cashback campaign against it.</Nothing>
+            <Nothing>No merchants yet.</Nothing>
           )}
         </FaPage>
       </SuperAdminInterface>

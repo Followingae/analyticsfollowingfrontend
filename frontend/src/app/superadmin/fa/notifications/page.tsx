@@ -388,8 +388,8 @@ export default function FANotificationsPage() {
             title="Notifications"
             sub={
               total == null
-                ? "Push notifications to creators in the Following App. Send to everybody, to one tier, or to a single person."
-                : `${formatNumber(total)} notifications sent so far. Send to everybody, to one tier, or to a single person.`
+                ? "Push notifications to creators: everybody, one tier or one person."
+                : `${formatNumber(total)} sent so far. To everybody, one tier or one person.`
             }
             action={<ComposeDialog onSent={refresh} />}
           />

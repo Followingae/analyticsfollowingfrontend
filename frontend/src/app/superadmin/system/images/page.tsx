@@ -214,11 +214,7 @@ function CdnOps() {
       <PageHead
         title="Image pipeline"
         sub={
-          <>
-            Every avatar and thumbnail in the product is served from our own CDN, because
-            Instagram blocks hotlinking. A job that fails here is a creator with no face on
-            a proposal.
-          </>
+          <>Avatars and thumbnails served from our CDN.</>
         }
         action={
           <>
@@ -277,7 +273,7 @@ function CdnOps() {
         <SectionHead
           title="Jobs that failed"
           count={jobs.length}
-          note="Our worker could not fetch or convert the image. It says nothing about the creator."
+          note="Our worker could not fetch or convert the image."
         />
         <TableShell
           bulk={

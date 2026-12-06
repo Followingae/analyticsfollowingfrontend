@@ -33,7 +33,7 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import { FieldStrip, PageHead } from "@/components/console/primitives"
+import { FieldStrip, PageHead, RowMenu, StatusChip, toneOf } from '@/components/console/primitives'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -257,18 +257,15 @@ export default function SuperadminUsersPage() {
                   other console title is instead of a fourth guess at it. */}
               <PageHead
                 title="Users"
-                sub="Create, manage, and monitor platform users"
+                sub="Every platform account and its plan."
                 action={
                   <>
-                    <Button variant="outline" size="sm" onClick={loadUsers} disabled={loading}>
-                      <RefreshCw className={`h-4 w-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
-                      Refresh
-                    </Button>
+                    <RowMenu label="More" items={[{ label: 'Refresh', disabled: loading, onSelect: loadUsers }]} />
                     <Button
                       onClick={() => router.push('/work/users/create')}
                     >
                       <UserPlus className="h-4 w-4 mr-2" />
-                      Create Brand Account
+                      New brand account
                     </Button>
                   </>
                 }
@@ -360,7 +357,8 @@ export default function SuperadminUsersPage() {
                     </TableHeader>
                     <TableBody>
                       {users.map((user) => (
-                        <TableRow key={user.id} className="group transition-colors duration-150 hover:bg-muted/50">
+                        <TableRow key={user.id} className="group cursor-pointer transition-colors duration-150 hover:bg-muted/50"
+                                  onClick={() => { setSelectedUser(user); setIsUserDetailsOpen(true) }}>
                           <TableCell>
                             <div>
                               <p className="font-medium text-sm">{user.full_name || 'Unnamed'}</p>
@@ -378,9 +376,7 @@ export default function SuperadminUsersPage() {
                             </span>
                           </TableCell>
                           <TableCell>
-                            <Badge variant={getStatusVariant(user.status)} className="capitalize text-xs">
-                              {user.status}
-                            </Badge>
+                            <StatusChip tone={toneOf(user.status)}>{user.status}</StatusChip>
                           </TableCell>
                           <TableCell className="text-right tabular-nums font-medium text-sm">
                             {/* `|| 0` made a row whose credits block did not come back
@@ -390,13 +386,13 @@ export default function SuperadminUsersPage() {
                           <TableCell className="text-sm text-muted-foreground">
                             {user.updated_at ? formatDate(user.updated_at) : '--'}
                           </TableCell>
-                          <TableCell className="text-right">
+                          <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild>
                                 <Button
                                   variant="ghost"
                                   size="icon"
-                                  className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity duration-150 data-[state=open]:opacity-100"
+                                  className="h-8 w-8 rounded-ds-full"
                                 >
                                   <MoreHorizontal className="h-4 w-4" />
                                 </Button>
@@ -520,9 +516,7 @@ export default function SuperadminUsersPage() {
                 fields={[
                   { label: 'Role', value: <span className="capitalize">{selectedUser.role}</span> },
                   { label: 'Status', value: (
-                    <Badge variant={getStatusVariant(selectedUser.status)} className="capitalize">
-                      {selectedUser.status}
-                    </Badge>
+                    <StatusChip tone={toneOf(selectedUser.status)}>{selectedUser.status}</StatusChip>
                   ) },
                   { label: 'Credits balance', value: (
                     <span className="tabular-nums">

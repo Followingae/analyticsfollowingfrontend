@@ -137,7 +137,7 @@ export default function TeamConsolePage() {
       <div className="space-y-ds-5">
         <PageHead
           title="Team"
-          sub="Nobody else sees this page. An alert here needs a pattern, not one slow afternoon."
+          sub="Leadership only. Look for patterns, not one slow afternoon."
         />
 
         {/* When something is critical it stops being one of four panels and becomes the

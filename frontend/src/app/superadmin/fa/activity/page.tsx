@@ -229,7 +229,7 @@ export default function FAActivityPage() {
         <FaPage>
           <PageHead
             title="Activity"
-            sub="Everything that has happened across the Following App, newest first. Click a line to go to the screen where you can act on it."
+            sub="Everything in the Following App, newest first."
             action={
               <Button variant="outline" size="sm" onClick={refresh}>
                 <RefreshCw className="h-4 w-4 mr-1.5" />Refresh

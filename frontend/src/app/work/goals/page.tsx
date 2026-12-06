@@ -161,7 +161,7 @@ export default function GoalsPage() {
       <div className="space-y-ds-5">
         <PageHead
           title="Targets"
-          sub="The daily number comes from how many rosters are open, so nobody is chasing an arbitrary one."
+          sub="Daily target set by how many rosters are open."
         />
 
         {/* A refusal says so. It used to be indistinguishable from a day on which nobody had
