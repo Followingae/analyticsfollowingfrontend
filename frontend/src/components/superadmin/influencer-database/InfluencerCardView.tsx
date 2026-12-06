@@ -1,7 +1,6 @@
 "use client"
 
 import { Skeleton } from "@/components/ui/skeleton"
-import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import { InfluencerCard } from "./InfluencerCard"
@@ -23,28 +22,11 @@ interface InfluencerCardViewProps {
 
 function SkeletonCard() {
   return (
-    <Card className="gap-0 py-0">
-      <CardContent className="flex flex-col gap-ds-3 p-ds-4">
-        <div className="flex items-center gap-ds-2">
-          <Skeleton className="size-10 rounded-full" />
-          <div className="flex-1 space-y-1.5">
-            <Skeleton className="h-4 w-24" />
-            <Skeleton className="h-3 w-32" />
-          </div>
-        </div>
-        <div className="flex gap-1">
-          <Skeleton className="h-5 w-14 rounded-full" />
-          <Skeleton className="h-5 w-14 rounded-full" />
-        </div>
-        <div className="grid grid-cols-3 gap-2">
-          <Skeleton className="h-10" />
-          <Skeleton className="h-10" />
-          <Skeleton className="h-10" />
-        </div>
-        <Skeleton className="h-16 rounded-md" />
-        <Skeleton className="h-8 w-full" />
-      </CardContent>
-    </Card>
+    <div className="flex flex-col gap-3">
+      <Skeleton className="aspect-[3/4] w-full rounded-ds-lg" />
+      <Skeleton className="h-3 w-2/3" />
+      <Skeleton className="h-3 w-1/3" />
+    </div>
   )
 }
 
@@ -61,7 +43,7 @@ export function InfluencerCardView({
 }: InfluencerCardViewProps) {
   if (loading) {
     return (
-      <div className="grid grid-cols-1 gap-ds-3 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-[repeat(auto-fill,minmax(220px,1fr))]">
         {Array.from({ length: 8 }).map((_, i) => (
           <SkeletonCard key={`skeleton-${i}`} />
         ))}
@@ -79,7 +61,7 @@ export function InfluencerCardView({
 
   return (
     <div className="flex flex-col gap-ds-3">
-      <div className="grid grid-cols-1 gap-ds-3 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-[repeat(auto-fill,minmax(220px,1fr))]">
         {influencers.map((inf) => (
           <InfluencerCard
             key={inf.id}

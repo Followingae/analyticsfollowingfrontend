@@ -138,6 +138,11 @@ export interface MasterInfluencer {
   // Metadata
   tags: string[]
   categories: string[]
+  /** Latest post covers from our CDN, newest first (list endpoint only). */
+  recent_posts?: string[]
+  /** House size band worked out by the server (nano, micro, macro, mega). */
+  band?: string | null
+  band_label?: string | null
   internal_notes: string | null
   /** Will consider product instead of a fee. Gates the barter line on a proposal. */
   accepts_barter?: boolean | null
