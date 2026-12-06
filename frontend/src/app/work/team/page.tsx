@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Inbox, Layers as LayersIcon, UserRound } from 'lucide-react'
 import {
-  Empty, MiniBar, PageHead, Panel, Row, ScoreDot, Stat, StatGrid,
+  Empty, MiniBar, PageHead, Panel, Row, ScoreDot, Stat, StatGrid, StatusChip,
 } from '@/components/console/primitives'
 import { Badge } from '@/components/ui/badge'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
@@ -212,10 +212,10 @@ export default function TeamConsolePage() {
                       </span>
                     )}
                     {p.overdue_rounds > 0
-                      ? <Badge variant="destructive">{p.overdue_rounds} overdue</Badge>
+                      ? <StatusChip tone="bad">{p.overdue_rounds} overdue</StatusChip>
                       : p.added_week === 0 && p.staff_role === 'talent_manager'
-                        ? <Badge variant="outline" className="border-transparent bg-[var(--tone-warn-wash)] text-[var(--tone-warn-ink)]">Quiet week</Badge>
-                        : <Badge variant="outline" className="border-transparent bg-[var(--tone-good-wash)] text-[var(--tone-good-ink)]">Moving</Badge>}
+                        ? <StatusChip tone="warn">Quiet week</StatusChip>
+                        : <StatusChip tone="good">Moving</StatusChip>}
                   </>
                 }
               />
@@ -279,7 +279,7 @@ export default function TeamConsolePage() {
               title={c.client || 'Client'}
               meta={`${c.opened} opened · ${c.done} done`}
               right={c.overdue > 0
-                ? <Badge variant="destructive">{c.overdue} overdue</Badge>
+                ? <StatusChip tone="bad">{c.overdue} overdue</StatusChip>
                 : <span className="text-xs text-muted-foreground">none overdue</span>}
               onClick={() => router.push(`/work/clients/${c.client_id}?tab=log`)}
             />

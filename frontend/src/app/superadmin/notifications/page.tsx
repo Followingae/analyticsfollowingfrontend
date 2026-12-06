@@ -5,7 +5,7 @@ import { Loader2, Send, MailCheck, Search, Users, ShieldAlert, RefreshCw } from 
 import { toast } from "sonner"
 
 import { SuperadminLayout } from "@/components/layouts/SuperadminLayout"
-import { CARD, PageHead } from "@/components/console/primitives"
+import { CARD, PageHead, StatusChip } from "@/components/console/primitives"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
@@ -147,13 +147,11 @@ function EventRow({
               {event.audience === "brand" ? "Brand" : event.audience === "team" ? "Team" : "All"}
             </Badge>
             {emailEnabled ? (
-              <Badge className={mode === 'immediate'
-                ? "bg-[var(--tone-good-wash)] text-[var(--tone-good-ink)] hover:bg-[var(--tone-good-wash)] text-[10px]"
-                : "bg-[var(--tone-info-wash)] text-[var(--tone-info-ink)] hover:bg-[var(--tone-info-wash)] text-[10px]"}>
+              <StatusChip tone={mode === 'immediate' ? 'good' : 'info'}>
                 {mode === 'immediate' ? 'Sends straight away' : 'In the digest'}
-              </Badge>
+              </StatusChip>
             ) : (
-              <Badge variant="secondary" className="text-[10px]">In-app only</Badge>
+              <StatusChip>In-app only</StatusChip>
             )}
           </div>
           <p className="text-sm text-muted-foreground mt-1">{event.description}</p>

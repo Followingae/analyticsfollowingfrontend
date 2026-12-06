@@ -62,7 +62,7 @@ export default function SuperadminStaffPage() {
           <div className="py-ds-6 text-center">
             <p className="text-ds-subheading">Could not load the staff list</p>
             <p className="mt-ds-2 text-ds-body text-muted-foreground">
-              Nobody is missing, we just could not read the list. Nothing here is a count of zero.
+              Nobody is missing; the list did not load.
             </p>
             <p className="mt-ds-2 text-ds-caption text-muted-foreground">{failure}</p>
             <Button variant="outline" size="sm" className="mt-ds-3" onClick={load}>
@@ -76,7 +76,8 @@ export default function SuperadminStaffPage() {
         ) : (
           <div className="divide-y divide-black/[0.06] border-y border-black/[0.06] dark:divide-white/[0.07] dark:border-white/[0.07]">
             {staff.map((s) => (
-              <div key={s.id} className="flex flex-wrap items-center justify-between gap-ds-3 py-ds-3">
+              <div key={s.id} onClick={() => setManageId(s.id)}
+                   className="-mx-ds-2 flex cursor-pointer flex-wrap items-center justify-between gap-ds-3 rounded-ds-lg px-ds-2 py-ds-3 transition-colors hover:bg-black/[0.02] dark:hover:bg-white/[0.04]">
                 <div className="min-w-0">
                   <p className="truncate text-ds-label">{s.full_name || s.email}</p>
                   <p className="mt-ds-1 truncate text-ds-caption text-muted-foreground">{s.email}</p>
@@ -93,7 +94,7 @@ export default function SuperadminStaffPage() {
                       {s.client_count} client{s.client_count === 1 ? "" : "s"}
                     </Badge>
                   )}
-                  <Button size="sm" variant="outline" onClick={() => setManageId(s.id)} className="gap-1.5">
+                  <Button size="sm" variant="outline" onClick={(e) => { e.stopPropagation(); setManageId(s.id) }} className="gap-1.5">
                     <ShieldCheck className="h-3.5 w-3.5" /> Manage access
                   </Button>
                 </div>

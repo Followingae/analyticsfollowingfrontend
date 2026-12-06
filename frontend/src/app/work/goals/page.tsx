@@ -28,7 +28,7 @@ import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@/components/ui/table'
 import {
-  Empty, MiniBar, PageHead, Panel, ScoreDot, Stat, StatGrid,
+  Empty, MiniBar, PageHead, Panel, ScoreDot, Stat, StatGrid, StatusChip,
 } from '@/components/console/primitives'
 
 const BASE = `${API_CONFIG.BASE_URL}/api/v1/admin/goals`
@@ -244,12 +244,7 @@ export default function GoalsPage() {
                   <span className="text-sm text-muted-foreground">
                     <strong className="text-foreground tabular-nums">{today.done}</strong> of {today.target} today
                   </span>
-                  <Badge className={
-                    p.tone === 'good' ? 'border-transparent bg-[var(--tone-good-wash)] text-[var(--tone-good-ink)]'
-                    : p.tone === 'warn' ? 'border-transparent bg-[var(--tone-warn-wash)] text-[var(--tone-warn-ink)]'
-                    : 'border-transparent bg-[var(--tone-bad-wash)] text-[var(--tone-bad-ink)]'}>
-                    {p.label}
-                  </Badge>
+                  <StatusChip tone={p.tone === 'good' ? 'good' : p.tone === 'warn' ? 'warn' : 'bad'}>{p.label}</StatusChip>
                 </div>
                 <Progress value={p.pct} className="h-2" />
               </div>
