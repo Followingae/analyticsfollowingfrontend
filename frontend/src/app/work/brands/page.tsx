@@ -22,7 +22,7 @@ import { toast } from 'sonner'
 import { API_CONFIG } from '@/config/api'
 import { fetchWithAuth } from '@/utils/apiInterceptor'
 import {
-  Empty, Panel, ScoreDot, Stat, StatGrid, type Tone,
+  Empty, Panel, ScoreDot, Stat, StatGrid, StatusChip, type Tone,
 } from '@/components/console/primitives'
 import { ClientsHubHeader } from '@/components/console/ClientsHubHeader'
 
@@ -130,11 +130,8 @@ function BrandsPage() {
   if (failure) {
     return (
       <SuperadminLayout>
-        <div className="space-y-3">
-          <p className="text-sm font-medium">Could not load the client list.</p>
-          <p className="text-sm text-muted-foreground">
-            {failure}. This is not an all clear, and nothing below is known.
-          </p>
+        <div className="space-y-ds-3">
+          <p className="text-ds-body-sm text-muted-foreground">Could not load the brands: {failure}. Not an all clear.</p>
           <Button variant="outline" size="sm" onClick={() => { setLoading(true); load() }}>
             Try again
           </Button>
@@ -153,7 +150,7 @@ function BrandsPage() {
     <SuperadminLayout>
       <div className="space-y-ds-5">
         <ClientsHubHeader
-          note="Silence is measured from activity in here. If you spoke to them, log it."
+          note="Silence counts from activity logged here."
           action={
             <Button onClick={() => router.push('/work/sales?new=1')}>
               <Plus className="mr-1.5 h-4 w-4" />Log a new brand
@@ -201,7 +198,7 @@ function BrandsPage() {
                the account manager, up to five open items and the client's last words behind
                a middot each, so the one that matters was found by reading rather than by
                looking down a column. */
-            <div className="overflow-x-auto px-3 pb-1">
+            <div className="overflow-x-auto px-ds-3 pb-ds-1">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -230,7 +227,7 @@ function BrandsPage() {
                         <TableCell>
                           {/* The number of days is the fact the whole screen is sorted on,
                               so it is the mark, not a phrase inside a badge. */}
-                          <span className="flex items-center gap-2">
+                          <span className="flex items-center gap-ds-2">
                             <ScoreDot
                               value={b.days_quiet == null ? '?' : b.days_quiet}
                               suffix={b.days_quiet == null ? undefined : 'd'}
@@ -244,8 +241,8 @@ function BrandsPage() {
                         </TableCell>
                         <TableCell>
                           {b.whose_move === 'client'
-                            ? <Badge variant="outline">Theirs</Badge>
-                            : <Badge>Ours</Badge>}
+                            ? <StatusChip>Theirs</StatusChip>
+                            : <StatusChip tone="warn">Ours</StatusChip>}
                         </TableCell>
                         <TableCell className="text-muted-foreground">
                           {b.account_manager_email || 'unassigned'}

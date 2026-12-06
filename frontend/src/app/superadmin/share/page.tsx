@@ -31,7 +31,7 @@ import {
 import { API_CONFIG } from '@/config/api'
 import { fetchWithAuth } from '@/utils/apiInterceptor'
 import { cn } from '@/lib/utils'
-import { Empty, Panel, Row } from '@/components/console/primitives'
+import { Empty, Panel, Row, RowMenu, StatusChip } from '@/components/console/primitives'
 import { ClientsHubHeader } from '@/components/console/ClientsHubHeader'
 import { ShareComposer, type Kind, type Targets } from '@/components/share/ShareComposer'
 import { useConfirm } from '@/components/console/confirm'
@@ -125,7 +125,7 @@ export default function ShareCenterPage() {
           ) : (
             <>
               <ClientsHubHeader
-                note="Anything a client needs that is not a proposal, an invoice or a campaign. The list leads on whether they have opened it, because sending is the half we already know about."
+                note="Files and notes for clients, and whether they opened them."
                 action={
                   <Button onClick={() => setComposing(true)}>
                     <Plus className="mr-1.5 size-4" />Share something
@@ -147,16 +147,13 @@ export default function ShareCenterPage() {
 
               {failure ? (
                 <div className="flex flex-col items-start gap-ds-2">
-                  <p className="text-ds-label">Could not load what has been shared.</p>
-                  <p className="text-ds-body text-muted-foreground">
-                    {failure}. Nothing here is known: this is not an empty list.
-                  </p>
+                  <p className="text-ds-body-sm text-muted-foreground">Could not load what has been shared: {failure}. Not an empty list.</p>
                   <Button variant="outline" size="sm" onClick={load}>Try again</Button>
                 </div>
               ) : items === null ? (
                 <Skeleton className="h-[320px] rounded-ds-2xl" />
               ) : (
-                <Panel title="Shared with clients" description="Who has it, and whether they have opened it" flush>
+                <Panel title="Shared with clients" flush>
                   {shown.map(s => {
                     const Icon = ICON[s.kind]
                     return (
@@ -168,18 +165,16 @@ export default function ShareCenterPage() {
                              without the colour. */
                           tone={s.read_by > 0 ? 'good' : 'neutral'}
                           title={
-                            <span className="flex items-center gap-2">
+                            <span className="flex items-center gap-ds-2">
                               <Icon className="size-3.5 flex-none text-muted-foreground" />
                               <span className="truncate">{s.title}</span>
                             </span>
                           }
                           meta={
-                            <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                            <span className="flex flex-wrap items-center gap-x-ds-2 gap-y-ds-1">
                               <span className="font-medium text-foreground">{s.client}</span>
                               {(s.campaign_name || s.proposal_name) && (
-                                <Badge variant="outline" className="text-[10px]">
-                                  {s.campaign_name || s.proposal_name}
-                                </Badge>
+                                <StatusChip>{s.campaign_name || s.proposal_name}</StatusChip>
                               )}
                               <span>{when(s.created_at)}</span>
                               {s.created_by && <span>· {s.created_by}</span>}
@@ -187,21 +182,12 @@ export default function ShareCenterPage() {
                           }
                           right={
                             /* Opened, not sent. Sending is the half we already know about. */
-                            <Badge
-                              variant="outline"
-                              className={cn('shrink-0',
-                                s.read_by > 0
-                                  ? 'border-transparent bg-[var(--tone-good-wash)] text-[var(--tone-good-ink)]'
-                                  : 'text-muted-foreground')}
-                            >
+                            <StatusChip tone={s.read_by > 0 ? 'good' : 'neutral'}>
                               {s.read_by > 0 ? `Opened by ${s.read_by}` : 'Not opened'}
-                            </Badge>
+                            </StatusChip>
                           }
                           actions={!s.archived
-                            ? <Button variant="ghost" size="icon" className="size-8 shrink-0"
-                                      onClick={() => withdraw(s)} title="Withdraw">
-                                <Trash2 className="size-3.5 text-muted-foreground" />
-                              </Button>
+                            ? <RowMenu items={[{ label: 'Withdraw', onSelect: () => withdraw(s), destructive: true }]} />
                             : undefined}
                         />
                       </div>

@@ -27,7 +27,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Search, Building2, TrendingUp, AlertCircle, RefreshCw, LayoutGrid, Table2 } from 'lucide-react';
 import { clientApi, type Client } from '@/services/clientManagementApi';
 import { ClientsHubHeader } from '@/components/console/ClientsHubHeader';
-import { Aed, CARD } from '@/components/console/primitives';
+import { Aed, CARD, RowMenu, StatusChip } from '@/components/console/primitives';
 
 export default function ClientsPage() {
   const router = useRouter();
@@ -102,10 +102,7 @@ export default function ClientsPage() {
       <ClientsHubHeader
         showStats
         action={
-          <Button variant="outline" size="sm" onClick={fetchClients}>
-            <RefreshCw className="mr-2 h-4 w-4" />
-            Refresh
-          </Button>
+          <RowMenu items={[{ label: 'Refresh', onSelect: fetchClients }]} />
         }
       />
 
@@ -153,15 +150,11 @@ export default function ClientsPage() {
           then explained how to get started. The error now replaces everything below it, so
           the only claim on screen is the one we can stand behind. */}
       {error ? (
-        <div className="space-y-3">
-          <div className="flex items-center gap-2 rounded-lg border border-destructive/50 bg-destructive/10 p-4 text-destructive">
+        <div className="space-y-ds-3">
+          <div className="flex items-center gap-ds-2 rounded-ds-lg border border-destructive/50 bg-destructive/10 p-ds-4 text-destructive">
             <AlertCircle className="h-4 w-4 flex-none" />
-            <span>{error}</span>
+            <span>{error}. Not an empty book.</span>
           </div>
-          <p className="text-sm text-muted-foreground">
-            The client list could not be read, so nothing is known here. This is not an
-            empty book.
-          </p>
           <Button variant="outline" size="sm" onClick={fetchClients}>Try again</Button>
         </div>
       ) : loading ? (
@@ -183,15 +176,12 @@ export default function ClientsPage() {
           ))}
         </div>
       ) : clients.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-20 text-center">
+        <div className="flex flex-col items-center justify-center gap-ds-2 py-ds-6 text-center">
           <Building2 className="h-12 w-12 text-muted-foreground/50" />
-          <h3 className="mt-4 text-lg font-medium">
+          <h3 className="text-ds-subheading">
             {search || industry !== 'all' ? 'No client matches that' : 'No clients yet'}
           </h3>
-          <p className="text-muted-foreground">
-            A brand becomes a client once you create its account, it pays, or it has been
-            sent a proposal. Everyone we are still only talking to is on Brands.
-          </p>
+          <p className="text-ds-body-sm text-muted-foreground">Brands we are still talking to are on Brands.</p>
         </div>
       ) : view === 'table' ? (
         /* The same facts the cards carry, in columns that line up down the page. "Total"
@@ -248,12 +238,12 @@ export default function ClientsPage() {
                   </TableCell>
                   <TableCell>
                     {client.unpaid_campaigns > 0
-                      ? <Badge variant="destructive">{client.unpaid_campaigns}</Badge>
+                      ? <StatusChip tone="bad">{client.unpaid_campaigns} unpaid</StatusChip>
                       : <span className="text-muted-foreground">–</span>}
                   </TableCell>
                   <TableCell>
                     {client.pending_proposals > 0
-                      ? <Badge variant="secondary">{client.pending_proposals}</Badge>
+                      ? <StatusChip tone="warn">{client.pending_proposals} out</StatusChip>
                       : <span className="text-muted-foreground">–</span>}
                   </TableCell>
                 </TableRow>
@@ -330,20 +320,13 @@ export default function ClientsPage() {
               {/* Badges */}
               <div className="mt-ds-3 flex flex-wrap gap-ds-1">
                 {client.pending_proposals > 0 && (
-                  <Badge variant="secondary" className="text-xs">
-                    {client.pending_proposals} pending
-                  </Badge>
+                  <StatusChip tone="warn">{client.pending_proposals} pending</StatusChip>
                 )}
                 {client.unpaid_campaigns > 0 && (
-                  <Badge variant="destructive" className="text-xs">
-                    {client.unpaid_campaigns} unpaid
-                  </Badge>
+                  <StatusChip tone="bad">{client.unpaid_campaigns} unpaid</StatusChip>
                 )}
                 {client.active_campaigns > 0 && client.unpaid_campaigns === 0 && client.pending_proposals === 0 && (
-                  <Badge className="border-transparent bg-[var(--tone-good-wash)] text-[var(--tone-good-ink)] text-xs">
-                    <TrendingUp className="mr-1 h-3 w-3" />
-                    Active
-                  </Badge>
+                  <StatusChip tone="good">Active</StatusChip>
                 )}
               </div>
             </button>

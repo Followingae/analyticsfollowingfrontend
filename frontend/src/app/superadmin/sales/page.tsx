@@ -43,7 +43,7 @@ import {
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select'
-import { CARD, PageHead } from '@/components/console/primitives'
+import { CARD, PageHead, RowMenu, StatusChip } from '@/components/console/primitives'
 import { ClientsHubHeader } from '@/components/console/ClientsHubHeader'
 import { shortName } from '@/lib/destinations'
 import { ReadState } from '@/components/console/surfaces'
@@ -161,14 +161,14 @@ function Pipeline() {
   const t = board?.totals
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-ds-5">
       {/* Sales is the first Clients tab. It opened with no tab row, so the only way on to
           Clients, Brands or Quotes was the sidebar. */}
       <ClientsHubHeader bare />
       <PageHead
         /* Was "Pipeline", which is the name of the delivery ladder at /work/pipeline. */
         title={shortName('/work/sales')}
-        sub="Every brand we are talking to, and what happens next."
+        sub="Brands we are talking to, and what happens next."
         action={board?.can_edit ? (
           <Button onClick={() => setAdding(true)}>
             <Plus className="mr-1.5 h-3.5 w-3.5" /> New brand
@@ -180,7 +180,7 @@ function Pipeline() {
           zero reports itself smaller than it is, so the count of deals carrying no figure
           is said rather than hidden. */}
       {t && (
-        <div className={cn(CARD, 'flex flex-wrap items-center gap-x-8 gap-y-3 bg-card px-5 py-4')}>
+        <div className={cn(CARD, 'flex flex-wrap items-center gap-x-ds-6 gap-y-ds-3 bg-card px-ds-5 py-ds-4')}>
           <div>
             <p className="text-ds-overline uppercase text-muted-foreground">Live deals</p>
             <p className="mt-0.5 text-[24px] font-semibold leading-none tabular-nums">{t.open}</p>
@@ -192,12 +192,11 @@ function Pipeline() {
             </p>
           </div>
           {t.without_a_budget > 0 && (
-            <p className="reading-width text-ds-caption text-muted-foreground">
-              <span className="font-medium text-foreground">{t.without_a_budget}</span> of
-              those carry no budget yet, so they are not in that figure.
+            <p className="text-ds-caption text-muted-foreground">
+              <span className="font-medium text-foreground">{t.without_a_budget}</span> without a budget, not counted
             </p>
           )}
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex items-center gap-ds-2">
             <div className="relative">
               <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4
                                  -translate-y-1/2 text-muted-foreground" />
@@ -222,16 +221,16 @@ function Pipeline() {
       >
         {/* Columns, scrolled sideways. A board is the shape her sheet already is, and
             vertical lists of 31 deals answer "what is in proposal" by counting. */}
-        <div className="flex gap-3 overflow-x-auto pb-3">
+        <div className="flex gap-ds-3 overflow-x-auto pb-ds-3">
           {stages.map((s) => (
-            <section key={s.key} className="w-[280px] shrink-0 space-y-2">
+            <section key={s.key} className="w-[280px] shrink-0 space-y-ds-2">
               <div className="flex items-baseline justify-between px-1">
                 <h2 className="text-ds-label font-semibold">{s.label}</h2>
                 <span className="text-ds-caption tabular-nums text-muted-foreground">
                   {s.deals.length}
                 </span>
               </div>
-              <div className="space-y-2">
+              <div className="space-y-ds-2">
                 {s.deals.map((d) => (
                   <DealCard key={d.id} deal={d} canEdit={!!board?.can_edit} canAsk={!!board?.can_ask_talent}
                             focused={d.id === focus}
@@ -282,21 +281,27 @@ function DealCard({ deal, canEdit, canAsk, focused, onMove, onAsk, onMakeClient,
   )
   return (
     <article id={`deal-${deal.id}`}
-             className={cn(CARD, 'group space-y-2 bg-card p-3',
+             className={cn(CARD, 'group space-y-ds-2 bg-card p-ds-3',
                            focused && 'ring-2 ring-[var(--console-lime)]')}>
-      {onOpen ? (
-        <button type="button" onClick={onOpen} className="block w-full text-left hover:underline">
-          {name}
-        </button>
-      ) : (
-        <div className="w-full">{name}</div>
-      )}
+      <div className="flex items-start gap-ds-1">
+        {onOpen ? (
+          <button type="button" onClick={onOpen} className="block min-w-0 flex-1 text-left hover:underline">
+            {name}
+          </button>
+        ) : (
+          <div className="min-w-0 flex-1">{name}</div>
+        )}
+        <RowMenu items={[
+          { label: 'Open', onSelect: onOpen, hidden: !onOpen },
+          { label: 'Ask talent', onSelect: onAsk, hidden: !(canEdit && canAsk && !asked && !deal.closed_at) },
+          { label: 'Make them a client', onSelect: onMakeClient,
+            hidden: !(canEdit && onMakeClient && !deal.team_id && (deal.stage === 'agreement_signed' || deal.stage === 'won')) },
+        ]} />
+      </div>
 
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-ds-1">
         {deal.model && (
-          <Badge variant="outline" className="text-ds-overline">
-            {MODEL_LABEL[deal.model] || deal.model}
-          </Badge>
+          <StatusChip>{MODEL_LABEL[deal.model] || deal.model}</StatusChip>
         )}
         {deal.budget_aed != null && (
           <span className="text-ds-caption font-medium tabular-nums">
@@ -305,16 +310,10 @@ function DealCard({ deal, canEdit, canAsk, focused, onMove, onAsk, onMakeClient,
         )}
         {/* The sourcing state, which is the thing this board exists to make visible. */}
         {asked ? (
-          <Badge variant="outline"
-                 className="border-transparent bg-[var(--tone-good-wash)] text-[var(--tone-good-ink)]
-                            text-ds-overline">
-            <Users2 className="mr-1 h-3 w-3" /> Talent sourcing
-          </Badge>
+          <StatusChip tone="good">Talent sourcing</StatusChip>
         ) : null}
         {deal.open_requests > 0 && (
-          <Badge variant="outline" className="text-ds-overline">
-            {deal.open_requests} waiting
-          </Badge>
+          <StatusChip tone="warn">{deal.open_requests} waiting</StatusChip>
         )}
       </div>
 
@@ -335,7 +334,7 @@ function DealCard({ deal, canEdit, canAsk, focused, onMove, onAsk, onMakeClient,
       )}
 
       {canEdit && (
-        <div className="flex flex-wrap gap-1.5 pt-0.5">
+        <div className="flex flex-wrap gap-ds-1 pt-0.5">
           {/* Asking is offered until it has been asked, at any stage. The whole point is
               that it can happen before the deal is won. */}
           {/* Signed or won and not yet a client: this is where a brand becomes one. */}
@@ -344,7 +343,7 @@ function DealCard({ deal, canEdit, canAsk, focused, onMove, onAsk, onMakeClient,
               <Handshake className="mr-1 h-3 w-3" /> Make them a client
             </Button>
           )}
-          {canAsk && !asked && !deal.closed_at && (
+          {canAsk && !asked && !deal.closed_at && !(onMakeClient && !deal.team_id && (deal.stage === 'agreement_signed' || deal.stage === 'won')) && (
             <Button size="sm" variant="outline" className="h-7 flex-1 px-2 text-ds-caption"
                     onClick={onAsk}>
               <Sparkles className="mr-1 h-3 w-3" /> Ask talent
@@ -396,10 +395,7 @@ function AskTalent({ deal, onClose, onDone }: {
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Ask talent to start on {deal?.brand}</DialogTitle>
-          <DialogDescription>
-            They get this on their day, with an empty roster ready to fill. You do not have
-            to wait for the deal to close.
-          </DialogDescription>
+          <DialogDescription>They get it on their day with an empty roster.</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
@@ -410,10 +406,7 @@ function AskTalent({ deal, onClose, onDone }: {
                       placeholder="Skincare and derm creators, UAE, 50k to 300k, must be able to film in studio" />
             {/* Said here because it is the thing he corrected me on, and the instinct
                 behind it should survive into the product. */}
-            <p className="text-ds-caption text-muted-foreground">
-              Say what, not how many. A client who signs fifteen may need to see hundreds
-              first, so how many to source is talent&apos;s call.
-            </p>
+            <p className="text-ds-caption text-muted-foreground">Say what, not how many.</p>
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="due">Needed by</Label>
@@ -476,12 +469,12 @@ function NewBrand({ open, onOpenChange, onDone }: {
           <div className="space-y-1.5">
             <Label htmlFor="bn">Brand</Label>
             <Input id="bn" autoFocus value={name} onChange={(e) => setName(e.target.value)}
-                   placeholder="Samsung" />
+                   placeholder="Brand name" />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="bc">Who you are speaking to</Label>
             <Input id="bc" value={contact} onChange={(e) => setContact(e.target.value)}
-                   placeholder="Ekin, marketing manager" />
+                   placeholder="Name and role" />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="bi">Category</Label>
