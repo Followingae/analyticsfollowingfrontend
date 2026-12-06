@@ -114,9 +114,9 @@ export function SuperAdminSidebar({ ...props }: React.ComponentProps<typeof Side
           { title: "Open decisions", url: "/work/inbox" },
           { title: "Approvals", url: "/work/approvals", show: canSeeMargin },
         ] },
-      { title: "Log", url: "/work/requests", icon: Hand, show: true,
+      { title: "Log", url: "/work/log", icon: Hand, show: true,
         children: [
-          { title: "Requests", url: "/work/requests" },
+          { title: "All entries", url: "/work/log" },
           { title: "Briefs", url: "/work/briefs", show: any("clients", "influencers") },
         ] },
       // The server refuses everyone but the superadmin.

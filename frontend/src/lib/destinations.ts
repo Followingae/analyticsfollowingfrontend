@@ -247,10 +247,10 @@ export const DESTINATIONS: Record<string, Destination> = {
     full: 'Ready to send',
     hint: 'Client links Zain has checked, for you to send',
   },
-  '/work/requests': {
-    short: 'Requests',
-    full: 'Waiting on us',
-    hint: 'What clients and colleagues have asked for',
+  '/work/log': {
+    short: 'Log',
+    full: 'The Log',
+    hint: 'What clients asked, who owns it, by when',
   },
   '/work/lists': {
     short: 'Lists',
