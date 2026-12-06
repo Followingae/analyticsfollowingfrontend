@@ -33,6 +33,8 @@ import { inflinkApi, type RfpSummary } from '@/services/inflinkApi'
 import { brandPoolApi } from '@/services/faAdminApi'
 import { OpenQuotesCard } from '@/components/brand/OpenQuotesCard'
 import { useViewOnly } from '@/lib/viewOnly'
+import { useReviewCount } from '@/components/brand/review/ReviewQueue'
+import { brandReviewApi } from '@/services/brandReviewApi'
 
 type Waiting = { id: string; title: string; cover?: string | null; quote: boolean; creators?: number | null }
 type Hero = { icon: typeof Users; title: string; line: string; cta: string; href: string; cover?: string | null
@@ -65,6 +67,11 @@ export function BrandHome() {
   /* A viewer login (one client's proposal, read only) gets the cloud and nothing else:
      every tile and card below it opens a part of the platform it cannot use. */
   const { scoped: viewer } = useViewOnly()
+  /* Content waiting on them over every kind of campaign, not managed content only. */
+  const reviewCount = useReviewCount()
+  /* Briefs from their own account, where the server has them on. */
+  const [briefsOn, setBriefsOn] = useState(false)
+  useEffect(() => { brandReviewApi.briefs().then(b => setBriefsOn(b.enabled)).catch(() => setBriefsOn(false)) }, [])
 
   useEffect(() => {
     const s = new URLSearchParams(window.location.search).get('scene')
@@ -104,7 +111,7 @@ export function BrandHome() {
 
   const company = user?.company || teamsOverview?.team_info?.name || user?.first_name || ''
   const tier = planTierLabel(team?.subscription_tier || subscription?.tier || teamsOverview?.team_info?.subscription_tier)
-  const awaiting = content?.awaiting_you ?? null
+  const awaiting = reviewCount ?? content?.awaiting_you ?? null
   const live = content?.live_campaigns ?? (campaignsError ? null : activeCampaignsCount)
   const ready = loaded.proposals && loaded.content && loaded.campaigns
 
@@ -115,7 +122,10 @@ export function BrandHome() {
     .sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime())[0]
 
   /* Everything waiting, most urgent first; the top shows up to three. */
-  const QUIET: Hero = {
+  const QUIET: Hero = briefsOn ? {
+    icon: Sparkles, title: "You're all caught up", line: 'Tell us about your next campaign. We come back with a proposal.',
+    cta: 'New brief', href: '/my-briefs', soon: 'Discover, coming soon',
+  } : {
     icon: Sparkles, title: "You're all caught up", line: 'Post a brief and UAE creators send you their quotes.',
     cta: 'Post a brief', href: '/inflink/new', soon: 'Discover, coming soon',
   }
@@ -124,9 +134,9 @@ export function BrandHome() {
     icon: FileText, title: waiting.quote ? 'Your quote is ready' : 'Your proposal is ready',
     line: waiting.creators ? `${waiting.title} · ${waiting.creators} creators` : waiting.title,
     cta: 'Review', href: `/proposals/${waiting.id}`, cover: waiting.cover })
-  if (awaiting && awaiting > 0 && content?.focus) pendingList.push({
-    icon: PlayCircle, title: `${awaiting} to approve`, line: content.focus.campaign_name,
-    cta: 'Review content', href: `/campaigns/${content.focus.campaign_id}/content` })
+  if (awaiting && awaiting > 0) pendingList.push({
+    icon: PlayCircle, title: `${awaiting} to approve`, line: content?.focus?.campaign_name ?? 'Across your campaigns',
+    cta: 'Review content', href: '/content-review' })
   if (finished) pendingList.push({
     icon: BarChart3, title: 'Your results are in', line: finished.name,
     cta: 'See results', href: `/campaigns/${finished.id}`,
@@ -198,9 +208,9 @@ export function BrandHome() {
                 value={!loaded.proposals ? null : pending == null ? DASH : String(pending)} />
           <Fact href="/campaigns" icon={Megaphone} tone="mist" label="live campaigns"
                 value={campaignsLoading && !content ? null : live == null ? DASH : String(live)} />
-          <Fact href={content?.focus ? `/campaigns/${content.focus.campaign_id}/content` : '/campaigns'}
+          <Fact href="/content-review"
                 icon={PlayCircle} tone="forest" label="content to approve"
-                value={!loaded.content ? null : awaiting == null ? DASH : String(awaiting)} />
+                value={!loaded.content && reviewCount == null ? null : awaiting == null ? DASH : String(awaiting)} />
           <Fact href="/creators" icon={Users} tone="paper" label="creators unlocked"
                 value={profilesLoading ? null : profilesError ? DASH : String(unlockedProfilesCount ?? DASH)} />
         </div>
@@ -220,7 +230,7 @@ export function BrandHome() {
             </span>
           </span>
           <span className="inline-flex h-10 items-center gap-2 rounded-full bg-foreground px-5 text-sm font-medium text-background transition-opacity group-hover:opacity-90">
-            {liveRfps.length ? 'See quotes' : 'Post a brief'}<ArrowRight className="size-4" strokeWidth={2} />
+            {liveRfps.length ? 'See quotes' : briefsOn ? 'Get creator quotes' : 'Post a brief'}<ArrowRight className="size-4" strokeWidth={2} />
           </span>
         </Link>}
         <OpenQuotesCard />
