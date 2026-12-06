@@ -24,6 +24,7 @@ import { fetchWithAuth } from "@/utils/apiInterceptor"
 import { toast } from "sonner"
 import { OfferSlotsDialog } from "@/components/visits/OfferSlotsDialog"
 import { CreatorMessagesSheet } from "./CreatorMessagesSheet"
+import { VisitReleaseSection, type VisitState, type CancellationRecord } from "./VisitReleaseSection"
 import type { SlotBookings, VisitSchedule } from "@/services/merchantApi"
 
 type CampaignType = "cashback" | "paid_deal" | "barter"
@@ -254,8 +255,9 @@ export function ParticipantDetailSheet({ open, onOpenChange, campaignId, campaig
   const [analyticsOpen, setAnalyticsOpen] = useState(false)
   // Unique coupon code assigned to this participant (team-suggested / member).
   const [couponCode, setCouponCode] = useState<string | null>(null)
-  // Dine-in: whether the venue has confirmed the walk-in, and what it came to.
-  const [visit, setVisit] = useState<{ confirmed_at: string | null; party_size: number | null; bill_amount_aed: number | null; due_at?: string | null; days_left?: number | null } | null>(null)
+  // In person: the visit from the creator's record. Cancellation record: staff only.
+  const [visit, setVisit] = useState<VisitState | null>(null)
+  const [cancellation, setCancellation] = useState<CancellationRecord | null>(null)
   // Offline content upload (talent manager / superadmin on behalf of the creator).
   const [uploadingId, setUploadingId] = useState<string | null>(null)
   const [uploadPct, setUploadPct] = useState<number | null>(null)
@@ -287,10 +289,12 @@ export function ParticipantDetailSheet({ open, onOpenChange, campaignId, campaig
       setDeliverables(body?.data?.deliverables ?? [])
       setCouponCode(body?.data?.coupon_code ?? null)
       setVisit(body?.data?.visit ?? null)
+      setCancellation(body?.data?.cancellation ?? null)
     } catch {
       setDeliverables([])
       setCouponCode(null)
       setVisit(null)
+      setCancellation(null)
     } finally {
       setLoadingDel(false)
     }
@@ -498,7 +502,7 @@ export function ParticipantDetailSheet({ open, onOpenChange, campaignId, campaig
   const barterItems: any[] = Array.isArray(participant?.barter?.items) ? participant!.barter.items : []
   // Scoped agency managers (account/talent) curate + view; approve/reject is the
   // brand's (or Following team's) decision, so hide those actions from them.
-  const { isStaff, isFullAccessStaff, isSuperAdmin } = useAdminAccess()
+  const { isStaff, isFullAccessStaff, isSuperAdmin, canExport: isLeader } = useAdminAccess()
   const canDecide = !(isStaff && !isFullAccessStaff)
   const isPending = participant?.status === "pending_brand_approval"
   const isBrandRejected = participant?.status === "brand_rejected"
@@ -891,38 +895,19 @@ export function ParticipantDetailSheet({ open, onOpenChange, campaignId, campaig
                         Copy
                       </Button>
                     </div>
-                    {/* Dine-in only: `visit` is null on delivery campaigns, where the
-                        brand's own checkout burns the code and we never see it used. */}
-                    {visit && (
-                      visit.confirmed_at ? (
-                        <div className="mt-2 rounded-lg border border-emerald-500/30 bg-emerald-500/5 px-3 py-2">
-                          <p className="text-[11px] font-medium text-emerald-600">
-                            Visit confirmed · {new Date(visit.confirmed_at).toLocaleString()}
-                          </p>
-                          {(visit.party_size || visit.bill_amount_aed != null) && (
-                            <p className="text-[11px] text-muted-foreground mt-0.5">
-                              {visit.party_size ? `${visit.party_size} guests` : ""}
-                              {visit.party_size && visit.bill_amount_aed != null ? " · " : ""}
-                              {visit.bill_amount_aed != null ? `AED ${visit.bill_amount_aed.toFixed(2)}` : ""}
-                            </p>
-                          )}
-                        </div>
-                      ) : (
-                        <div className="mt-2">
-                          <p className="text-[11px] text-muted-foreground">
-                            Not visited yet. The venue confirms this when the creator walks in.
-                          </p>
-                          {typeof visit.days_left === "number" && (
-                            <p className={`text-[11px] mt-0.5 ${visit.days_left <= 2 ? "text-amber-600" : "text-muted-foreground"}`}>
-                              {visit.days_left <= 0
-                                ? "Last day, the spot is released after today"
-                                : `${visit.days_left} day${visit.days_left === 1 ? "" : "s"} left to visit`}
-                              {visit.due_at ? ` · by ${new Date(visit.due_at).toLocaleDateString()}` : ""}
-                            </p>
-                          )}
-                        </div>
-                      )
-                    )}
+                  </Section>
+                )}
+
+                {(visit || cancellation) && participant && (
+                  <Section title="Visit and release" icon={<MapPin className="h-4 w-4 text-primary" />}>
+                    <VisitReleaseSection
+                      participantId={participant.participant_id}
+                      visit={visit}
+                      cancellation={cancellation}
+                      isLeader={isLeader}
+                      active={participant.status === "active" || participant.status === "accepted"}
+                      onChanged={() => { loadDeliverables(); onChanged?.() }}
+                    />
                   </Section>
                 )}
 
