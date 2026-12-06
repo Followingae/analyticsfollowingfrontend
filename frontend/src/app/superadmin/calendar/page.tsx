@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Radio } from 'lucide-react'
 import { AuthGuard } from '@/components/AuthGuard'
 import { SuperadminLayout } from '@/components/layouts/SuperadminLayout'
 import { Button } from '@/components/ui/button'
@@ -101,6 +101,12 @@ function CalendarHome() {
                     e.campaign && e.campaign !== e.title ? e.campaign : null].filter(Boolean).join(' · ')}
                   right={e.kind === 'visit_slot'
                     ? <span className="text-[12.5px] tabular-nums text-muted-foreground">{e.booked ?? 0}{e.capacity ? ` of ${e.capacity}` : ''} booked</span>
+                    : undefined}
+                  actions={(e.kind === 'visit_slot' || e.kind === 'visit') && e.campaign_id
+                    ? <Button variant="ghost" size="sm" title="Open the live board for this day"
+                        onClick={() => router.push(`/work/live/${e.campaign_id}?day=${day}`)}>
+                        <Radio className="mr-1.5 h-3.5 w-3.5" />Live day
+                      </Button>
                     : undefined}
                   onClick={e.href ? () => router.push(e.href!) : undefined} />
               ))}

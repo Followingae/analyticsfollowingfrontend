@@ -31,6 +31,7 @@ import {
 } from '@/services/logApi'
 import { QuickLog } from '@/components/log/QuickLog'
 import { cn } from '@/lib/utils'
+import { LIST_KEYS_HINT_DONE, useListKeys } from '@/hooks/useListKeys'
 
 const ALL = '__all'
 const STATUSES: LogStatus[] = ['open', 'in_progress', 'waiting_client', 'done', 'wont_do']
@@ -123,6 +124,17 @@ export function LogBoard({ clientId, campaignId, logOpen, onLogOpenChange }: {
 
   const late = useMemo(() => rows.filter((r) => r.late).length, [rows])
 
+  // j / k move, o opens, d marks the entry done.
+  const openAt = useCallback((i: number) => { if (rows[i]) setOpened(rows[i].id) }, [rows])
+  const doneAt = useCallback(async (i: number) => {
+    const r = rows[i]
+    if (!r || r.status === 'done' || r.status === 'wont_do') return
+    try { await logApi.update(r.id, { status: 'done' }); toast.success('Done'); void load() } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'That did not work')
+    }
+  }, [rows, load])
+  const { active } = useListKeys({ count: rows.length, onOpen: openAt, onDone: doneAt, enabled: !opened && !quickOpen })
+
   return (
     <div className="space-y-4">
       {!onRecord && (
@@ -178,7 +190,8 @@ export function LogBoard({ clientId, campaignId, logOpen, onLogOpenChange }: {
         </div>}
       >
         <div className="flex flex-col gap-2">
-          {rows.map((r) => <EntryRow key={r.id} r={r} onRecord={onRecord} onOpen={() => setOpened(r.id)} />)}
+          {rows.map((r, i) => <EntryRow key={r.id} r={r} onRecord={onRecord} onOpen={() => setOpened(r.id)}
+                                        index={i} active={i === active} />)}
         </div>
       </ReadState>
 
@@ -189,12 +202,15 @@ export function LogBoard({ clientId, campaignId, logOpen, onLogOpenChange }: {
   )
 }
 
-function EntryRow({ r, onRecord, onOpen }: { r: LogEntry; onRecord: boolean; onOpen: () => void }) {
+function EntryRow({ r, onRecord, onOpen, index, active }: {
+  r: LogEntry; onRecord: boolean; onOpen: () => void; index: number; active: boolean
+}) {
   const closed = r.status === 'done' || r.status === 'wont_do'
   return (
-    <button type="button" onClick={onOpen}
+    <button type="button" onClick={onOpen} data-list-key={index} title={LIST_KEYS_HINT_DONE}
             className={cn(CARD, 'w-full bg-card p-4 text-left transition-colors hover:bg-muted/40',
                           'focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary',
+                          active && 'ring-2 ring-primary/60',
                           closed && 'opacity-75')}>
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant="outline" className="text-ds-overline">{KIND_LABEL[r.kind]}</Badge>

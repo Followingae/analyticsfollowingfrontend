@@ -24,6 +24,8 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { LIST_KEYS_HINT, useListKeys } from '@/hooks/useListKeys'
+import { cn } from '@/lib/utils'
 import { SuperadminLayout } from '@/components/layouts/SuperadminLayout'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -336,6 +338,11 @@ export default function InboxPage() {
   const total = all.length
   const liveGroups = groups.filter(g => g.items.length > 0)
 
+  // j / k move over the rows shown, o opens. Decisions are made on the owning screen.
+  const shown = useMemo(() => groups.flatMap(g => g.items.slice(0, 8)), [groups])
+  const openAt = useCallback((i: number) => { if (shown[i]) router.push(shown[i].href) }, [shown, router])
+  const { active } = useListKeys({ count: shown.length, onOpen: openAt })
+
   const oldest = useMemo(() => {
     let best: { item: InboxItem; group: string; days: number } | null = null
     for (const g of groups) for (const it of g.items) {
@@ -493,7 +500,10 @@ export default function InboxPage() {
               >
                 {g.items.slice(0, 8).map(it => {
                   const w = waited(it.since)
+                  const at = shown.indexOf(it)
                   return (
+                    <div key={`${g.key}-${it.id}`} data-list-key={at} title={LIST_KEYS_HINT}
+                         className={cn('rounded-2xl', at === active && 'ring-2 ring-primary/60')}>
                     <Row
                       key={`${g.key}-${it.id}`}
                       tone={toneFor(w.days)}
@@ -514,6 +524,7 @@ export default function InboxPage() {
                       }
                       onClick={() => router.push(it.href)}
                     />
+                    </div>
                   )
                 })}
                 {g.items.length > 8 && (

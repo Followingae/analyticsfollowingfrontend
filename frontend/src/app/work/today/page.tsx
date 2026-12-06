@@ -17,6 +17,7 @@
 import { useEffect, useState } from 'react'
 import { SuperadminLayout } from '@/components/layouts/SuperadminLayout'
 import { TeamHome } from '@/components/console/TeamHome'
+import { CatchUp } from '@/components/console/CatchUp'
 import { Skeleton } from '@/components/ui/skeleton'
 import { toast } from 'sonner'
 import { API_CONFIG } from '@/config/api'
@@ -97,6 +98,8 @@ export default function Today() {
 
   return (
     <SuperadminLayout>
+      {/* After 12 hours away: what changed, each a link. */}
+      <div className="px-1 pt-1 empty:hidden sm:px-2 sm:pt-2"><CatchUp badges={badges} /></div>
       <TeamHome data={data} failed={failed || !data} firstName={first} badges={badges}
                 refreshing={refreshing} primary={primaryFor(role)}
                 onRefresh={() => { load(true); loadBadges() }} />

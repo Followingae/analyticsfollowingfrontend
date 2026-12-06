@@ -7,7 +7,7 @@ import { AuthGuard } from "@/components/AuthGuard"
 import { SuperAdminInterface } from "@/components/admin/SuperAdminInterface"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { ArrowLeft, Users, ClipboardList, ExternalLink } from "lucide-react"
+import { ArrowLeft, Users, ClipboardList, ExternalLink, Radio } from "lucide-react"
 import { PageHead } from "@/components/console/primitives"
 import { FaPage, Failed, Loading, Nothing, TONE_BADGE, TONE_TEXT, type Tone } from "../../_ui"
 import Link from "next/link"
@@ -172,10 +172,18 @@ export default function FACampaignFunnelPage() {
                     `${creators.length}${campaign?.max_participants ? ` of ${campaign.max_participants}` : ""} creators`,
                   ].filter(Boolean).join(" · ")}
                   action={(
-                    /* The queue has a campaign picker; it just never read the campaign you came from. */
-                    <Link href={`/work/fa/deliverables?campaign=${id}`}>
-                      <Button size="sm" variant="outline"><ClipboardList className="h-4 w-4 mr-1.5" />All deliverables</Button>
-                    </Link>
+                    <div className="flex items-center gap-2">
+                      {/* In-person campaigns: today's live board. */}
+                      {(campaign?.visit_required || campaign?.fulfilment_mode === "dine_in" || campaign?.visit_schedule) && (
+                        <Link href={`/work/live/${id}`}>
+                          <Button size="sm" variant="outline"><Radio className="h-4 w-4 mr-1.5" />Live day</Button>
+                        </Link>
+                      )}
+                      {/* The queue has a campaign picker; it just never read the campaign you came from. */}
+                      <Link href={`/work/fa/deliverables?campaign=${id}`}>
+                        <Button size="sm" variant="outline"><ClipboardList className="h-4 w-4 mr-1.5" />All deliverables</Button>
+                      </Link>
+                    </div>
                   )}
                 />
               </div>
