@@ -204,6 +204,9 @@ export const contentAdminApi = {
     call<FrameComment[]>(`${A}/campaigns/${campaignId}/items/${itemId}/comments`),
   sendForReview: (campaignId: string, body: { item_ids?: string[]; campaign_creator_id?: string }) =>
     post<{ sent: number }>(`${A}/campaigns/${campaignId}/send-for-review`, body),
+  /** Email the client about what is waiting on them, now. Superadmin only; a person presses it. */
+  emailClientNow: (campaignId: string) =>
+    post<{ sent?: number; skipped?: string }>(`${A}/campaigns/${campaignId}/send-client-email`),
   /** Everything on the campaign that has not been sent yet, in one call. */
   sendForReviewAll: (campaignId: string) =>
     post<{ sent: number }>(`${A}/campaigns/${campaignId}/send-for-review`, { all_sent: true }),

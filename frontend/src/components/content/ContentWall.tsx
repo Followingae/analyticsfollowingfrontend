@@ -382,7 +382,7 @@ function CreatorCard({
 
 // ── The wall ──────────────────────────────────────────────────────────────────────────────
 export function ContentWall({
-  wall, campaignId, side, canDecide, onRefresh,
+  wall, campaignId, side, canDecide, onRefresh, canEmailClient = false,
 }: {
   wall: Wall
   campaignId: string
@@ -390,7 +390,20 @@ export function ContentWall({
   /** brand: may approve. team: may send for review. */
   canDecide: boolean
   onRefresh: () => void
+  /** team, superadmin: may email the client about what waits on them. */
+  canEmailClient?: boolean
 }) {
+  const [emailing, setEmailing] = useState(false)
+  const emailClient = async () => {
+    try {
+      setEmailing(true)
+      const r = await contentAdminApi.emailClientNow(campaignId)
+      if (r?.sent) toast.success(`Emailed ${r.sent} ${r.sent === 1 ? "person" : "people"} at the client`)
+      else toast(r?.skipped || "Nothing to send.")
+    } catch (e: unknown) {
+      toast.error(e instanceof Error ? e.message : "That did not work.")
+    } finally { setEmailing(false) }
+  }
   const [player, setPlayer] = useState<{ items: ContentItem[]; index: number } | null>(null)
   const [bulk, setBulk] = useState<"send" | "approved" | null>(null)
 
@@ -473,12 +486,19 @@ export function ContentWall({
           opened, that there is content on it. The number is the information; the rest was
           the interface talking about itself. */}
       {wall.totals.awaiting_client > 0 && (
-        <p className="text-sm text-muted-foreground">
-          <span className="font-medium text-foreground tabular-nums">
-            {wall.totals.awaiting_client}
-          </span>{" "}
-          {side === "brand" ? "to review" : "with the client"}
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-muted-foreground">
+            <span className="font-medium text-foreground tabular-nums">
+              {wall.totals.awaiting_client}
+            </span>{" "}
+            {side === "brand" ? "to review" : "with the client"}
+          </p>
+          {side === "team" && canEmailClient && (
+            <Button size="sm" variant="outline" disabled={emailing} onClick={emailClient}>
+              {emailing ? "Emailing…" : "Email the client now"}
+            </Button>
+          )}
+        </div>
       )}
 
       {/* Only our side, only when there is something undecided, and the whole-campaign
