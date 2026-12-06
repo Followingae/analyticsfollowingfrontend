@@ -122,7 +122,10 @@ export interface MasterInfluencer {
 
   // Auto pricing settings
   auto_calculate_sell: boolean
+  /** Retired: markup on cost. Read-only. */
   default_markup_percentage: number | null
+  /** Margin on the selling price, 0 to below 100. Null is not set. Leadership only. */
+  target_margin_pct?: number | string | null
 
   // JSON fields
   package_pricing: Record<string, any> | null

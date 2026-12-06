@@ -18,7 +18,7 @@
  * The gate is `useAdminAccess`'s resolved scope, never an is-admin test: our co-founder is
  * stored as role='user' with staff_role='cofounder' and must keep every side of the money.
  */
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Button } from "@/components/ui/button"
@@ -43,18 +43,52 @@ import {
 import { Money } from "./Money"
 import { useMoneyColumns } from "./useMoneyColumns"
 import { CreatorPackagesSection } from "./CreatorPackagesSection"
+import { MarginBar } from "./MarginBar"
 import { PLATFORM_LABEL, platformsOfCreator, type Platform } from "@/lib/deliverables"
 import { cn } from "@/lib/utils"
 
 interface InfluencerPricingTabProps {
   influencer: MasterInfluencer
-  onSave: (data: { cost_pricing?: Partial<CostPricing>; sell_pricing?: Partial<SellPricing>; auto_calculate_sell?: boolean; default_markup_percentage?: number; tier?: string }) => void
+  onSave: (data: {
+    cost_pricing?: Partial<CostPricing>
+    sell_pricing?: Partial<SellPricing>
+    auto_calculate_sell?: boolean
+    target_margin_pct?: number | null
+    tier?: string
+  }) => void | Promise<unknown>
 }
 
 function centsToInputVal(cents: number | null): string {
   if (cents === null || cents === undefined) return ""
   return (cents / 100).toString()
 }
+
+/** Margin on the selling price: Price = Cost / (1 - m/100). */
+function priceFromMargin(costCents: number, marginPct: number): number {
+  return Math.round(costCents / (1 - marginPct / 100))
+}
+
+/** Margin % as typed: empty is "not set", anything outside 0 to below 100 is an error. */
+function parseMargin(text: string): { value: number | null; error: string | null } {
+  const t = text.trim()
+  if (t === "") return { value: null, error: null }
+  if (!/^\d+(\.\d+)?$|^\.\d+$/.test(t)) {
+    return { value: null, error: t.startsWith("-") ? "Margin must be 0 or more and below 100" : "Margin must be a number" }
+  }
+  const v = Number(t)
+  if (!Number.isFinite(v) || v < 0 || v >= 100) return { value: null, error: "Margin must be 0 or more and below 100" }
+  return { value: v, error: null }
+}
+
+function fmtPct(v: number): string {
+  return v.toLocaleString("en-US", { maximumFractionDigits: 2 })
+}
+
+function fmtAmount(cents: number): string {
+  return (cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+}
+
+const EXAMPLE_COST_CENTS = 2_000_000
 
 /**
  * One deliverable's price field: label, 6px, input, and nothing drawn around either.
@@ -64,26 +98,32 @@ function centsToInputVal(cents: number | null): string {
  * jumps out of the field after the first character.
  */
 function PriceField({
-  label, value, disabled, onChange,
+  label, value, disabled, onChange, trailing, hint,
 }: {
   label: string
   value: number | null
   disabled?: boolean
   onChange: (v: string) => void
+  trailing?: ReactNode
+  hint?: ReactNode
 }) {
   return (
-    <div className="flex items-center gap-ds-2">
-      <Label className="w-24 flex-shrink-0 text-ds-caption text-muted-foreground">{label}</Label>
-      <div className="relative flex-1">
-        <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-ds-caption text-muted-foreground">AED</span>
-        <Input
-          className="h-8 pl-11 text-right tabular-nums"
-          placeholder="Not set"
-          disabled={disabled}
-          value={centsToInputVal(value)}
-          onChange={(e) => onChange(e.target.value)}
-        />
+    <div className="flex flex-col gap-1">
+      <div className="flex items-center gap-ds-2">
+        <Label className="w-24 flex-shrink-0 text-ds-caption text-muted-foreground">{label}</Label>
+        <div className="relative flex-1">
+          <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-ds-caption text-muted-foreground">AED</span>
+          <Input
+            className="h-8 pl-11 text-right tabular-nums"
+            placeholder="Not set"
+            disabled={disabled}
+            value={centsToInputVal(value)}
+            onChange={(e) => onChange(e.target.value)}
+          />
+        </div>
+        {trailing}
       </div>
+      {hint && <div className="pl-[104px]">{hint}</div>}
     </div>
   )
 }
@@ -97,68 +137,116 @@ export function InfluencerPricingTab({ influencer, onSave }: InfluencerPricingTa
   const missing = (["tiktok", "youtube"] as Platform[]).filter((p) => !platforms.includes(p))
   const groups = platforms.map((plat) => ({ plat, items: DELIVERABLES.filter((d) => d.platform === plat) }))
 
-  const [costPricing, setCostPricing] = useState<CostPricing>(extractCostPricing(influencer))
-  const [sellPricing, setSellPricing] = useState<SellPricing>(extractSellPricing(influencer))
-  const [autoCalc, setAutoCalc] = useState(influencer.auto_calculate_sell || false)
-  const [markup, setMarkup] = useState(influencer.default_markup_percentage || 30)
-  const [tier, setTier] = useState(influencer.tier || "")
+  // What was loaded, so only changed fields are saved. Opening a creator never recalculates.
+  const [base, setBase] = useState(() => ({
+    cost: extractCostPricing(influencer),
+    sell: extractSellPricing(influencer),
+    autoCalc: influencer.auto_calculate_sell || false,
+    margin: influencer.target_margin_pct == null ? null : Number(influencer.target_margin_pct),
+    tier: influencer.tier || "",
+  }))
+  const [costPricing, setCostPricing] = useState<CostPricing>(base.cost)
+  const [sellPricing, setSellPricing] = useState<SellPricing>(base.sell)
+  const [autoCalc, setAutoCalc] = useState(base.autoCalc)
+  // Stored to eight decimals, shown to two. Until edited, the stored value is what counts.
+  const [marginText, setMarginText] = useState(base.margin == null ? "" : fmtPct(base.margin))
+  const [marginDirty, setMarginDirty] = useState(false)
+  const [preview, setPreview] = useState(false)
+  const [tier, setTier] = useState(base.tier)
+  const [saving, setSaving] = useState(false)
 
   // Deriving sell from cost means holding both, so it is offered only to somebody who holds
   // both. For everyone else the two sides are simply typed independently.
   const canDerive = canSeeCost && canSeeSell
+  const canEditMargin = canDerive && canSeeMargin
+
+  const parsed = marginDirty ? parseMargin(marginText) : { value: base.margin, error: null }
+  const margin = parsed.value
+  const marginError = parsed.error
+
+  /** The price the margin gives for one deliverable, or null when nothing can be suggested. */
+  function suggestedSell(costKey: keyof CostPricing): number | null {
+    const c = costPricing[costKey]
+    if (margin === null || typeof c !== "number" || c <= 0) return null
+    return priceFromMargin(c, margin)
+  }
+
+  // Before and after, per deliverable, for the switch. Nothing changes until Apply.
+  const previewRows = DELIVERABLES.map((d) => ({
+    d,
+    before: sellPricing[d.sellKey] ?? null,
+    after: suggestedSell(d.costKey),
+  })).filter((r) => r.after !== null && platforms.includes(r.d.platform as Platform))
 
   function handleCostChange(key: keyof CostPricing, value: string) {
-    const cents = parseToCents(value)
-    setCostPricing((prev) => ({ ...prev, [key]: cents }))
-    if (autoCalc && canDerive) {
-      const matchingDel = DELIVERABLES.find((d) => d.costKey === key)
-      if (matchingDel && cents !== null) {
-        const sellCents = Math.round(cents * (1 + markup / 100))
-        setSellPricing((prev) => ({ ...prev, [matchingDel.sellKey]: sellCents }))
-      }
-    }
+    setCostPricing((prev) => ({ ...prev, [key]: parseToCents(value) }))
   }
 
   function handleSellChange(key: keyof SellPricing, value: string) {
-    const cents = parseToCents(value)
-    setSellPricing((prev) => ({ ...prev, [key]: cents }))
+    setSellPricing((prev) => ({ ...prev, [key]: parseToCents(value) }))
   }
 
   function handleAutoCalcToggle(checked: boolean) {
-    setAutoCalc(checked)
     if (checked) {
-      recalculateSellFromCost(markup)
+      setPreview(true)
+    } else {
+      setPreview(false)
+      setAutoCalc(false)
     }
   }
 
-  function handleMarkupChange(value: string) {
-    const m = parseFloat(value) || 0
-    setMarkup(m)
-    if (autoCalc) {
-      recalculateSellFromCost(m)
+  function applyPreview() {
+    setSellPricing((prev) => {
+      const next = { ...prev }
+      previewRows.forEach((r) => { (next as Record<string, number | null>)[r.d.sellKey] = r.after })
+      return next
+    })
+    setAutoCalc(true)
+    setPreview(false)
+  }
+
+  function handleMarginChange(value: string) {
+    setMarginDirty(true)
+    setMarginText(value)
+  }
+
+  const changes = (() => {
+    const out: Parameters<typeof onSave>[0] = {}
+    // Only the side that was actually on screen is sent, and only what changed.
+    if (canSeeCost) {
+      const c: Partial<CostPricing> = {}
+      ;(Object.keys(costPricing) as (keyof CostPricing)[]).forEach((k) => {
+        if ((costPricing[k] ?? null) !== (base.cost[k] ?? null)) (c as Record<string, unknown>)[k] = costPricing[k]
+      })
+      if (Object.keys(c).length) out.cost_pricing = c
     }
-  }
+    if (canSeeSell) {
+      const s: Partial<SellPricing> = {}
+      ;(Object.keys(sellPricing) as (keyof SellPricing)[]).forEach((k) => {
+        if ((sellPricing[k] ?? null) !== (base.sell[k] ?? null)) (s as Record<string, unknown>)[k] = sellPricing[k]
+      })
+      if (Object.keys(s).length) out.sell_pricing = s
+    }
+    if (canDerive && autoCalc !== base.autoCalc) out.auto_calculate_sell = autoCalc
+    if (canEditMargin && marginDirty && !marginError && margin !== base.margin) out.target_margin_pct = margin
+    if (tier !== base.tier && tier) out.tier = tier
+    return out
+  })()
+  const changeCount = Object.keys(changes).length
 
-  function recalculateSellFromCost(markupPct: number) {
-    const updated = { ...sellPricing }
-    DELIVERABLES.forEach((d) => {
-      const costVal = costPricing[d.costKey]
-      if (typeof costVal === "number" && costVal !== null) {
-        ;(updated as any)[d.sellKey] = Math.round(costVal * (1 + markupPct / 100))
-      }
-    })
-    setSellPricing(updated)
-  }
-
-  function handleSave() {
-    // Only the side that was actually on screen is sent. Posting back a column somebody was
-    // never shown would let a form they could not read write over prices they cannot see.
-    onSave({
-      ...(canSeeCost ? { cost_pricing: costPricing } : {}),
-      ...(canSeeSell ? { sell_pricing: sellPricing } : {}),
-      ...(canDerive ? { auto_calculate_sell: autoCalc, default_markup_percentage: markup } : {}),
-      tier: tier || undefined,
-    })
+  async function handleSave() {
+    if (marginError || changeCount === 0) return
+    setSaving(true)
+    try {
+      await onSave(changes)
+      setBase({ cost: costPricing, sell: sellPricing, autoCalc, margin, tier })
+      setMarginDirty(false)
+      setMarginText(margin == null ? "" : fmtPct(margin))
+    } catch {
+      // The caller reports the failure; keep the edits so they can be saved again.
+    } finally {
+      setSaving(false)
+    }
   }
 
   const marginRows = canSeeMargin
@@ -204,25 +292,73 @@ export function InfluencerPricingTab({ influencer, onSave }: InfluencerPricingTa
               <p className="text-ds-caption text-muted-foreground">The price a brand sees</p>
             </div>
 
+            {canEditMargin && (
+              <div className="flex flex-col gap-1">
+                <div className="flex items-center gap-ds-2">
+                  <Label htmlFor="margin-pct" className="w-24 flex-shrink-0 text-ds-caption text-muted-foreground">Margin %</Label>
+                  <div className="relative w-28">
+                    <Input
+                      id="margin-pct"
+                      inputMode="decimal"
+                      placeholder="Not set"
+                      aria-invalid={!!marginError}
+                      className={cn("h-8 pr-6 text-right tabular-nums", marginError && "border-[var(--tone-bad-ink)]")}
+                      value={marginText}
+                      onChange={(e) => handleMarginChange(e.target.value)}
+                    />
+                    <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ds-caption text-muted-foreground">%</span>
+                  </div>
+                  <span className="text-ds-caption text-muted-foreground">of the price</span>
+                </div>
+                <p className={cn("pl-[104px] text-ds-caption", marginError ? "text-[var(--tone-bad-ink)]" : "text-muted-foreground")}>
+                  {marginError
+                    ? marginError
+                    : margin === null
+                      ? "Not set. Nothing is suggested."
+                      : `${fmtPct(margin)}% margin: ${fmtAmount(EXAMPLE_COST_CENTS).replace(/\.00$/, "")} becomes ${fmtAmount(priceFromMargin(EXAMPLE_COST_CENTS, margin))}`}
+                </p>
+              </div>
+            )}
+
             {canDerive && (
               <div className="flex flex-col gap-ds-2">
                 <div className="flex items-center justify-between gap-ds-2">
                   <Label className="text-ds-caption text-muted-foreground">Work it out from what we pay</Label>
                   <Switch
-                    checked={autoCalc}
+                    checked={autoCalc || preview}
+                    disabled={!autoCalc && (margin === null || !!marginError)}
                     onCheckedChange={handleAutoCalcToggle}
                   />
                 </div>
-                {autoCalc && (
-                  <div className="flex items-center gap-ds-2">
-                    <Label className="w-24 flex-shrink-0 text-ds-caption text-muted-foreground">Markup</Label>
-                    <div className="relative flex-1">
-                      <Input
-                        className="h-8 pr-6 text-right tabular-nums"
-                        value={markup?.toString() || ""}
-                        onChange={(e) => handleMarkupChange(e.target.value)}
-                      />
-                      <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ds-caption text-muted-foreground">%</span>
+                {preview && (
+                  <div className="flex flex-col gap-ds-2 border-t pt-ds-2">
+                    {previewRows.length === 0 ? (
+                      <p className="text-ds-caption text-muted-foreground">No cost on file to work from.</p>
+                    ) : (
+                      <table className="w-full text-ds-caption">
+                        <thead>
+                          <tr className="text-muted-foreground">
+                            <th className="pb-1 text-left font-medium">Deliverable</th>
+                            <th className="pb-1 text-right font-medium">Now</th>
+                            <th className="pb-1 text-right font-medium">After</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {previewRows.map((r) => (
+                            <tr key={r.d.sellKey}>
+                              <td className="py-0.5">{r.d.shortLabel}</td>
+                              <td className="py-0.5 text-right tabular-nums"><Money cents={r.before} /></td>
+                              <td className={cn("py-0.5 text-right tabular-nums", r.before !== r.after && "font-medium")}>
+                                <Money cents={r.after} />
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    )}
+                    <div className="flex justify-end gap-ds-2">
+                      <Button size="sm" variant="ghost" onClick={() => setPreview(false)}>Cancel</Button>
+                      <Button size="sm" onClick={applyPreview} disabled={previewRows.length === 0}>Apply</Button>
                     </div>
                   </div>
                 )}
@@ -233,15 +369,33 @@ export function InfluencerPricingTab({ influencer, onSave }: InfluencerPricingTa
               {groups.map(({ plat, items }) => (
                 <div key={plat} className="flex flex-col gap-ds-2">
                   <p className="text-ds-overline uppercase text-muted-foreground">{PLATFORM_LABEL[plat]}</p>
-                  {items.map((d) => (
-                    <PriceField
-                      key={d.sellKey}
-                      label={d.shortLabel}
-                      value={sellPricing[d.sellKey] ?? null}
-                      disabled={canDerive && autoCalc}
-                      onChange={(v) => handleSellChange(d.sellKey, v)}
-                    />
-                  ))}
+                  {items.map((d) => {
+                    const current = sellPricing[d.sellKey] ?? null
+                    const suggestion = canDerive && autoCalc ? suggestedSell(d.costKey) : null
+                    return (
+                      <PriceField
+                        key={d.sellKey}
+                        label={d.shortLabel}
+                        value={current}
+                        onChange={(v) => handleSellChange(d.sellKey, v)}
+                        trailing={canSeeMargin ? (
+                          <MarginBar costCents={costPricing[d.costKey]} sellCents={current} targetPct={margin} />
+                        ) : undefined}
+                        hint={suggestion !== null && suggestion !== current ? (
+                          <span className="flex items-center gap-ds-2 text-ds-caption text-muted-foreground">
+                            <span className="tabular-nums">{fmtAmount(suggestion)} suggested</span>
+                            <button
+                              type="button"
+                              className="underline underline-offset-2 hover:text-foreground"
+                              onClick={() => setSellPricing((prev) => ({ ...prev, [d.sellKey]: suggestion }))}
+                            >
+                              Use
+                            </button>
+                          </span>
+                        ) : undefined}
+                      />
+                    )
+                  })}
                 </div>
               ))}
             </div>
@@ -285,7 +439,7 @@ export function InfluencerPricingTab({ influencer, onSave }: InfluencerPricingTa
                   <th className="px-3 pb-2 text-left font-medium">Deliverable</th>
                   <th className="px-3 pb-2 text-right font-medium">We pay</th>
                   <th className="px-3 pb-2 text-right font-medium">We charge</th>
-                  <th className="px-3 pb-2 text-right font-medium">Margin</th>
+                  <th className="px-3 pb-2 text-right font-medium">Margin %</th>
                 </tr>
               </thead>
               <tbody>
@@ -320,7 +474,7 @@ export function InfluencerPricingTab({ influencer, onSave }: InfluencerPricingTa
       )}
 
       <div className="flex justify-end">
-        <Button onClick={handleSave}>
+        <Button onClick={handleSave} disabled={saving || !!marginError || changeCount === 0}>
           <Save className="mr-1.5 h-3.5 w-3.5" />
           Save these rates
         </Button>
