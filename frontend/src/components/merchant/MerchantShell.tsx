@@ -13,6 +13,7 @@ import { Home, Megaphone, Users, Image as ImageIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { MerchantSidebar } from './MerchantSidebar'
 import { Face } from './bits'
+import { CreatorMessagesWidget } from '@/components/campaigns/fa/CreatorMessagesWidget'
 
 const TOP = [
   { href: '/dashboard', label: 'Home', icon: Home },
@@ -40,6 +41,8 @@ export function MerchantShell({
   return (
     <div className="flex min-h-[100dvh] bg-background text-foreground lg:h-[100dvh] lg:overflow-hidden">
       <MerchantSidebar name={name} logoUrl={logoUrl} subtitle={subtitle} lockedHeading={lockedHeading} className="hidden lg:flex" />
+      {/* Creator messages: the floating launcher, bottom-right (self-serve merchants run App campaigns too). */}
+      <CreatorMessagesWidget />
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         {/* Phone and tablet: the sidebar folds to a bar. */}

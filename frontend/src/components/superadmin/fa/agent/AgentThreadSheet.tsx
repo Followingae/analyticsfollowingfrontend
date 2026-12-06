@@ -80,10 +80,10 @@ export function AgentThreadSheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="console-shell flex w-full flex-col gap-0 p-0 sm:max-w-lg">
+      <SheetContent side="right" className="console-shell flex h-dvh w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-lg">
         {thread ? (
           <>
-            <SheetHeader className="space-y-0 border-b px-5 pb-4 pt-5 text-left">
+            <SheetHeader className="shrink-0 space-y-0 border-b px-5 pb-4 pt-5 text-left">
               <div className="flex items-center gap-3 pr-6">
                 <Avatar thread={thread} className="h-10 w-10" />
                 <div className="min-w-0 flex-1">
@@ -114,7 +114,7 @@ export function AgentThreadSheet({
             </SheetHeader>
 
             {flags.length > 0 ? (
-              <div className="space-y-2 border-b px-5 py-4">
+              <div className="max-h-[35vh] shrink-0 space-y-2 overflow-y-auto overscroll-contain border-b px-5 py-4">
                 <div className="flex items-center justify-between gap-3">
                   <span className="flex items-center gap-1.5 text-[13px] font-medium">
                     <Flag className="h-3.5 w-3.5" />
@@ -147,7 +147,8 @@ export function AgentThreadSheet({
               </div>
             ) : null}
 
-            <div className="flex-1 space-y-3 overflow-y-auto px-5 py-5">
+            {/* min-h-0: without it a flex child grows to fit every message, never scrolls, and the sheet clips it. */}
+            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-5 py-5">
               {thread.history.length === 0 ? (
                 <p className="text-sm text-muted-foreground">No messages yet.</p>
               ) : (
@@ -156,7 +157,7 @@ export function AgentThreadSheet({
               <div ref={end} />
             </div>
 
-            <p className="border-t px-5 py-3 text-[11.5px] text-muted-foreground">
+            <p className="shrink-0 border-t px-5 py-3 text-[11.5px] text-muted-foreground">
               Anything the agent cannot answer goes to hello@following.ae.
             </p>
           </>

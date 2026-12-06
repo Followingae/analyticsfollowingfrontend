@@ -23,6 +23,7 @@ import { API_CONFIG, getAuthHeaders } from "@/config/api"
 import { fetchWithAuth } from "@/utils/apiInterceptor"
 import { toast } from "sonner"
 import { OfferSlotsDialog } from "@/components/visits/OfferSlotsDialog"
+import { CreatorMessagesSheet } from "./CreatorMessagesSheet"
 import type { SlotBookings, VisitSchedule } from "@/services/merchantApi"
 
 type CampaignType = "cashback" | "paid_deal" | "barter"
@@ -195,9 +196,20 @@ interface Props {
   /** The campaign's visit times. With set times, approving asks which ones to offer. */
   visitSchedule?: VisitSchedule | null
   slotBookings?: SlotBookings | null
+  /** Unread messages from this creator, for the dot on the Message button. */
+  unreadMessages?: number
+  /** Open straight onto the messages (the bell links here). */
+  openMessages?: boolean
+  onMessagesRead?: () => void
 }
 
-export function ParticipantDetailSheet({ open, onOpenChange, campaignId, campaignType, participant, onChanged, visitSchedule, slotBookings }: Props) {
+/** Messaging is open to app creators once the brand has approved them onto the campaign. */
+const MESSAGE_STATUSES = new Set(["accepted", "active", "completed"])
+
+export function ParticipantDetailSheet({ open, onOpenChange, campaignId, campaignType, participant, onChanged, visitSchedule, slotBookings, unreadMessages = 0, openMessages, onMessagesRead }: Props) {
+  const [messagesOpen, setMessagesOpen] = useState(false)
+  useEffect(() => { if (open && openMessages) setMessagesOpen(true) }, [open, openMessages, participant?.participant_id])
+  const canMessage = !!participant?.member_id && !participant?.is_offline && MESSAGE_STATUSES.has(participant?.status ?? "")
   const slotsMode = visitSchedule?.mode === 'slots'
   const [offerOpen, setOfferOpen] = useState(false)
   const [deliverables, setDeliverables] = useState<Deliverable[]>([])
@@ -497,11 +509,12 @@ export function ParticipantDetailSheet({ open, onOpenChange, campaignId, campaig
   return (
     <>
       <Sheet open={open} onOpenChange={onOpenChange}>
-        <SheetContent side="right" className="w-full sm:max-w-xl p-0 flex flex-col gap-0">
+        {/* The whole sheet scrolls as one: the header carries many actions and can be taller than a laptop screen. */}
+        <SheetContent side="right" className="w-full sm:max-w-xl p-0 flex flex-col gap-0 h-dvh overflow-y-auto overscroll-contain">
           {participant && (
             <>
               {/* Header */}
-              <SheetHeader className="px-6 pt-6 pb-4 border-b space-y-0 text-left">
+              <SheetHeader className="shrink-0 px-6 pt-6 pb-4 border-b space-y-0 text-left">
                 <div className="flex items-start gap-3">
                   <Avatar className="h-14 w-14 ring-2 ring-border">
                     <AvatarImage src={participant.member.avatar_url} />
@@ -540,6 +553,16 @@ export function ParticipantDetailSheet({ open, onOpenChange, campaignId, campaig
 
                 {/* Action bar */}
                 <div className="flex flex-wrap items-center gap-2 mt-4">
+                  {canMessage && (
+                    <Button size="sm" variant="outline" onClick={() => setMessagesOpen(true)} className="relative gap-1.5">
+                      <MessageCircle className="h-3.5 w-3.5" /> Message
+                      {unreadMessages > 0 && (
+                        <span className="ml-0.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-foreground px-1 text-[10px] font-semibold tabular-nums text-background">
+                          {unreadMessages}
+                        </span>
+                      )}
+                    </Button>
+                  )}
                   {canShowAnalytics && (
                     <Button size="sm" variant="default" onClick={() => setAnalyticsOpen(true)} className="gap-1.5">
                       <BarChart3 className="h-3.5 w-3.5" /> View full analytics
@@ -808,7 +831,7 @@ export function ParticipantDetailSheet({ open, onOpenChange, campaignId, campaig
               </SheetHeader>
 
               {/* Body */}
-              <div className="flex-1 overflow-y-auto px-6 py-5 space-y-6">
+              <div className="shrink-0 px-6 py-5 space-y-6">
                 {/* Type-specific summary */}
                 {campaignType === "cashback" && (
                   <Section title="Cashback" icon={<QrCode className="h-4 w-4 text-emerald-600" />}>
@@ -962,6 +985,18 @@ export function ParticipantDetailSheet({ open, onOpenChange, campaignId, campaig
           (2) Our Analytics — AI/Apify-estimated, the real creator-analytics embed.
           Each labelled with its source. No mock numbers — first-party falls back
           to an honest empty state when absent. */}
+      {participant && canMessage && (
+        <CreatorMessagesSheet
+          open={messagesOpen}
+          onOpenChange={setMessagesOpen}
+          campaignId={campaignId}
+          participantId={participant.participant_id}
+          name={participant.member?.full_name}
+          handle={participant.member?.instagram_username}
+          avatarUrl={participant.member?.avatar_url}
+          onRead={onMessagesRead}
+        />
+      )}
       <Sheet open={analyticsOpen} onOpenChange={setAnalyticsOpen}>
         <SheetContent side="right" className="w-full sm:max-w-3xl p-0 overflow-hidden flex flex-col gap-0">
           <SheetHeader className="px-6 pt-5 pb-3 border-b shrink-0">

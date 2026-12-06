@@ -97,6 +97,7 @@ export const NOTIF_LOOK: Partial<Record<ServerNotificationType, NotifLook>> = {
   // Deliverables and content
   campaign_deliverable: { icon: FileUp, tone: 'plain' },
   fa_content_submitted: { icon: FileUp, tone: 'plain' },
+  fa_creator_message: { icon: MessageSquareReply, tone: 'plain' },
   fa_content_approved: { icon: CheckCircle2, tone: 'good' },
   fa_content_edit_requested: { icon: MessageSquareReply, tone: 'warn' },
   fa_proof_submitted: { icon: FileCheck, tone: 'plain' },

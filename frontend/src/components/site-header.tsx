@@ -33,6 +33,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip'
 import { NotificationBell } from '@/components/ui/notification'
+import { CreatorMessagesWidget } from '@/components/campaigns/fa/CreatorMessagesWidget'
 import { useNotifications } from '@/contexts/NotificationContext'
 import { getRouteTrail } from '@/lib/routeRegistry'
 import { useViewOnly } from '@/lib/viewOnly'
@@ -265,6 +266,8 @@ export function SiteHeader() {
           {/* Action buttons */}
           <TooltipProvider delayDuration={300}>
             <div className="flex items-center gap-1">
+              {/* Creator messages: a floating launcher, bottom-right on every page (App campaigns). */}
+              {!viewer && <CreatorMessagesWidget />}
               <NotificationBell
                 notifications={notifications}
                 unreadCounts={unreadCounts}

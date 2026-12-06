@@ -43,6 +43,7 @@ export type ServerNotificationType =
   | 'fa_content_approved'
   | 'fa_content_edit_requested'
   | 'fa_content_submitted'
+  | 'fa_creator_message'
   | 'fa_proof_submitted'
   | 'fa_withdrawal'
   | 'invoice_payment_failed'
@@ -149,6 +150,7 @@ export const NOTIFICATION_CATEGORIES = {
     'fa_content_approved',
     'fa_content_edit_requested',
     'fa_content_submitted',
+    'fa_creator_message',
     'fa_proof_submitted',
     'managed_content_due',
     'managed_content_missed',
@@ -260,6 +262,7 @@ export const EVENT_LABEL: Partial<Record<ServerNotificationType, string>> = {
   fa_content_approved: "Content approved (team)",
   fa_content_edit_requested: "An edit was requested on content (team)",
   fa_content_submitted: "Content submitted for review (team)",
+  fa_creator_message: "A creator sent you a message",
   fa_proof_submitted: "Proof of posting, verify required (team)",
   fa_withdrawal: "Withdrawal request (team)",
   invoice_payment_failed: "Invoice payment failed",
