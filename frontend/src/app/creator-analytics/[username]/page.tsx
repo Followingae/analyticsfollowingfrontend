@@ -8,6 +8,7 @@ import { AuthGuard } from '@/components/AuthGuard'
 import { Button } from '@/components/ui/button'
 import { ArrowLeft } from 'lucide-react'
 import { Page, PageHead } from '@/components/brand/primitives'
+import { CreatorInternalPanel } from '@/components/analytics/SuperadminIMDPanel'
 
 /**
  * The rebuilt pipeline (/api/v2/creator-analytics) is the only creator analytics.
@@ -65,6 +66,8 @@ function CreatorAnalyticsInner() {
             title={<span className="truncate">@{username}</span>}
             sub="Everything we have measured for this creator."
           />
+          {/* Team only: the master database record. Draws nothing for brands. */}
+          <CreatorInternalPanel username={username} />
           <CreatorAnalyticsV2 username={username} />
         </Page>
       </BrandUserInterface>

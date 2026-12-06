@@ -5,6 +5,7 @@
 // open overdue / missed deliverables, so the team can reach out before it escalates.
 // Team-suggested/offline creators never appear here (the team has direct contact).
 
+import Link from 'next/link'
 import { useState, useEffect, useCallback } from "react"
 import { AuthGuard } from "@/components/AuthGuard"
 import { SuperAdminInterface } from "@/components/admin/SuperAdminInterface"
@@ -160,7 +161,9 @@ export default function FAReliabilityPage() {
                       </Avatar>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
-                          <span className="truncate font-medium">{c.full_name || c.instagram_username || "Creator"}</span>
+                          {c.instagram_username ? (
+                            <Link className="truncate font-medium hover:underline" href={`/creator-analytics/${encodeURIComponent(c.instagram_username)}`}>{c.full_name || c.instagram_username}</Link>
+                          ) : <span className="truncate font-medium">{c.full_name || "Creator"}</span>}
                           <Badge variant="outline" className={TONE_BADGE[sm.tone]}>{sm.label}</Badge>
                         </div>
                         <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">

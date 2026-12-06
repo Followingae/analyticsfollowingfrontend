@@ -12,6 +12,7 @@
  * was never leadership's to do. Rejecting keeps the row and every rate researched on it,
  * because a creator who is wrong for one brand is often right for the next.
  */
+import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { SuperadminLayout } from '@/components/layouts/SuperadminLayout'
@@ -450,7 +451,7 @@ export default function ReviewQueuePage() {
                   <div className="flex items-start gap-3">
                     <Face c={c} />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate font-medium">@{c.username}</p>
+                      <p className="truncate font-medium"><Link className="hover:underline" href={`/creator-analytics/${encodeURIComponent(c.username)}`}>@{c.username}</Link></p>
                       <p className="truncate text-sm text-muted-foreground">
                         {compact(c.followers_count)} followers
                         {c.engagement_rate != null && ` · ${Number(c.engagement_rate).toFixed(1)}%`}
@@ -545,7 +546,7 @@ export default function ReviewQueuePage() {
                           <div className="flex items-start gap-4">
                             <Face c={top} size="h-16 w-16" />
                             <div className="min-w-0 flex-1">
-                              <p className="truncate text-lg font-semibold">@{top.username}</p>
+                              <p className="truncate text-lg font-semibold"><Link className="hover:underline" href={`/creator-analytics/${encodeURIComponent(top.username)}`}>@{top.username}</Link></p>
                               <p className="truncate text-sm text-muted-foreground">
                                 {top.full_name || '—'}
                               </p>

@@ -33,6 +33,8 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { InlineEditCell } from "./InlineEditCell"
 import { CreatorAvatar } from "./CreatorAvatar"
+import { CreatorPeek, creatorHref } from "./CreatorPeek"
+import Link from "next/link"
 import { AnalyticsStatusCell } from "./AnalyticsStatusCell"
 import type { AnalyticsStatusMap } from "@/hooks/useAnalyticsStatusPoller"
 import {
@@ -166,11 +168,15 @@ export function InfluencerTableView({
         )
       case "profile":
         return (
-          <div className="flex items-center gap-3 min-w-[200px]">
+          <CreatorPeek influencer={inf}>
+          <Link
+            href={creatorHref(inf.username)}
+            className="flex items-center gap-3 min-w-[200px] rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
             <CreatorAvatar username={inf.username} src={inf.profile_image_url} />
             <div className="min-w-0">
               <div className="flex items-center gap-1">
-                <span className="truncate text-sm font-medium">
+                <span className="truncate text-sm font-medium hover:underline">
                   @{inf.username}
                 </span>
                 {inf.is_verified && (
@@ -183,7 +189,8 @@ export function InfluencerTableView({
                 </p>
               )}
             </div>
-          </div>
+          </Link>
+          </CreatorPeek>
         )
       case "followers":
         return (

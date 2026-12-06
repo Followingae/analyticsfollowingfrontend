@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -28,6 +28,8 @@ import {
 import { InfluencerDetailSheet } from '@/components/superadmin/influencer-database/InfluencerDetailSheet'
 import { superadminApi } from '@/services/superadminApi'
 import { toast } from 'sonner'
+import { useMoneyColumns } from '@/components/superadmin/influencer-database/useMoneyColumns'
+import { useAdminAccess } from '@/hooks/useAdminAccess'
 
 interface SuperadminIMDPanelProps {
   influencer: MasterInfluencer
@@ -50,9 +52,11 @@ const tierColors: Record<string, string> = {
 export function SuperadminIMDPanel({ influencer, onUpdated }: SuperadminIMDPanelProps) {
   const [open, setOpen] = useState(true)
   const [editSheetOpen, setEditSheetOpen] = useState(false)
+  // Money by role: talent see cost, account management sell, leadership both and margin.
+  const { canSeeCost, canSeeSell, canSeeMargin } = useMoneyColumns()
 
   const hasPricing = DELIVERABLES.some(
-    d => influencer[d.costKey] != null || influencer[d.sellKey] != null
+    d => (canSeeCost && influencer[d.costKey] != null) || (canSeeSell && influencer[d.sellKey] != null)
   )
 
   const handleSave = async (id: string, data: any) => {
@@ -129,23 +133,23 @@ export function SuperadminIMDPanel({ influencer, onUpdated }: SuperadminIMDPanel
                       <thead>
                         <tr className="border-b bg-muted/50">
                           <th className="text-left p-2 font-medium text-xs">Deliverable</th>
-                          <th className="text-right p-2 font-medium text-xs">Cost</th>
-                          <th className="text-right p-2 font-medium text-xs">Sell</th>
-                          <th className="text-right p-2 font-medium text-xs">Margin</th>
+                          {canSeeCost && <th className="text-right p-2 font-medium text-xs">Cost</th>}
+                          {canSeeSell && <th className="text-right p-2 font-medium text-xs">Sell</th>}
+                          {canSeeMargin && <th className="text-right p-2 font-medium text-xs">Margin</th>}
                         </tr>
                       </thead>
                       <tbody>
                         {DELIVERABLES.map(d => {
-                          const cost = influencer[d.costKey] ?? null
-                          const sell = influencer[d.sellKey] ?? null
+                          const cost = canSeeCost ? influencer[d.costKey] ?? null : null
+                          const sell = canSeeSell ? influencer[d.sellKey] ?? null : null
                           if (cost === null && sell === null) return null
                           const margin = computeMarginPercent(cost, sell)
                           return (
                             <tr key={d.label} className="border-b last:border-0">
                               <td className="p-2 text-xs font-medium">{d.label}</td>
-                              <td className="p-2 text-xs text-right">{formatCents(cost)}</td>
-                              <td className="p-2 text-xs text-right">{formatCents(sell)}</td>
-                              <td className="p-2 text-xs text-right">
+                              {canSeeCost && <td className="p-2 text-xs text-right">{formatCents(cost)}</td>}
+                              {canSeeSell && <td className="p-2 text-xs text-right">{formatCents(sell)}</td>}
+                              {canSeeMargin && <td className="p-2 text-xs text-right">
                                 {margin !== null ? (
                                   <span className={
                                     margin >= 20 ? 'text-green-600' :
@@ -153,8 +157,8 @@ export function SuperadminIMDPanel({ influencer, onUpdated }: SuperadminIMDPanel
                                   }>
                                     {margin.toFixed(1)}%
                                   </span>
-                                ) : '—'}
-                              </td>
+                                ) : '-'}
+                              </td>}
                             </tr>
                           )
                         })}
@@ -243,4 +247,32 @@ export function SuperadminIMDPanel({ influencer, onUpdated }: SuperadminIMDPanel
       />
     </>
   )
+}
+
+/**
+ * The team's view of a creator on the creator page: loads the master database record
+ * by handle and shows the panel. Draws nothing for brands or when the creator is not
+ * in the database.
+ */
+export function CreatorInternalPanel({ username }: { username: string }) {
+  const { role, isStaff, isSuperAdmin, can, loading } = useAdminAccess()
+  const internal = !loading && (isSuperAdmin || role === 'admin' || isStaff) && can('influencers')
+  const [influencer, setInfluencer] = useState<MasterInfluencer | null>(null)
+  const [tick, setTick] = useState(0)
+
+  useEffect(() => {
+    if (!internal || !username) return
+    let active = true
+    superadminApi.getInfluencerByUsername(username)
+      .then((res) => {
+        if (!active) return
+        const d = res.success ? res.data : null
+        setInfluencer(d?.source === 'database' && d.influencer ? d.influencer as MasterInfluencer : null)
+      })
+      .catch(() => { if (active) setInfluencer(null) })
+    return () => { active = false }
+  }, [internal, username, tick])
+
+  if (!internal || !influencer) return null
+  return <SuperadminIMDPanel influencer={influencer} onUpdated={() => setTick((t) => t + 1)} />
 }

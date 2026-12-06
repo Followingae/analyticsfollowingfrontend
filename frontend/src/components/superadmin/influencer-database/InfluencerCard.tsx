@@ -11,6 +11,7 @@
  * Rates are gated: talent see what we pay, account management what we charge, leadership
  * also the margin. A viewer outside a scope gets no line at all.
  */
+import type { MouseEvent } from "react"
 import { BadgeCheck, Pencil } from "lucide-react"
 import {
   STATUS_OPTIONS,
@@ -20,6 +21,8 @@ import {
 import { cdnAvatar } from "@/lib/avatar"
 import { Money, count } from "./Money"
 import { useMoneyColumns } from "./useMoneyColumns"
+import { CreatorPeek, creatorHref } from "./CreatorPeek"
+import Link from "next/link"
 import { cn } from "@/lib/utils"
 
 interface InfluencerCardProps {
@@ -70,9 +73,14 @@ export function InfluencerCard({ influencer: inf, onViewDetails, onEditDetails }
 
   return (
     <div className={cn("group relative flex flex-col", off && "opacity-60")}>
-      <button
-        type="button"
-        onClick={() => onViewDetails(inf)}
+      <CreatorPeek influencer={inf}>
+      <Link
+        href={creatorHref(inf.username)}
+        onClick={(e: MouseEvent<HTMLAnchorElement>) => {
+          if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return
+          e.preventDefault()
+          onViewDetails(inf)
+        }}
         aria-label={`Open @${inf.username}`}
         className="relative block aspect-[3/4] w-full overflow-hidden rounded-ds-lg bg-muted text-left outline-none ring-offset-2 ring-offset-background transition-transform duration-150 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-ring"
       >
@@ -129,7 +137,8 @@ export function InfluencerCard({ influencer: inf, onViewDetails, onEditDetails }
           </span>
           {inf.full_name && <span className="truncate text-[12px] opacity-70">@{inf.username}</span>}
         </span>
-      </button>
+      </Link>
+      </CreatorPeek>
 
       <button
         type="button"

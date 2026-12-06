@@ -22,6 +22,7 @@
  * reading a colleague's note or a machine's guess.
  */
 
+import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   Check, Filter, Loader2, Pin, Plus, Search, Trash2, Users2, X,
@@ -533,7 +534,7 @@ function MembersDialog({ list, members, busy, onClose, facets }: {
                     </AvatarFallback>
                   </Avatar>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-ds-caption font-medium">@{m.username}</p>
+                    <p className="truncate text-ds-caption font-medium"><Link className="hover:underline" href={`/creator-analytics/${encodeURIComponent(m.username)}`}>@{m.username}</Link></p>
                     <p className="truncate text-ds-caption text-muted-foreground">
                       {m.cats.join(', ') || 'no category'}
                       {!m.cats_are_ours && m.cats.length > 0 && ' (read from their posts)'}
