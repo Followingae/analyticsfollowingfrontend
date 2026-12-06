@@ -35,7 +35,7 @@ import { toast } from 'sonner'
 import { creatorIntakeApi, type PendingCreator } from '@/services/creatorIntakeApi'
 import { AddCreatorsDialog } from '@/components/superadmin/influencer-database/AddCreatorsDialog'
 import { CreatorsHubHeader } from '@/components/console/CreatorsHubHeader'
-import { Aed, CARD, PageHead } from '@/components/console/primitives'
+import { Aed, CARD, PageHead, StatusChip } from '@/components/console/primitives'
 import { Dash, ReadState } from '@/components/console/surfaces'
 import { fullName } from '@/lib/destinations'
 import { briefLine } from '@/lib/areaBrief'
@@ -263,20 +263,16 @@ export default function ReviewQueuePage() {
   // ---- pieces --------------------------------------------------------------
   const Origin = ({ c }: { c: PendingCreator }) =>
     c.origin === 'submitted' ? (
-      <Badge variant="secondary" className="shrink-0 whitespace-nowrap">
-        added by {c.submitted_by_email?.split('@')[0]}
-      </Badge>
+      <StatusChip tone="info">added by {c.submitted_by_email?.split('@')[0]}</StatusChip>
     ) : (
-      <Badge variant="outline" className="shrink-0 whitespace-nowrap text-muted-foreground">
-        {c.origin === 'imported' ? 'from an import' : 'older record'}
-      </Badge>
+      <StatusChip>{c.origin === 'imported' ? 'from an import' : 'older record'}</StatusChip>
     )
 
   /** Which brand they were found for, at a glance on every card. */
   const ForBrand = ({ c }: { c: PendingCreator }) => {
     const b = c.sourced_for_brand || c.sourced_for
     if (!b) return null
-    return <span className="inline-flex max-w-full items-center truncate rounded-full bg-foreground px-2 py-0.5 text-xs font-medium text-background">For {b}</span>
+    return <span className="max-w-full truncate"><StatusChip tone="info">For {b}</StatusChip></span>
   }
 
   const Face = ({ c, size = 'h-11 w-11' }: { c: PendingCreator; size?: string }) => (
@@ -301,7 +297,7 @@ export default function ReviewQueuePage() {
   )
 
   const Actions = ({ c, big = false }: { c: PendingCreator; big?: boolean }) => (
-    <div className="flex gap-2">
+    <div className="flex gap-ds-2">
       <Button size={big ? 'default' : 'sm'} className="flex-1" onClick={() => act(c)}>
         {c.lane === 'needs_cost'
           ? <><Tag className="mr-1.5 h-4 w-4" />Add their cost</>
@@ -319,7 +315,7 @@ export default function ReviewQueuePage() {
       <div className="space-y-ds-5">
         <PageHead
           title={fullName('/work/influencers/review')}
-          sub="We cannot quote these creators yet: add what they charge us, then a founder sets our price."
+          sub="Add their cost, then a founder sets our price."
           action={<>
             <div data-tour="waiting-view" className="flex rounded-ds-lg border border-black/[0.06] p-0.5 dark:border-white/[0.07]">
               <Button size="sm" variant={view === 'grid' ? 'secondary' : 'ghost'}
@@ -463,9 +459,9 @@ export default function ReviewQueuePage() {
                   <div className="flex flex-wrap gap-1.5">
                     <ForBrand c={c} />
                     {(c.categories || []).slice(0, 3).map((cat) => (
-                      <Badge key={cat} variant="outline" className="text-xs">{cat}</Badge>
+                      <StatusChip key={cat}>{cat}</StatusChip>
                     ))}
-                    {c.country && <Badge variant="outline" className="text-xs">{c.country}</Badge>}
+                    {c.country && <StatusChip>{c.country}</StatusChip>}
                   </div>
 
                   {/* The rates were fenced in a tinted bordered box inside a card that
@@ -561,9 +557,9 @@ export default function ReviewQueuePage() {
                           <div className="flex flex-wrap gap-1.5">
                             <ForBrand c={top} />
                             {(top.categories || []).map((cat) => (
-                              <Badge key={cat} variant="outline" className="text-xs">{cat}</Badge>
+                              <StatusChip key={cat}>{cat}</StatusChip>
                             ))}
-                            {top.country && <Badge variant="outline" className="text-xs">{top.country}</Badge>}
+                            {top.country && <StatusChip>{top.country}</StatusChip>}
                           </div>
 
                           <div className="border-t border-black/[0.06] pt-ds-3 dark:border-white/[0.07]">
