@@ -17,6 +17,7 @@
  *   6  where their work stands (stage bars from the UNCAPPED counts) and, for everyone but
  *      business development, how work moves across the company
  *   7  the role's shortcuts, carrying their counts
+ *   (between 5 and 6) My Log: open entries I own, overdue first, with Quick log
  *
  * Reads the unchanged /admin/today response, so every role gets its own content in one shape.
  * A failed load says so; it is never shown as "all caught up". A number the server did not
@@ -37,6 +38,7 @@ import { ProcessFlow } from '@/components/console/ProcessFlow'
 import { MiniBar, Ring, StageBar } from '@/components/console/primitives'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Button } from '@/components/ui/button'
+import { TodayLogBlock } from '@/components/log/TodayLogBlock'
 
 export type TodayRow = {
   title: string; reason?: string; href?: string | null; where?: string | null; urgency?: string
@@ -256,6 +258,9 @@ export function TeamHome({
             empty={failed ? 'Could not load.' : 'Nothing in flight right now.'}
           />
         </div>
+
+        {/* My open Log entries, overdue first, with Quick log. Every role. */}
+        <TodayLogBlock />
 
         {!failed && <WorkStands waiting={waiting} waitingTotal={waitingTotal}
                                  mineBy={data?.waiting_stage_counts} othersBy={data?.stage_counts} />}

@@ -46,6 +46,8 @@ export type ServerNotificationType =
   | 'fa_creator_message'
   | 'fa_proof_submitted'
   | 'fa_withdrawal'
+  | 'log_entry_assigned'
+  | 'log_entry_overdue'
   | 'invoice_payment_failed'
   | 'low_balance'
   | 'managed_content_due'
@@ -185,6 +187,8 @@ export const NOTIFICATION_CATEGORIES = {
     'desk_message_received',
   ],
   team: [
+    'log_entry_assigned',
+    'log_entry_overdue',
     'team_invite',
     'team_update',
   ],
@@ -265,6 +269,8 @@ export const EVENT_LABEL: Partial<Record<ServerNotificationType, string>> = {
   fa_creator_message: "A creator sent you a message",
   fa_proof_submitted: "Proof of posting, verify required (team)",
   fa_withdrawal: "Withdrawal request (team)",
+  log_entry_assigned: "A Log entry was given to you",
+  log_entry_overdue: "Your Log entry is overdue",
   invoice_payment_failed: "Invoice payment failed",
   low_balance: "Low credit balance",
   managed_content_due: "Content due on a managed campaign",
