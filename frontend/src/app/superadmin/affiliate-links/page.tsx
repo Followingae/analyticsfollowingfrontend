@@ -27,7 +27,7 @@ import {
   Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList,
 } from '@/components/ui/command'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { CARD, PageHead } from '@/components/console/primitives'
+import { CARD, PageHead, StatusChip, toneOf } from '@/components/console/primitives'
 import { ReadState, SectionHead } from '@/components/console/surfaces'
 import { CreatorCell, DailyClicksChart, LinksTotals } from '@/components/campaigns/links/LinksResults'
 import { cn } from '@/lib/utils'
@@ -82,13 +82,13 @@ export default function AffiliateLinksPage() {
 
   return (
     <SuperadminLayout>
-      <div className="space-y-9 p-ds-4">
+      <div className="space-y-ds-6 p-ds-4">
         <PageHead
           title="Affiliate links"
-          sub="Every campaign's short links in one place: who is sending people to the retailer, and what they bought."
+          sub="Every campaign's short links: clicks and sales by creator."
           action={
             <Button onClick={() => setPicking(true)} className="gap-1.5">
-              <Plus className="h-4 w-4" /> Set up links on a campaign
+              <Plus className="h-4 w-4" /> Set up links
             </Button>
           }
         />
@@ -103,12 +103,7 @@ export default function AffiliateLinksPage() {
             <Loader2 className="h-4 w-4 animate-spin" /> Reading the links
           </div>}
           nothing={
-            <p className="max-w-2xl text-[15px] leading-relaxed text-muted-foreground">
-              No campaign has links yet. Pick a campaign, add the retailer pages the brand sells
-              through, and every creator on it gets a short link to each one. Clicks are counted
-              as they happen and sales come back from the retailer, then every campaign shows up
-              here side by side.
-            </p>
+            <p className="text-ds-body text-muted-foreground">No campaign has links yet.</p>
           }
         >
           {data && (
@@ -147,7 +142,6 @@ function CampaignTable({ campaigns }: { campaigns: AffiliateCampaign[] }) {
     <section>
       <SectionHead
         icon={Link2} title="Campaigns with links" count={campaigns.length}
-        note="Open one to add retailers, hand out links, enter sales or show the brand."
       />
       <div className={cn(CARD, 'overflow-x-auto bg-card')}>
         <table className="w-full min-w-[980px] text-[13px]">
@@ -178,7 +172,7 @@ function CampaignTable({ campaigns }: { campaigns: AffiliateCampaign[] }) {
                     {c.name}
                   </Link>
                   {c.status && (
-                    <p className="text-[12px] capitalize text-muted-foreground">{c.status}</p>
+                    <StatusChip tone={toneOf(c.status)}>{c.status}</StatusChip>
                   )}
                 </td>
                 <td className="max-w-[200px] truncate px-3 py-2.5">{c.client}</td>
