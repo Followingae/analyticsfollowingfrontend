@@ -11,7 +11,7 @@
  * moment they are approved, so nobody has to hold "these three were for Bateel" in their
  * head between adding and approval.
  */
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog'
@@ -32,12 +32,14 @@ const MARKETS = ['UAE', 'KSA', 'Kuwait', 'Qatar', 'Bahrain', 'Oman']
 const clean = (s: string) => s.trim().replace(/^@/, '').replace(/\/+$/, '').toLowerCase()
 
 export function AddCreatorsDialog({
-  open, onOpenChange, onAdded, areaId, areaName,
+  open, onOpenChange, onAdded, areaId, areaName, initialHandles,
 }: {
   open: boolean; onOpenChange: (o: boolean) => void; onAdded?: () => void
   /** The area they were sourced for, when opened from one. */
   areaId?: string
   areaName?: string
+  /** Handles to start with, e.g. an app member not in the database yet. */
+  initialHandles?: string[]
 }) {
   const [raw, setRaw] = useState('')
   const [handles, setHandles] = useState<string[]>([])
@@ -45,6 +47,13 @@ export function AddCreatorsDialog({
   const [country, setCountry] = useState<string | null>(null)
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    if (open && initialHandles?.length) {
+      setHandles((prev) => [...new Set([...prev, ...initialHandles.map(clean).filter(Boolean)])])
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open])
 
   // Handles arrive pasted in blocks — newline, comma or space separated.
   const absorb = (text: string) => {
