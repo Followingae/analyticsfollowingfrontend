@@ -5,6 +5,7 @@ import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { SuperadminLayout } from '@/components/layouts/SuperadminLayout';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ClientLog } from '@/components/clients/ClientLog';
+import { LogBoard } from '@/components/log/LogBoard';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -29,7 +30,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import {
-  ArrowLeft, Boxes, Building2, Coins, FileText, History, Users, Video,
+  ArrowLeft, Boxes, Building2, Coins, FileText, History, NotebookPen, Users, Video,
   Calendar, Activity, TrendingUp, AlertCircle, CheckCircle2,
   Clock, XCircle, ChevronRight, Upload, Loader2, ShieldCheck, Mail, Handshake
 } from 'lucide-react';
@@ -190,7 +191,7 @@ function ClientDetailPage() {
    * value still opens the right one, so a link sent six months ago still lands where it
    * meant to.
    */
-  const TABS = ['scope', 'work', 'quotes', 'money', 'setup'];
+  const TABS = ['log', 'scope', 'work', 'quotes', 'money', 'setup'];
   const TAB_ALIASES: Record<string, string> = {
     campaigns: 'work', ugc: 'work', barter: 'work',
     proposals: 'quotes',
@@ -587,16 +588,22 @@ function ClientDetailPage() {
 
       {/* Tabs */}
       <Tabs value={activeTab} onValueChange={loadTabData}>
-        <TabsList className="flex w-full overflow-x-auto md:grid md:grid-cols-6">
+        <TabsList className="flex w-full overflow-x-auto md:grid md:grid-cols-7">
           <TabsTrigger value="scope"><FileText className="mr-1.5 h-3.5 w-3.5" />What we agreed</TabsTrigger>
           <TabsTrigger value="work"><Building2 className="mr-1.5 h-3.5 w-3.5" />Work</TabsTrigger>
           <TabsTrigger value="quotes"><Users className="mr-1.5 h-3.5 w-3.5" />Quotes</TabsTrigger>
           <TabsTrigger value="money"><Coins className="mr-1.5 h-3.5 w-3.5" />Money</TabsTrigger>
           {/* Everything that has happened, and who did it. Last, because it is what you
               open when you need to know how something came to be rather than to do a job. */}
+          {/* What the client asked and what happened, logged by hand. */}
+          <TabsTrigger value="log"><NotebookPen className="mr-1.5 h-3.5 w-3.5" />Log</TabsTrigger>
           <TabsTrigger value="record"><History className="mr-1.5 h-3.5 w-3.5" />Record</TabsTrigger>
           <TabsTrigger value="setup"><Boxes className="mr-1.5 h-3.5 w-3.5" />Setup</TabsTrigger>
         </TabsList>
+
+        <TabsContent value="log" className="space-y-ds-5">
+          <LogBoard clientId={teamId} />
+        </TabsContent>
 
         <TabsContent value="record" className="space-y-ds-5">
           <ClientLog teamId={teamId} />

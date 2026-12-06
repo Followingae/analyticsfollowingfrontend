@@ -95,10 +95,10 @@ const SECTIONS: Section[] = [
         also: ['queue', 'approvals', 'to do'],
       },
       {
-        title: 'Waiting on us', href: '/work/requests', icon: Hand,
-        what: 'Everything anybody has asked us for, whoever asked, with who owes it and by when.',
-        why: 'One list on purpose. A client asking through their account manager and a colleague asking for creators by tomorrow are the same thing: somebody needs something by a date. Two queues means one of them stops being read. Where it came from is a chip, not a second screen. Oldest first, because the request that has waited longest is the one somebody has already given up on and worked around. A request nobody has taken says so, which is the most useful thing on the page.',
-        also: ['requests', 'asks', 'queue', 'chasing', 'todo', 'client requests'],
+        title: 'Log', href: '/work/log', icon: Hand,
+        what: 'The record of what clients asked, Asks to colleagues, tasks, notes and decisions, each against a client and campaign, with an owner and a UAE due time.',
+        why: 'We keep talking on WhatsApp and log by hand what matters, a minute after it is said. A request, Ask or task cannot be saved without an owner and a due time, so nothing is ownerless. Each entry has its own thread and history, and the client and campaign pages show their Log too.',
+        also: ['requests', 'asks', 'tasks', 'notes', 'decisions', 'queue', 'waiting on us', 'client requests'],
       },
       {
         title: 'The Desk', href: '/work/desk', icon: Mail, superadminOnly: true,

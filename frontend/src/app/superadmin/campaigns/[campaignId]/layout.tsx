@@ -110,6 +110,7 @@ export default function CampaignLayout({ children }: { children: React.ReactNode
       count: head?.counts?.posts_waiting || undefined,
     },
     { label: 'Links', href: `${base}/links` },
+    { label: 'Log', href: `${base}/log` },
     // Not rendered at all unless the server says this person has the money scope.
     { label: 'Money', href: `${base}/money`, when: !!head?.can_see_money },
   ]

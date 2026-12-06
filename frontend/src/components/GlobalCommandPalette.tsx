@@ -71,7 +71,7 @@ const OPERATOR_NAV: NavEntry[] = [
   // Personal
   { href: "/work/today", icon: LayoutDashboard, keywords: "dashboard home" },
   { href: "/work/inbox", icon: Inbox, keywords: "waiting on me queue" },
-  { href: "/work/requests", icon: Hand, keywords: "waiting on us asks" },
+  { href: "/work/log", icon: Hand, keywords: "log requests asks tasks notes decisions waiting on us" },
   { href: "/work/desk", icon: Mail, who: "superadmin", keywords: "inbox contact whatsapp email" },
   { href: "/work/guide", icon: BookOpen, keywords: "manual help roles" },
   { href: "/work/manual", icon: BookOpen, keywords: "team manual how work moves deck induction" },

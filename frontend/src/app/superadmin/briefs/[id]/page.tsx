@@ -168,8 +168,8 @@ function Brief() {
             {b.opened_at && <p className="text-muted-foreground">Opened {ago(b.opened_at)}</p>}
             {b.submitted_at && <p className="text-muted-foreground">Sent to us {ago(b.submitted_at)}</p>}
             {b.request_id && (
-              <Link href="/work/requests" className="inline-flex items-center gap-1.5 font-medium underline underline-offset-2">
-                <MessageSquare className="h-3.5 w-3.5" />On Requests
+              <Link href="/work/log" className="inline-flex items-center gap-1.5 font-medium underline underline-offset-2">
+                <MessageSquare className="h-3.5 w-3.5" />On the Log
               </Link>
             )}
             {b.status !== 'withdrawn' && b.status !== 'sourcing' && (
