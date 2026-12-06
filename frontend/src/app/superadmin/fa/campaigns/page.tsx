@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { AuthGuard } from "@/components/AuthGuard"
 import { SuperAdminInterface } from "@/components/admin/SuperAdminInterface"
 import { CampaignsHubHeader } from "@/components/console/CampaignsHubHeader"
+import { RowMenu, StatusChip } from "@/components/console/primitives"
 import { FaPage, Failed, Loading, Nothing, TONE_BADGE } from "../_ui"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -244,20 +245,13 @@ export default function FACampaignsPage() {
           <CampaignsHubHeader
             action={
               <>
-                {/* Starting scraper runs is a superadmin's call — it bills Apify and takes
-                    slots the whole company shares. The server refuses either way. */}
-                {isSuperAdmin && (
-                  <Button size="sm" variant="outline" onClick={reanalyzeSuggested} disabled={backfilling}
-                    title="Re-run analytics for team-suggested creators stuck on 'Analyzing'">
-                    {backfilling ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <RefreshCcw className="h-4 w-4 mr-1" />}
-                    {backfilling ? "Starting…" : "Re-analyze suggested"}
-                  </Button>
-                )}
-                <Button size="sm" variant="outline" onClick={() => setCreateMasterOpen(true)}>
-                  <Layers className="h-4 w-4 mr-1" />New package
-                </Button>
+                {/* Re-analyze bills Apify: superadmin only, the server refuses either way. */}
+                <RowMenu label="More" items={[
+                  { label: 'New package', onSelect: () => setCreateMasterOpen(true) },
+                  isSuperAdmin && { label: backfilling ? 'Starting' : 'Re-analyze suggested', disabled: backfilling, onSelect: reanalyzeSuggested },
+                ]} />
                 <Link href="/work/fa/campaigns/new">
-                  <Button size="sm"><Plus className="h-4 w-4 mr-1" />Create Campaign</Button>
+                  <Button size="sm"><Plus className="h-4 w-4 mr-1" />New campaign</Button>
                 </Link>
               </>
             }
@@ -323,71 +317,20 @@ export default function FACampaignsPage() {
                     </button>
                     <div className="flex items-center gap-2 shrink-0">
                       <Badge variant="outline" className={TONE_BADGE.neutral}>{cfg.label}</Badge>
-                      <Badge variant="outline" className={`capitalize ${isActive ? TONE_BADGE.good : TONE_BADGE.neutral}`}>{c.status}</Badge>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={(e) => { e.stopPropagation(); router.push(`/work/fa/campaigns/${c.id}`) }}
-                        title="Creator funnel: who's enrolled, approved, submitted, verified"
-                      >
-                        <Users className="h-3.5 w-3.5 mr-1.5" />
-                        Creators
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={(e) => { e.stopPropagation(); openShare(c) }}
-                      >
+                      <StatusChip tone={isActive ? 'good' : 'neutral'}>{c.status}</StatusChip>
+                      <Button size="sm" variant="outline" onClick={(e) => { e.stopPropagation(); openShare(c) }}>
                         <Share2 className="h-3.5 w-3.5 mr-1.5" />
                         Share
                       </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={(e) => { e.stopPropagation(); setCouponTarget(c) }}
-                      >
-                        <Ticket className="h-3.5 w-3.5 mr-1.5" />
-                        Coupons
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={(e) => { e.stopPropagation(); setPackageTarget(c) }}
-                      >
-                        <Layers className="h-3.5 w-3.5 mr-1.5" />
-                        Package
-                      </Button>
-                      {isActive && (
-                        <>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={(e) => { e.stopPropagation(); setAddTarget(c) }}
-                          >
-                            <UserPlus className="h-3.5 w-3.5 mr-1.5" />
-                            Add creators
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={(e) => { e.stopPropagation(); setCloseTarget(c) }}
-                            className="text-destructive hover:text-destructive"
-                          >
-                            <XCircle className="h-3.5 w-3.5 mr-1.5" />
-                            Close
-                          </Button>
-                        </>
-                      )}
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={(e) => { e.stopPropagation(); setRemoveTarget(c) }}
-                        className="text-muted-foreground hover:text-destructive"
-                        title="Take it off the creator app"
-                      >
-                        <Trash2 className="h-3.5 w-3.5 mr-1.5" />
-                        Delete
-                      </Button>
+                      <RowMenu items={[
+                        { label: 'Open creators', onSelect: () => router.push(`/work/fa/campaigns/${c.id}`) },
+                        isActive && { label: 'Add creators', onSelect: () => setAddTarget(c) },
+                        { label: 'Coupons', onSelect: () => setCouponTarget(c) },
+                        { label: 'Package', onSelect: () => setPackageTarget(c) },
+                        { label: 'Share', onSelect: () => openShare(c) },
+                        isActive && { label: 'Close', destructive: true, onSelect: () => setCloseTarget(c) },
+                        { label: 'Delete', destructive: true, onSelect: () => setRemoveTarget(c) },
+                      ]} />
                     </div>
                   </div>
               )
