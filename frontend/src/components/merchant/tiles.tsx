@@ -105,7 +105,7 @@ export function CampaignTile({ campaign, tier, className }: { campaign: HomeCamp
 
 /* ── Needs you ───────────────────────────────────────────────────────────── */
 
-const ACTION: Record<NeedsYouItem['kind'], string> = { application: 'Review', content: 'Watch', visit: 'See' }
+const ACTION: Record<NeedsYouItem['kind'], string> = { application: 'Review', content: 'Review', visit: 'See' }
 
 export function NeedsYouTile({
   items,

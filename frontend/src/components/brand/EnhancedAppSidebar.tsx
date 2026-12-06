@@ -38,6 +38,8 @@ import {
   Wallet as IconWallet,
   Bell as IconBell,
   Radar as IconRadar,
+  PlayCircle as IconReview,
+  NotebookPen as IconBrief,
 } from "lucide-react"
 
 function ThemeLogo() {
@@ -166,6 +168,10 @@ export function EnhancedAppSidebar({ ...props }: React.ComponentProps<typeof Sid
         icon: IconFileText,
         badge: pendingProposals,
       },
+      // One queue of content waiting on the brand, over every kind of campaign.
+      { title: "Review", url: "/content-review", icon: IconReview },
+      // Their own briefs. New brief shows on the page only where the server has it on.
+      { title: "Briefs", url: "/my-briefs", icon: IconBrief },
       // Inflink, and ONLY for an account that holds the module it is sold in.
       //
       // It was pulled from this menu on 2026-09-18 because it stood in every brand's
