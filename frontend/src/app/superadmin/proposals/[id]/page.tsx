@@ -76,6 +76,7 @@ import { ReopenProposal } from '@/components/superadmin/proposals/ReopenProposal
 import { SettleAndOpen } from '@/components/superadmin/proposals/SettleAndOpen'
 import { AddOnUptake } from '@/components/superadmin/proposals/AddOnUptake'
 import { ClientSheetDialog } from '@/components/superadmin/proposals/ClientSheetDialog'
+import { ProposalCommercialDialog } from '@/components/superadmin/proposals/ProposalCommercialDialog'
 import { proposalToolsApi } from '@/services/proposalToolsApi'
 
 export const dynamic = "force-dynamic"
@@ -113,6 +114,7 @@ export default function ProposalDetailPage() {
   useCrumbName(id, data?.proposal?.title || data?.proposal?.campaign_name)
   const back = useBack("/work/proposals")
   const [sheetOpen, setSheetOpen] = useState(false)
+  const [commercialOpen, setCommercialOpen] = useState(false)
   const [loading, setLoading] = useState(true)
   /* A read that broke is not a proposal that does not exist, and it is not a roster of
      nobody priced at zero. Tracked so neither claim can be made from a 500. */
@@ -471,6 +473,9 @@ export default function ProposalDetailPage() {
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
+                      <DropdownMenuItem onClick={() => setCommercialOpen(true)}>
+                        Commercial: fit to a budget, lock
+                      </DropdownMenuItem>
                       <DropdownMenuItem onClick={() => setSheetOpen(true)}>
                         Add creators from a client sheet
                       </DropdownMenuItem>
@@ -604,6 +609,8 @@ export default function ProposalDetailPage() {
         {/* 4. CONFIRMATION — locking it, or the receipt once it is locked     */}
         {/* ================================================================= */}
         <ClientSheetDialog proposalId={id} open={sheetOpen} onOpenChange={setSheetOpen} onAdded={loadDetail} />
+        <ProposalCommercialDialog proposalId={id} open={commercialOpen} onOpenChange={setCommercialOpen}
+          influencers={influencers} budget={financials.budget ?? null} onChanged={loadDetail} />
         <ConfirmationPanel proposalId={id} />
 
         {/* The client has said yes and no campaign is open yet: settle what we pay each

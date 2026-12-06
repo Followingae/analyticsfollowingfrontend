@@ -6,6 +6,7 @@
  * A queue you own instead of an inbox you drown in: what is waiting on you, who is moving,
  * and the few things that are genuinely off. Alerts fire on patterns, never on single events.
  */
+import { AddTeammateButton } from '@/components/console/LoginButtons'
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { SuperadminLayout } from '@/components/layouts/SuperadminLayout'
@@ -138,6 +139,7 @@ export default function TeamConsolePage() {
         <PageHead
           title="Team"
           sub="Leadership only. Look for patterns, not one slow afternoon."
+          action={<AddTeammateButton />}
         />
 
         {/* When something is critical it stops being one of four panels and becomes the

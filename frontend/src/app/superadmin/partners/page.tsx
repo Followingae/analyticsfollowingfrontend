@@ -49,6 +49,9 @@ import { StageChip, neverSignedIn, stageAt } from '@/components/superadmin/merch
 import { ago } from '@/components/superadmin/merchants/MerchantTimeline'
 import { RfmCell } from '@/components/superadmin/partners/rfm'
 import { LeadPanel, type LeadPanelTarget } from '@/components/superadmin/partners/LeadPanel'
+import { BulkOnboardBar, canBulkOnboard } from '@/components/superadmin/partners/BulkOnboard'
+import { useLoginsOn } from '@/components/console/LoginButtons'
+import { Checkbox } from '@/components/ui/checkbox'
 
 /* Status colour carries the same meaning it does everywhere else in the console: warm for
    "needs somebody", good for won, muted for closed. Lost is deliberately quiet rather than
@@ -160,6 +163,13 @@ function Leads() {
   const [onboardLead, setOnboardLead] = useState<PartnerLead | null>(null)
   const [onPlatform, setOnPlatform] = useState<Set<string>>(() => new Set())
 
+  /* Bulk onboarding: leadership only, behind the same switch as the login buttons. */
+  const bulkOn = useLoginsOn()
+  const [picked, setPicked] = useState<Set<string>>(() => new Set())
+  const togglePick = useCallback((id: string) => setPicked(s => {
+    const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n
+  }), [])
+
   const [sendingId, setSendingId] = useState<string | null>(null)
   const sendToRfm = useCallback(async (l: PartnerLead) => {
     setSendingId(l.id)
@@ -187,6 +197,19 @@ function Leads() {
   const changed = useCallback(() => { load(); loadOrphans() }, [load, loadOrphans])
 
   const columns = useMemo<ColumnDef<PartnerLead>[]>(() => [
+    ...(bulkOn ? [{
+      id: 'pick',
+      header: '',
+      cell: ({ row }: { row: { original: PartnerLead } }) => {
+        const l = row.original
+        if (!canBulkOnboard(l) || onPlatform.has(l.id)) return null
+        return (
+          <span data-no-row-click onClick={e => e.stopPropagation()}>
+            <Checkbox checked={picked.has(l.id)} onCheckedChange={() => togglePick(l.id)} aria-label="Select for onboarding" />
+          </span>
+        )
+      },
+    } as ColumnDef<PartnerLead>] : []),
     {
       accessorKey: 'business_name',
       header: ({ column }) => <DataTableColumnHeader column={column} title="Business" />,
@@ -322,7 +345,7 @@ function Leads() {
         )
       },
     },
-  ], [patch, sendToRfm, sendingId, onPlatform])
+  ], [patch, sendToRfm, sendingId, onPlatform, bulkOn, picked, togglePick])
 
   const leads = payload?.leads ?? []
 
@@ -387,6 +410,19 @@ function Leads() {
         }
       >
         <div className="px-ds-5 pb-ds-4">
+          {bulkOn && (
+            <div className="mb-3">
+              <BulkOnboardBar
+                picked={leads.filter(l => picked.has(l.id))}
+                onClear={() => setPicked(new Set())}
+                onDone={ids => {
+                  setOnPlatform(s => { const n = new Set(s); ids.forEach(i => n.add(i)); return n })
+                  setPicked(new Set())
+                  changed()
+                }}
+              />
+            </div>
+          )}
           {loading && !payload ? (
             <div className="space-y-2 py-2">
               {[0, 1, 2, 3, 4].map(n => <Skeleton key={n} className="h-12 w-full rounded-ds-lg" />)}
