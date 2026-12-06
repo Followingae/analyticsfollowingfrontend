@@ -344,8 +344,8 @@ function EnrolmentsPage() {
             )}
             <RowMenu items={[
               { label: 'Open', onSelect: () => router.push(`/work/enrolments/${r.id}`) },
-              r.status === "live" && { label: 'Copy the link', onSelect: () => copy(r) },
-              r.status === "live" && { label: 'Retract', destructive: true, onSelect: () => setRetracting(r) },
+              { hidden: !(r.status === "live"), label: 'Copy the link', onSelect: () => copy(r) },
+              { hidden: !(r.status === "live"), label: 'Retract', destructive: true, onSelect: () => setRetracting(r) },
             ]} />
           </div>
         </TableCell>
@@ -403,7 +403,7 @@ function EnrolmentsPage() {
           {/* Export is leadership only, as the server enforces. */}
           <RowMenu label="More" items={[
             { label: 'Payments', onSelect: () => router.push('/work/enrolments/payments') },
-            isLeadership && { label: 'Export', onSelect: () => { void exportRoster() } },
+            { hidden: !(isLeadership), label: 'Export', onSelect: () => { void exportRoster() } },
           ]} />
           {/* Every other link on this screen was raised from a booking that already exists.
               This is the one way to paper a creator with no proposal behind them. */}

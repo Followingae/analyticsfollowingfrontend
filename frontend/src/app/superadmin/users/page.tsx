@@ -33,7 +33,7 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import { FieldStrip, PageHead, RowMenu, StatusChip, toneOf } from '@/components/console/primitives'
+import { FieldStrip, PageHead, RowMenu, StatusChip, statusTone } from '@/components/console/primitives'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -376,7 +376,7 @@ export default function SuperadminUsersPage() {
                             </span>
                           </TableCell>
                           <TableCell>
-                            <StatusChip tone={toneOf(user.status)}>{user.status}</StatusChip>
+                            <StatusChip tone={statusTone(user.status)}>{user.status}</StatusChip>
                           </TableCell>
                           <TableCell className="text-right tabular-nums font-medium text-sm">
                             {/* `|| 0` made a row whose credits block did not come back
@@ -516,7 +516,7 @@ export default function SuperadminUsersPage() {
                 fields={[
                   { label: 'Role', value: <span className="capitalize">{selectedUser.role}</span> },
                   { label: 'Status', value: (
-                    <StatusChip tone={toneOf(selectedUser.status)}>{selectedUser.status}</StatusChip>
+                    <StatusChip tone={statusTone(selectedUser.status)}>{selectedUser.status}</StatusChip>
                   ) },
                   { label: 'Credits balance', value: (
                     <span className="tabular-nums">

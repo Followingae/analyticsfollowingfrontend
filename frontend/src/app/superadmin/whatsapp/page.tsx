@@ -32,7 +32,7 @@ import {
   whatsappApi, type WhatsAppOverview, type WhatsAppContact, type WhatsAppCredentials,
   type WhatsAppTemplate, type WhatsAppBroadcast, type AudienceSpec,
 } from "@/services/whatsappApi"
-import { PageHead, Panel, RowMenu, Stat, StatusChip, toneOf, type Tone } from "@/components/console/primitives"
+import { PageHead, Panel, RowMenu, Stat, StatusChip, statusTone, type Tone } from "@/components/console/primitives"
 
 /* The five headline figures used to be five cards, and inside each card the icon sat in a
    rounded, tinted box of its own — so eleven edges stood between "how many contacts" and
@@ -799,10 +799,10 @@ function TemplatesTab({ templates, failed, onChange }: {
                     as is" and "we do not know what this needs". Absent is a dash. */}
                 <TableCell>{t.variables ? t.variables.length : "—"}</TableCell>
                 <TableCell><ApprovalBadge status={t.approval_status} /></TableCell>
-                <TableCell><StatusChip tone={toneOf(t.status)}>{t.status}</StatusChip></TableCell>
+                <TableCell><StatusChip tone={statusTone(t.status)}>{t.status}</StatusChip></TableCell>
                 <TableCell className="text-right">
                   <RowMenu items={[
-                    t.status === "active" && { label: 'Archive', destructive: true, onSelect: () => setConfirmArchive(t) },
+                    { hidden: !(t.status === "active"), label: 'Archive', destructive: true, onSelect: () => setConfirmArchive(t) },
                   ]} />
                 </TableCell>
               </TableRow>

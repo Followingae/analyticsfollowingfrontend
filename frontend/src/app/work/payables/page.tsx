@@ -351,7 +351,7 @@ function Payables() {
           action={
             <>
               <RowMenu label="More" items={[
-                showRuns && { label: 'Payout runs', onSelect: () => document.getElementById('runs')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) },
+                { hidden: !(showRuns), label: 'Payout runs', onSelect: () => document.getElementById('runs')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) },
                 { label: 'Export, one line per creator', disabled: !items.length, onSelect: exportByCreator },
                 { label: 'Export, every payment', disabled: !items.length, onSelect: exportEveryPayment },
               ]} />

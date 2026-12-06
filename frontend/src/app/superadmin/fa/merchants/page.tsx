@@ -264,7 +264,7 @@ export default function FAMerchantsPage() {
                   )}
                   {m.location_address && <p className="text-xs text-muted-foreground mb-3">{m.location_address}</p>}
                   {!m.brand_user_id && (
-                    <StatusChip tone="bad" className="mb-2">No brand linked</StatusChip>
+                    <span className="mb-2 inline-flex"><StatusChip tone="bad">No brand linked</StatusChip></span>
                   )}
 
                   {/* The venue code. Print it on a card by the till: it's the whole
@@ -307,8 +307,8 @@ export default function FAMerchantsPage() {
                     <span className="ml-auto">
                       <RowMenu items={[
                         { label: 'Edit', onSelect: () => { setEditing(m); setDialogOpen(true) } },
-                        m.venue_code && { label: 'Copy venue code', onSelect: () => { navigator.clipboard.writeText(m.venue_code); toast.success("Venue code copied") } },
-                        m.venue_code && { label: 'New venue code', disabled: rotating === m.id, onSelect: () => handleRotate(m) },
+                        { hidden: !(m.venue_code), label: 'Copy venue code', onSelect: () => { navigator.clipboard.writeText(m.venue_code); toast.success("Venue code copied") } },
+                        { hidden: !(m.venue_code), label: 'New venue code', disabled: rotating === m.id, onSelect: () => handleRotate(m) },
                         { label: 'Delete', destructive: true, onSelect: () => handleDelete(m) },
                       ]} />
                     </span>
