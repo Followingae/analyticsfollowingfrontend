@@ -31,7 +31,7 @@ import { SuperadminLayout } from '@/components/layouts/SuperadminLayout'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Panel, PageHead } from '@/components/console/primitives'
+import { Panel, PageHead, RowMenu, StatusChip, type Tone } from '@/components/console/primitives'
 import { Failed } from '@/components/console/surfaces'
 import { OnboardMerchantDialog } from '@/components/superadmin/merchants/OnboardMerchantDialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -84,6 +84,8 @@ function WhereTheyAre({ m }: { m: OnboardedMerchant }) {
 }
 
 /** The campaign chip. Four words a person uses, whatever the server's own status names. */
+const CHIP_TONE: Record<string, Tone> = { 'In review': 'warn', 'Live': 'good', 'Sent back': 'info' }
+
 function campaignChip(status: MerchantCampaignStatus | null | undefined): { label: string; cls: string } {
   if (!status) return { label: 'No campaign', cls: 'bg-black/[0.05] text-muted-foreground dark:bg-white/[0.08]' }
   switch (status) {
@@ -192,7 +194,7 @@ function Merchants() {
         {waiting > 0 && <> <span className="text-[var(--tone-warn-ink)]">{waiting} waiting on a review.</span></>}
         {neverIn > 0 && <> {neverIn} {neverIn === 1 ? 'has' : 'have'} not signed in yet.</>}
       </>
-    : 'Merchants RFM has signed up, put on the platform by us. Five creators a month for three months, AED 350 minimum per creator.'
+    : 'Merchants we put on the platform.'
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-ds-5 p-ds-3 md:p-ds-4">
@@ -217,12 +219,10 @@ function Merchants() {
                 <span className="tabular-nums">{quoteCounts.new}</span>
               </a>
             )}
-            <Button variant="outline" size="sm" onClick={() => { setLoading(true); load(); loadQuotes(quoteFilter) }}>
-              <RefreshCw className="mr-2 size-4" aria-hidden />Refresh
-            </Button>
             <Button size="sm" onClick={() => setOnboarding(true)}>
               <Plus className="mr-2 size-4" aria-hidden />Onboard a merchant
             </Button>
+            <RowMenu items={[{ label: 'Refresh', onSelect: () => { setLoading(true); load(); loadQuotes(quoteFilter) } }]} />
           </>
         }
       />
@@ -230,18 +230,15 @@ function Merchants() {
       {failure && <Failed what="the merchants" onRetry={() => { setLoading(true); load() }} />}
 
       {notBuilt && (
-        <div className="rounded-ds-lg border px-4 py-3">
-          <p className="text-sm font-medium">The merchants list is not switched on yet</p>
-          <p className="mt-1 text-[13px] text-muted-foreground">
-            The server has no answer for this screen yet. Nothing is wrong with the merchants, there is just nothing to read.
-          </p>
+        <div className="rounded-ds-lg border px-ds-4 py-ds-3">
+          <p className="text-ds-body-sm text-muted-foreground">The merchants list is not switched on yet.</p>
         </div>
       )}
 
       {!failure && !notBuilt && (
         <Panel
           title={rows ? `${rows.length} ${rows.length === 1 ? 'merchant' : 'merchants'}` : 'Merchants'}
-          description="Trial progress is this month's creators out of five, and which of the three months they are in."
+          description="Trial: this month's creators, and which month."
           flush
         >
           {loading && !rows ? (
@@ -297,7 +294,7 @@ function Merchants() {
                           <TrialMeter trial={t} />
                         </td>
                         <td className="px-3 py-3">
-                          <Badge variant="outline" className={cn('border-transparent font-medium', chip.cls)}>{chip.label}</Badge>
+                          <StatusChip tone={CHIP_TONE[chip.label] ?? 'neutral'}>{chip.label}</StatusChip>
                           {m.campaign?.name && (
                             <div className="mt-0.5 max-w-[180px] truncate text-[12px] text-muted-foreground">{m.campaign.name}</div>
                           )}
@@ -314,13 +311,12 @@ function Merchants() {
                                 </Link>
                               </Button>
                             )}
-                            <Button variant="ghost" size="sm" className="h-7 px-2" disabled={resending === m.merchant_id}
-                                    onClick={() => resend(m)} title="Send the welcome email again">
-                              {resending === m.merchant_id
-                                ? <Loader2 className="mr-1 size-3.5 animate-spin" aria-hidden />
-                                : <Mail className="mr-1 size-3.5" aria-hidden />}
-                              Resend welcome
-                            </Button>
+                            {resending === m.merchant_id && <Loader2 className="size-3.5 animate-spin text-muted-foreground" aria-hidden />}
+                            <RowMenu items={[
+                              { label: 'Review campaign', href: m.campaign ? `/work/approvals#merchant-campaign-${m.campaign.id}` : undefined, hidden: m.campaign?.status !== 'in_review' },
+                              { label: 'Email', href: `mailto:${m.email}`, hidden: !m.email },
+                              { label: 'Resend welcome', onSelect: () => resend(m), disabled: resending === m.merchant_id },
+                            ]} />
                           </div>
                         </td>
                       </tr>
@@ -337,7 +333,7 @@ function Merchants() {
         <div id="quote-requests">
           <Panel
             title="Quote requests"
-            description="A merchant finished the trial and told us what they want next. They were promised a quote within two business days."
+            description="Finished trials asking what comes next."
             action={
               <Select value={quoteFilter} onValueChange={(v: string) => setQuoteFilter(v as QuoteStatus | 'all')}>
                 <SelectTrigger className="h-8 w-[150px] text-[12.5px]" aria-label="Which quote requests">

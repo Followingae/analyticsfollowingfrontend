@@ -31,7 +31,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select'
 import { DataTable, DataTableColumnHeader } from '@/components/ui2/data-table'
-import { Panel } from '@/components/console/primitives'
+import { Panel, RowMenu, StatusChip } from '@/components/console/primitives'
 import { ClientsHubHeader } from '@/components/console/ClientsHubHeader'
 import { toast } from 'sonner'
 import {
@@ -306,19 +306,18 @@ function Leads() {
         return (
           <div className="flex items-center justify-end gap-1">
             {l.merchant_id || onPlatform.has(l.id) ? (
-              <span className="inline-flex items-center gap-1 rounded-ds-full bg-[var(--tone-good-wash)] px-2 py-0.5 text-[12px] font-medium text-[var(--tone-good-ink)]">
-                <Check className="size-3" aria-hidden />On the platform
-              </span>
+              <StatusChip tone="good">On the platform</StatusChip>
             ) : l.status !== 'lost' && (
               <Button variant="ghost" size="sm" className="h-7 px-2 text-[12.5px]"
                       onClick={() => setOnboardLead(l)} title="Create their merchant account and send the welcome">
                 Onboard to trial
               </Button>
             )}
-            <Button variant="ghost" size="sm" className="h-7 px-2"
-                    onClick={() => setTarget({ lead_id: l.id })}>
-              Open
-            </Button>
+            <RowMenu items={[
+              { label: 'Open', onSelect: () => setTarget({ lead_id: l.id }) },
+              { label: 'Call', href: l.phone ? `tel:${l.phone}` : undefined, hidden: !l.phone },
+              { label: 'Email', href: l.email ? `mailto:${l.email}` : undefined, hidden: !l.email },
+            ]} />
           </div>
         )
       },
@@ -330,12 +329,9 @@ function Leads() {
   return (
     <div className="mx-auto w-full max-w-7xl space-y-ds-5 p-ds-3 md:p-ds-4">
       <ClientsHubHeader
-        note="Merchants who applied through a landing page. Everything that came in, who has it, and where it got to."
+        note="Merchants who applied through a landing page."
         action={
           <div className="flex items-center gap-ds-2">
-            <Button variant="outline" size="sm" onClick={() => { setLoading(true); load() }}>
-              <RefreshCw className="mr-2 h-4 w-4" />Refresh
-            </Button>
             <Button
               size="sm"
               onClick={async () => {
@@ -345,18 +341,16 @@ function Leads() {
                 } catch (e) { toast.error((e as Error).message) }
               }}
             >
-              <Download className="mr-2 h-4 w-4" />Export
+              <Download className="mr-2 h-4 w-4" />Export leads
             </Button>
+            <RowMenu items={[{ label: 'Refresh', onSelect: () => { setLoading(true); load() } }]} />
           </div>
         }
       />
 
       {failure && (
-        <div className="rounded-ds-lg border border-destructive/30 bg-destructive/5 px-4 py-3">
-          <p className="text-sm font-semibold text-destructive">The leads did not load</p>
-          <p className="mt-1 text-[13px] text-muted-foreground">
-            This is not an empty pipeline, it is a failed request. {failure}
-          </p>
+        <div className="rounded-ds-lg border border-destructive/30 bg-destructive/5 px-ds-4 py-ds-3">
+          <p className="text-ds-body-sm text-destructive">The leads did not load: {failure}</p>
         </div>
       )}
 
@@ -379,7 +373,6 @@ function Leads() {
 
       <Panel
         title={payload ? `${leads.length.toLocaleString()} shown` : 'Leads'}
-        description="Change a status in the row. Click a lead for everything about it: the application, the merchant it became, its campaign and quotes."
         flush
         action={
           payload && payload.campaigns.length > 1 ? (
@@ -393,7 +386,7 @@ function Leads() {
           ) : undefined
         }
       >
-        <div className="px-6 pb-4">
+        <div className="px-ds-5 pb-ds-4">
           {loading && !payload ? (
             <div className="space-y-2 py-2">
               {[0, 1, 2, 3, 4].map(n => <Skeleton key={n} className="h-12 w-full rounded-ds-lg" />)}

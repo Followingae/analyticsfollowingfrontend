@@ -19,6 +19,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import {
@@ -41,7 +42,15 @@ import { proposalMotion } from "@/components/proposals/proposal-utils"
 
 export const dynamic = "force-dynamic"
 
-import { ProposalStatusBadge } from "@/components/proposals/ProposalStatusBadge"
+import { StatusChip, statusTone } from "@/components/console/primitives"
+import { useRouter } from "next/navigation"
+
+const STATUS_LABEL: Record<string, string> = {
+  draft: "Draft", building: "Building", pending_internal_review: "Internal review",
+  internal_changes_requested: "Changes requested", internally_approved: "Internally approved",
+  sent: "Sent", in_review: "In review", more_requested: "More requested",
+  approved: "Approved", rejected: "Rejected",
+}
 import { useAdminAccess } from "@/hooks/useAdminAccess"
 import { ProposalEmailDialog } from "@/components/proposals/ProposalEmailDialog"
 import { ClientsHubHeader } from "@/components/console/ClientsHubHeader"
@@ -51,6 +60,7 @@ import { useConfirm } from "@/components/console/confirm"
 export default function SuperadminProposalsPage() {
   const confirmAction = useConfirm()
   const { isSuperAdmin } = useAdminAccess()
+  const router = useRouter()
   const [proposals, setProposals] = useState<AdminProposal[]>([])
   const [emailProposalId, setEmailProposalId] = useState<string | null>(null)
   const [stats, setStats] = useState<AdminProposalStats | null>(null)
@@ -121,10 +131,10 @@ export default function SuperadminProposalsPage() {
 
   return (
     <SuperadminLayout>
-      <div className="space-y-6">
+      <div className="space-y-ds-5">
           {/* Header — shared with Clients, Prospects and Sourcing */}
           <ClientsHubHeader
-            note="Every quote we have written for a brand: what is still a draft, what is out with them, and what came back approved."
+            note="Quotes written for brands, from draft to approved."
             action={
               <Link href="/work/proposals/create">
                 <Button>
@@ -141,7 +151,7 @@ export default function SuperadminProposalsPage() {
               variants={proposalMotion.staggerContainer}
               initial="hidden"
               animate="visible"
-              className="grid gap-4 md:grid-cols-3"
+              className="grid gap-ds-4 md:grid-cols-3"
             >
               <motion.div variants={proposalMotion.staggerItem}>
                 <StandardMetricCard icon={FileText} label="Total" value={stats.total_proposals} subtitle="proposals" />
@@ -176,7 +186,7 @@ export default function SuperadminProposalsPage() {
           )}
 
           {/* Filter Bar */}
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-ds-4">
             <Select value={statusFilter} onValueChange={setStatusFilter}>
               <SelectTrigger className="w-48">
                 <SelectValue placeholder="Filter by status" />
@@ -245,7 +255,6 @@ export default function SuperadminProposalsPage() {
                         <span className="block py-10 text-center">
                           <FileText className="h-8 w-8 mx-auto text-muted-foreground/60 mb-3 block" />
                           <span className="text-sm font-medium mb-1 block text-foreground">No proposals found</span>
-                          <span className="text-xs text-muted-foreground mb-4 block">Create a proposal to get started</span>
                           <Link href="/work/proposals/create">
                             <Button variant="outline" size="sm">
                               <Plus className="mr-2 h-4 w-4" />
@@ -256,7 +265,8 @@ export default function SuperadminProposalsPage() {
                       }
                     >
                     {proposals.map((p) => (
-                      <TableRow key={p.id} className="group transition-colors duration-150 hover:bg-muted/50">
+                      <TableRow key={p.id} className="group cursor-pointer transition-colors duration-150 hover:bg-muted/50"
+                                onClick={() => router.push(`/work/proposals/${p.id}`)}>
                         <TableCell>
                           <Link
                             href={`/work/proposals/${p.id}`}
@@ -272,7 +282,7 @@ export default function SuperadminProposalsPage() {
                           {p.user_email || "--"}
                         </TableCell>
                         <TableCell>
-                          <ProposalStatusBadge status={p.status} />
+                          <StatusChip tone={statusTone(p.status)}>{STATUS_LABEL[p.status] ?? String(p.status).replace(/_/g, " ")}</StatusChip>
                         </TableCell>
                         <TableCell className="text-right tabular-nums text-sm">
                           <span className="font-medium">{p.selected_count}</span>
@@ -289,13 +299,13 @@ export default function SuperadminProposalsPage() {
                             ? new Date(p.deadline_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
                             : "--"}
                         </TableCell>
-                        <TableCell className="text-right">
+                        <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                               <Button
                                 variant="ghost"
                                 size="icon"
-                                className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity duration-150 data-[state=open]:opacity-100"
+                                className="h-8 w-8" aria-label="More"
                               >
                                 <MoreHorizontal className="h-4 w-4" />
                               </Button>
@@ -329,6 +339,7 @@ export default function SuperadminProposalsPage() {
                                 <Mail className="mr-2 h-3.5 w-3.5" />
                                 Send proposal email
                               </DropdownMenuItem>
+                              <DropdownMenuSeparator />
                               <DropdownMenuItem
                                 onClick={() => handleDelete(p.id, p.campaign_name || p.title || "Untitled")}
                                 className="text-destructive focus:text-destructive"
