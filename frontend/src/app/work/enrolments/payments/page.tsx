@@ -46,7 +46,7 @@ import {
   Loader2, Search, ShieldAlert, ShieldCheck, Banknote, Undo2, ExternalLink, Check, Download,
 } from "lucide-react"
 import { toast } from "sonner"
-import { PageHead } from "@/components/console/primitives"
+import { PageHead, StatusChip } from "@/components/console/primitives"
 import { CampaignsHubHeader } from "@/components/console/CampaignsHubHeader"
 import { fullName } from "@/lib/destinations"
 import {
@@ -132,7 +132,7 @@ function PaymentsPage() {
       <CampaignsHubHeader bare />
       <PageHead
         title={fullName('/work/enrolments/payments')}
-        sub="Everyone who has signed an agreement, and whether their money has gone out. Only creators who have signed appear here."
+        sub="Signed creators and whether their money has gone out."
         action={
           /* The only place the full IBAN appears. A file, pulled deliberately and logged
              against every creator in it, rather than an account number sitting on a screen
@@ -252,15 +252,11 @@ function CreatorCard({ row, onPay, onChanged }: {
           </div>
           <div className="mt-2">
             {row.payee_confirmed ? (
-              <Badge variant="outline" className="gap-1 border-emerald-500/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">
-                <ShieldCheck className="h-3 w-3" />
+              <StatusChip tone="good">
                 Payee confirmed{row.bank_last4 ? ` · ends ${row.bank_last4}` : ""}
-              </Badge>
+              </StatusChip>
             ) : (
-              <Badge variant="outline" className="gap-1 border-amber-500/20 bg-amber-500/10 text-amber-700 dark:text-amber-400">
-                <ShieldAlert className="h-3 w-3" />
-                Payee not confirmed yet
-              </Badge>
+              <StatusChip tone="warn">Payee not confirmed yet</StatusChip>
             )}
           </div>
         </div>

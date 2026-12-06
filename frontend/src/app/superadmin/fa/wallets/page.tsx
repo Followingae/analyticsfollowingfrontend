@@ -102,7 +102,7 @@ export default function FAWalletsPage() {
           <MoneyHubHeader bare />
           <PageHead
             title={shortName("/work/fa/wallets")}
-            sub="What every creator is holding: available now, cashback still clearing, and what they have earned and taken out over their whole time with us. All figures in AED."
+            sub="Every creator's balance: available, clearing, earned and withdrawn. In AED."
             action={
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />

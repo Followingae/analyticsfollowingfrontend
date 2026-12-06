@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
-import { PageHead } from "@/components/console/primitives"
+import { PageHead, StatusChip } from "@/components/console/primitives"
 import { FaPage, Failed, Loading, Nothing, TONE_BADGE, TONE_TEXT, type Tone } from "../_ui"
 import { Check, X, Clock, CheckCircle2, XCircle, Instagram } from "lucide-react"
 import { faWithdrawalApi } from "@/services/faAdminApi"
@@ -79,7 +79,7 @@ function WithdrawalRow({
         )}
       </div>
       <div className="flex shrink-0 items-center gap-2">
-        <Badge variant="outline" className={`capitalize ${TONE_BADGE[tone]}`}>{w.status}</Badge>
+        <StatusChip tone={tone}>{w.status}</StatusChip>
         {actionable && (
           <>
             <Button size="sm" variant="outline" onClick={() => onReject!(w.id)}>
@@ -171,7 +171,7 @@ export default function FAWithdrawalsPage() {
         <FaPage>
           <PageHead
             title="Withdrawals"
-            sub="Creators asking for their balance in the bank. Approving one sends the transfer, so check the IBAN against the name before you do."
+            sub="Balance payouts to approve. Check the IBAN against the name first."
           />
 
           <Tabs value={tab} onValueChange={(v) => setTab(v as TabKey)}>

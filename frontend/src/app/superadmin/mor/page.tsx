@@ -33,7 +33,7 @@ import {
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog'
-import { Panel, Stat } from '@/components/console/primitives'
+import { Panel, RowMenu, Stat, StatusChip, type Tone } from '@/components/console/primitives'
 import { MoneyHubHeader } from '@/components/console/MoneyHubHeader'
 import { toast } from 'sonner'
 import {
@@ -103,7 +103,7 @@ function Ops() {
       {failure && (
         <div className="rounded-ds-lg border border-destructive/30 bg-destructive/5 px-4 py-3">
           <p className="text-sm font-semibold text-destructive">This did not load</p>
-          <p className="mt-1 text-[13px] text-muted-foreground">
+          <p className="mt-1 text-ds-body-sm text-muted-foreground">
             Not an empty pipeline, a failed request. {failure}
           </p>
         </div>
@@ -205,6 +205,7 @@ function Ops() {
 
 /* ── the order list ─────────────────────────────────────────────────────────────────── */
 
+const CHIP_TONE: Record<string, Tone> = { draft: 'neutral', awaiting_payment: 'warn', funded: 'info', paid: 'good' }
 const STATUS_TONE: Record<string, string> = {
   draft: 'bg-black/[0.05] text-muted-foreground dark:bg-white/[0.08]',
   awaiting_payment: 'bg-[var(--tone-warn-wash)] text-[var(--tone-warn-ink)]',
@@ -289,14 +290,11 @@ function OrderTable({ orders, onOpen, showStatus }: {
               </TableCell>
               {showStatus && (
                 <TableCell>
-                  <Badge variant="secondary"
-                         className={cn('border-0 text-[11px]', STATUS_TONE[o.status] || '')}>
-                    {o.status.replace('_', ' ')}
-                  </Badge>
+                  <StatusChip tone={CHIP_TONE[o.status] ?? 'neutral'}>{o.status.replace('_', ' ')}</StatusChip>
                 </TableCell>
               )}
               <TableCell className="pr-6 text-right">
-                <Button variant="ghost" size="sm" className="h-7 px-2 text-xs">Open</Button>
+                <RowMenu items={[{ label: 'Open', onSelect: () => onOpen(o) }]} />
               </TableCell>
             </TableRow>
           ))}

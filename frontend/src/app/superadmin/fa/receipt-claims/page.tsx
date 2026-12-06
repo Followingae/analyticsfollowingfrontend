@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Check, X, Store, Clock, AlertCircle, ImageOff, ZoomIn } from "lucide-react"
-import { PageHead, Aed } from "@/components/console/primitives"
+import { PageHead, Aed, StatusChip } from "@/components/console/primitives"
 import { FaPage, Failed, Loading, Nothing, TONE_BADGE, TONE_TEXT } from "../_ui"
 import { faReceiptClaimApi } from "@/services/faAdminApi"
 import { toast } from "sonner"
@@ -33,10 +33,10 @@ const EMPTY_COPY: Record<string, string> = {
  * read nothing are different facts, and only one of them means "check this by hand".
  */
 function confidenceBadge(score: number | null) {
-  if (score == null) return <Badge variant="outline" className={TONE_BADGE.neutral}>Not scored</Badge>
+  if (score == null) return <StatusChip>Not scored</StatusChip>
   const pct = Math.round(score * 100)
   const tone = pct >= 80 ? "good" : pct >= 50 ? "warn" : "bad"
-  return <Badge variant="outline" className={TONE_BADGE[tone]}>{pct}% sure</Badge>
+  return <StatusChip tone={tone}>{pct}% sure</StatusChip>
 }
 
 export default function FAReceiptClaimsPage() {
@@ -109,7 +109,7 @@ export default function FAReceiptClaimsPage() {
         <FaPage>
           <PageHead
             title="Receipt claims"
-            sub="Creators photograph a till receipt, the scanner reads the merchant, the amount and the date, and you decide. Approving one creates the deliverables and puts the cashback in their wallet."
+            sub="Scanned till receipts to decide. Approving pays the cashback."
           />
 
           <Tabs value={activeTab} onValueChange={setActiveTab}>
@@ -210,13 +210,9 @@ export default function FAReceiptClaimsPage() {
                       </span>
                       {confidenceBadge(claim.ai_confidence_score)}
                       {claim.matched_merchant ? (
-                        <Badge variant="outline" className={TONE_BADGE.good}>
-                          Matches {claim.matched_merchant}
-                        </Badge>
+                        <StatusChip tone="good">Matches {claim.matched_merchant}</StatusChip>
                       ) : (
-                        <Badge variant="outline" className={TONE_BADGE.bad}>
-                          No campaign matches this merchant
-                        </Badge>
+                        <StatusChip tone="bad">No campaign matches this merchant</StatusChip>
                       )}
                       {claim.cashback_amount > 0 && (
                         <span className={`font-medium ${TONE_TEXT.good}`}>

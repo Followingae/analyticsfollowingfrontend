@@ -12,7 +12,7 @@ export default function SuperadminBillingPage() {
   return (
     <SuperadminLayout>
       <div className="space-y-ds-5">
-        <MoneyHubHeader />
+        <MoneyHubHeader bare />
         <SuperadminBilling />
       </div>
     </SuperadminLayout>

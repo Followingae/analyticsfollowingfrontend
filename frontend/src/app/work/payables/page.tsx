@@ -27,7 +27,7 @@ import {
   ChevronRight, CheckCircle2, X, Mail, Phone, MapPin, Landmark, FileText, ExternalLink, Copy,
 } from 'lucide-react'
 import { PayoutRunsPanel } from '@/components/money/PayoutRuns'
-import { Aed, Stat, StatGrid } from '@/components/console/primitives'
+import { Aed, RowMenu, Stat, StatGrid, StatusChip, type Tone } from '@/components/console/primitives'
 import { Owner } from '@/components/console/surfaces'
 import { useConfirm } from '@/components/console/confirm'
 import { MoneyHubHeader } from '@/components/console/MoneyHubHeader'
@@ -67,6 +67,7 @@ const aedNum = (n: number | null | undefined) =>
 const day = (iso?: string | null) =>
   !iso ? '' : new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
 
+const STATUS_TONE: Record<string, Tone> = { owed: 'warn', approved: 'info', paid: 'good', cancelled: 'neutral' }
 const TONE: Record<string, string> = {
   owed: 'border-transparent bg-[var(--tone-warn-wash)] text-[var(--tone-warn-ink)]',
   approved: 'border-transparent bg-[var(--tone-info-wash)] text-[var(--tone-info-ink)]',
@@ -349,23 +350,11 @@ function Payables() {
           sub="What we agreed with each creator, what has gone out, and what is left."
           action={
             <>
-              {showRuns && (
-                <Button variant="outline"
-                        onClick={() => document.getElementById('runs')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
-                  <Banknote className="mr-1.5 h-4 w-4" />Payout runs
-                </Button>
-              )}
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="outline" disabled={!items.length}>
-                    <Download className="mr-1.5 h-4 w-4" />Export
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem onClick={exportByCreator}>One line per creator</DropdownMenuItem>
-                  <DropdownMenuItem onClick={exportEveryPayment}>Every payment</DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+              <RowMenu label="More" items={[
+                showRuns && { label: 'Payout runs', onSelect: () => document.getElementById('runs')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) },
+                { label: 'Export, one line per creator', disabled: !items.length, onSelect: exportByCreator },
+                { label: 'Export, every payment', disabled: !items.length, onSelect: exportEveryPayment },
+              ]} />
               <Button onClick={() => setOpen(true)}>
                 <Plus className="mr-1.5 h-4 w-4" />Record a payment
               </Button>
@@ -377,8 +366,7 @@ function Payables() {
           <div className="space-y-3">
             <p className="text-sm font-medium">Could not load creator payments.</p>
             <p className="max-w-[65ch] text-sm text-muted-foreground">
-              {failure}. This is not an empty book: there may be a creator owed money today who
-              is not on screen.
+              {failure}. Not an empty book.
             </p>
             <Button variant="outline" size="sm" onClick={load}>Try again</Button>
           </div>
@@ -583,9 +571,9 @@ function Payables() {
                                 </p>
                               </div>
                               <span className="w-24 text-right font-medium tabular-nums"><Aed>{aedNum(amt(r))}</Aed></span>
-                              <Badge variant="outline" className={cn('w-24 justify-center whitespace-nowrap', TONE[r.status])}>
-                                {WORD[r.status] ?? r.status}
-                              </Badge>
+                              <span className="flex w-24 justify-center">
+                                <StatusChip tone={STATUS_TONE[r.status] ?? 'neutral'}>{WORD[r.status] ?? r.status}</StatusChip>
+                              </span>
                               <div className="w-28 text-right">
                                 {canPay && r.status === 'owed' && (
                                   <Button size="sm" variant="ghost" disabled={busy} onClick={() => clear([r], 'approved')}>Approve</Button>
@@ -758,9 +746,9 @@ function CreatorCard({ card, onRetry }: { card: any; onRetry: () => void }) {
         <div className="flex items-center justify-between gap-2">
           <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Bank details</p>
           {bank && (
-            <Badge variant="outline" className={cn('capitalize', BANK_TONE[bank.status] || BANK_TONE.pending)}>
+            <StatusChip tone={bank.status === 'confirmed' ? 'good' : bank.status === 'rejected' ? 'bad' : 'warn'}>
               {bank.status === 'confirmed' ? 'Confirmed' : bank.status === 'rejected' ? 'Sent back' : 'Not confirmed'}
-            </Badge>
+            </StatusChip>
           )}
         </div>
         {bank ? (
