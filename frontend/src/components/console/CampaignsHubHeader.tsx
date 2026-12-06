@@ -31,7 +31,6 @@ import { Panel } from '@/components/console/primitives'
 const TABS: HubTab[] = [
   { label: 'All campaigns', href: '/work/campaigns', module: 'campaigns' },
   { label: 'App campaigns', href: '/work/fa/campaigns', module: 'fa' },
-  { href: '/ops/campaigns', module: 'operations' },
   { label: 'Reports', href: '/work/report-campaigns', module: 'campaigns' },
   /* Who is late, grouped by the campaign they are late on. The pipeline answers the same
      question across every brand at once; this is the view from inside one. */
@@ -82,7 +81,7 @@ const STAGES: Stage[] = [
   { key: 'sourcing',    label: 'Sourcing',    hint: 'Finding the creators',    href: '/work/areas', module: 'influencers' },
   { key: 'proposal',    label: 'Proposal',    hint: 'With the client',         href: '/work/proposals', module: 'proposals' },
   { key: 'paperwork',   label: 'Paperwork',   hint: 'Agreement and advance',   href: '/work/brands', module: 'clients' },
-  { key: 'live',        label: 'Live',        hint: 'Being delivered now',     href: '/ops/campaigns', module: 'operations' },
+  { key: 'live',        label: 'Live',        hint: 'Being delivered now',     href: '/work/campaigns', module: 'campaigns' },
   { key: 'report',      label: 'Report',      hint: 'Measured and shared',     href: '/work/report-campaigns', module: 'campaigns' },
   /* The cell counts UNPAID invoices, and it was captioned "Paid", which reads backwards:
      the bigger the number the worse the news. */

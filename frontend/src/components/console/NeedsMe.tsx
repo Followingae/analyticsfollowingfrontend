@@ -33,8 +33,8 @@ export function NeedsMe({ className }: { className?: string }) {
           Needs you
           <span className={cn("inline-flex h-6 min-w-6 items-center justify-center rounded-full px-2 text-xs font-semibold tabular-nums", LIME)}>{d.total}</span>
         </h2>
-        <Link href="/work/jobs" className="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground">
-          All jobs<ArrowRight className="h-3 w-3" />
+        <Link href="/work/areas" className="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground">
+          All briefs<ArrowRight className="h-3 w-3" />
         </Link>
       </div>
       <div className="flex flex-col">

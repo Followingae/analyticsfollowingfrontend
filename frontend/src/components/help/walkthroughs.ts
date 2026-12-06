@@ -456,7 +456,7 @@ export const WALKTHROUGHS: Walkthrough[] = [
     steps: [
       { goto: '/work/inbox', title: 'What is waiting',
         body: 'Content to check sits in your Inbox with everything else needing a decision.' },
-      { goto: '/ops/campaigns', title: 'The stages',
+      { goto: '/work/fa/deliverables', title: 'The stages',
         body: 'Idea, drafting, waiting for approval, approved, filming, in review, ready, posted.' },
       { title: 'Stuck for days is your warning',
         body: 'A creator who has not started two days before the deadline will miss it. Call, do not message.' },

@@ -96,8 +96,6 @@ const OPERATOR_NAV: NavEntry[] = [
   { href: "/work/enrolments", icon: ListChecks, module: "influencers", who: "cost",
     keywords: "agreements paperwork addresses" },
   { href: "/work/enrolments/payments", icon: Banknote, module: "influencers", who: "cost", full: true },
-  { href: "/ops/campaigns", icon: ClipboardCheck, module: "operations",
-    keywords: "workstreams deliverables concepts ops operations" },
   { href: "/work/report-campaigns", icon: FileText, module: "campaigns", keywords: "report campaigns results" },
   { href: "/work/chasing", icon: List, module: "campaigns", keywords: "late content rate chasing overdue" },
   { href: "/work/fa/campaigns", icon: Megaphone, module: "fa", keywords: "fa barter cashback paid deal" },
@@ -140,7 +138,6 @@ const OPERATOR_NAV: NavEntry[] = [
   { href: "/work/fa/merchants", icon: Store, module: "fa" },
   { href: "/work/fa/ad-banners", icon: ImageIcon, module: "fa", keywords: "ad banners promos" },
   { href: "/work/fa/notifications", icon: Bell, module: "fa", keywords: "app notifications push" },
-  { href: "/work/operations", icon: ListChecks, module: "operations", keywords: "operations queues backlog" },
 
   // Company and settings
   { href: "/work/goals", icon: Target, keywords: "goals daily targets pace monthly rules" },

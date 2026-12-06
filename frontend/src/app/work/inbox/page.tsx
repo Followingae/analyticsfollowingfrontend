@@ -364,7 +364,7 @@ export default function InboxPage() {
       count: unpriced.length },
     { label: 'Brand rosters', href: '/work/areas', module: 'influencers' },
     { label: 'Proposals', href: '/work/proposals', module: 'proposals', count: proposals.length },
-    { label: 'Everything in flight', href: '/work/operations', module: 'operations' },
+    { label: 'Everything in flight', href: '/work/campaigns', module: 'campaigns' },
   ]
 
   const head = (
