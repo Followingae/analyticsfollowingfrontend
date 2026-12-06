@@ -8,9 +8,9 @@ import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { planTierLabel } from "@/lib/plan-tier"
 import { HelpLifebuoy } from "@/components/help/HelpLifebuoy"
-import { usePathname } from "next/navigation"
+import { usePathname, useSearchParams } from "next/navigation"
 import { useEnhancedAuth } from "@/contexts/EnhancedAuthContext"
-import React, { useState, useEffect } from "react"
+import React, { Suspense, useState, useEffect } from "react"
 import { Crown, Coins, LogOut, Search } from "lucide-react"
 import {
   AlertDialog,
@@ -36,6 +36,7 @@ import { NotificationBell } from '@/components/ui/notification'
 import { CreatorMessagesWidget } from '@/components/campaigns/fa/CreatorMessagesWidget'
 import { useNotifications } from '@/contexts/NotificationContext'
 import { getRouteTrail } from '@/lib/routeRegistry'
+import { listHref, rememberPlace, useCrumbNames } from '@/lib/consoleTrail'
 import { useViewOnly } from '@/lib/viewOnly'
 import {
   Breadcrumb,
@@ -47,6 +48,14 @@ import {
 } from '@/components/ui/breadcrumb'
 import Link from 'next/link'
 
+/** Remembers each console address so crumbs and Back return to a list as it was left. */
+function TrailRecorder() {
+  const pathname = usePathname() || '/'
+  const search = useSearchParams()?.toString() || ''
+  useEffect(() => { rememberPlace(pathname, search) }, [pathname, search])
+  return null
+}
+
 export function SiteHeader() {
   const pathname = usePathname()
   const router = useRouter()
@@ -57,7 +66,13 @@ export function SiteHeader() {
   const { notifications, unreadCounts, markAsRead, markAllAsRead } = useNotifications()
 
   // Registry-driven breadcrumb trail (covers brand + operator routes)
-  const trail = getRouteTrail(pathname || '/')
+  const nameOf = useCrumbNames()
+  // A record crumb reads its name once the page has it; a list crumb keeps its filters.
+  const trail = getRouteTrail(pathname || '/').map((c) => ({
+    ...c,
+    title: c.title === 'Details' ? (nameOf(c.href.split('/').pop() || '') ?? c.title) : c.title,
+    href: c.isLast ? c.href : listHref(c.href),
+  }))
 
   const [teamContext, setTeamContext] = useState<TeamContext | null>(null)
   const [contextLoading, setContextLoading] = useState(true)
@@ -170,6 +185,7 @@ export function SiteHeader() {
             beside it. This bar used to greet them again 60px above that, in 14px grey, so
             the one warm moment on the page was immediately undercut by a smaller copy of
             itself. The page keeps the greeting; the bar does not repeat it. */}
+        <Suspense fallback={null}><TrailRecorder /></Suspense>
         {!isDashboard && trail.length > 0 && (
           <Breadcrumb className="min-w-0">
             <BreadcrumbList className="flex-nowrap text-sm">

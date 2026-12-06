@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import { useBack, useCrumbName } from "@/lib/consoleTrail"
 import { SuperadminLayout } from '@/components/layouts/SuperadminLayout';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ClientLog } from '@/components/clients/ClientLog';
@@ -168,6 +169,8 @@ function ClientDetailPage() {
   const teamId = params.teamId as string;
 
   const [client, setClient] = useState<any>(null);
+  useCrumbName(teamId, client?.company_name || client?.name);
+  const back = useBack('/work/clients');
   const [scope, setScope] = useState<ScopeCampaign[]>([]);
   const [scopeSummary, setScopeSummary] = useState<any>({});
   const [finance, setFinance] = useState<FinanceSummary | null>(null);
@@ -392,7 +395,7 @@ function ClientDetailPage() {
       <SuperadminLayout>
         <div className="flex-1 space-y-3">
           <Button variant="ghost" size="sm" className="-ml-2 gap-1.5"
-                  onClick={() => router.push('/work/clients')}>
+                  onClick={back}>
             <ArrowLeft className="h-4 w-4" />Back to clients
           </Button>
           <p className="text-sm font-medium">Could not open this client.</p>
@@ -411,7 +414,7 @@ function ClientDetailPage() {
       <SuperadminLayout>
         <div className="flex-1 space-y-3">
           <Button variant="ghost" size="sm" className="-ml-2 gap-1.5"
-                  onClick={() => router.push('/work/clients')}>
+                  onClick={back}>
             <ArrowLeft className="h-4 w-4" />Back to clients
           </Button>
           <p className="text-sm text-muted-foreground">
@@ -426,7 +429,7 @@ function ClientDetailPage() {
     <SuperadminLayout><div className="flex-1 space-y-6">
       {/* Header */}
       <div className="flex items-center gap-4">
-        <Button variant="ghost" size="icon" onClick={() => router.push('/work/clients')}>
+        <Button variant="ghost" size="icon" onClick={back}>
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <div className="relative group">

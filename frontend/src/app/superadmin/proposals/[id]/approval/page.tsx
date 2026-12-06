@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
+import { useCrumbName } from "@/lib/consoleTrail"
 import { SuperadminLayout } from '@/components/layouts/SuperadminLayout'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -54,6 +55,7 @@ export default function ProposalApprovalPage() {
   const confirmAction = useConfirm()
 
   const [ws, setWs] = useState<any>(null)
+  useCrumbName(proposalId, ws?.proposal?.campaign_name || ws?.proposal?.title)
   /* A barter proposal pays creators in product, which changes two things on this screen:
      the picker opens narrowed to people who take barter, and a creator who has not agreed
      is badged, because the client is only ever served the ones who have. */
@@ -174,7 +176,7 @@ export default function ProposalApprovalPage() {
       <div className="flex-1 space-y-6">
         {/* Header */}
         <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" onClick={() => router.push('/work/proposals')}>
+          <Button variant="ghost" size="icon" onClick={() => router.push(`/work/proposals/${proposalId}`)}>
             <ArrowLeft className="h-4 w-4" />
           </Button>
           <div className="space-y-2">

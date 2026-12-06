@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react"
 import { useParams, useRouter } from "next/navigation"
+import { useBack, useCrumbName } from "@/lib/consoleTrail"
 import { SuperadminLayout } from "@/components/layouts/SuperadminLayout"
 import { adminProposalApi, AdminProposalDetail, AdminProposalInfluencer } from "@/services/adminProposalMasterApi"
 import { toast } from "sonner"
@@ -74,6 +75,8 @@ import { ConfirmationPanel } from '@/components/superadmin/proposals/Confirmatio
 import { ReopenProposal } from '@/components/superadmin/proposals/ReopenProposal'
 import { SettleAndOpen } from '@/components/superadmin/proposals/SettleAndOpen'
 import { AddOnUptake } from '@/components/superadmin/proposals/AddOnUptake'
+import { ClientSheetDialog } from '@/components/superadmin/proposals/ClientSheetDialog'
+import { proposalToolsApi } from '@/services/proposalToolsApi'
 
 export const dynamic = "force-dynamic"
 
@@ -107,6 +110,9 @@ export default function ProposalDetailPage() {
   const id = params.id as string
 
   const [data, setData] = useState<AdminProposalDetail | null>(null)
+  useCrumbName(id, data?.proposal?.title || data?.proposal?.campaign_name)
+  const back = useBack("/work/proposals")
+  const [sheetOpen, setSheetOpen] = useState(false)
   const [loading, setLoading] = useState(true)
   /* A read that broke is not a proposal that does not exist, and it is not a roster of
      nobody priced at zero. Tracked so neither claim can be made from a 500. */
@@ -332,7 +338,7 @@ export default function ProposalDetailPage() {
       <SuperadminLayout>
         <div className="min-h-[400px]">
           <Failed what="this proposal" onRetry={loadDetail} />
-          <Button variant="outline" onClick={() => router.push("/work/proposals")}>
+          <Button variant="outline" onClick={back}>
             <ArrowLeft className="mr-2 h-4 w-4" />
             Back to Proposals
           </Button>
@@ -346,7 +352,7 @@ export default function ProposalDetailPage() {
       <SuperadminLayout>
         <div className="flex flex-col items-center justify-center min-h-[400px] gap-4">
           <p className="text-muted-foreground">Proposal not found</p>
-          <Button variant="outline" onClick={() => router.push("/work/proposals")}>
+          <Button variant="outline" onClick={back}>
             <ArrowLeft className="mr-2 h-4 w-4" />
             Back to Proposals
           </Button>
@@ -412,7 +418,7 @@ export default function ProposalDetailPage() {
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={() => router.push("/work/proposals")}
+                onClick={back}
               >
                 <ArrowLeft className="mr-1 h-4 w-4" />
                 Back
@@ -455,6 +461,25 @@ export default function ProposalDetailPage() {
                   >
                     Edit
                   </Button>
+                )}
+                {/* Leadership only: the sheet carries cost, and the client sheet is ours to send. */}
+                {showCost && (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="outline" size="sm" aria-label="More">
+                        <MoreHorizontal className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem onClick={() => setSheetOpen(true)}>
+                        Add creators from a client sheet
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => proposalToolsApi.downloadClientSheet(id)
+                        .catch((e: Error) => toast.error(e.message))}>
+                        Download client sheet
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 )}
                 {canSend && (
                   <Button variant="outline" size="sm" disabled={sending} onClick={handleSend}>
@@ -578,6 +603,7 @@ export default function ProposalDetailPage() {
         {/* ================================================================= */}
         {/* 4. CONFIRMATION — locking it, or the receipt once it is locked     */}
         {/* ================================================================= */}
+        <ClientSheetDialog proposalId={id} open={sheetOpen} onOpenChange={setSheetOpen} onAdded={loadDetail} />
         <ConfirmationPanel proposalId={id} />
 
         {/* The client has said yes and no campaign is open yet: settle what we pay each

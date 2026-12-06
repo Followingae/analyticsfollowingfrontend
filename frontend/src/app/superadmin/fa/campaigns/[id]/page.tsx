@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useMemo } from "react"
 import { useParams, useRouter } from "next/navigation"
+import { useBack, useCrumbName } from "@/lib/consoleTrail"
 import { AuthGuard } from "@/components/AuthGuard"
 import { SuperAdminInterface } from "@/components/admin/SuperAdminInterface"
 import { Button } from "@/components/ui/button"
@@ -74,6 +75,8 @@ export default function FACampaignFunnelPage() {
   const router = useRouter()
   const [loading, setLoading] = useState(true)
   const [campaign, setCampaign] = useState<any>(null)
+  useCrumbName(id, campaign?.name)
+  const back = useBack("/work/fa/campaigns")
   const [counts, setCounts] = useState<Record<string, number>>({})
   const [creators, setCreators] = useState<FunnelCreator[]>([])
   const [bucket, setBucket] = useState<string>("all")
@@ -157,7 +160,7 @@ export default function FACampaignFunnelPage() {
         <FaPage>
           <div className="flex flex-wrap items-center justify-between gap-ds-3">
             <div className="flex items-center gap-ds-3 min-w-0">
-              <Button size="sm" variant="ghost" onClick={() => router.push("/work/fa/campaigns")}>
+              <Button size="sm" variant="ghost" onClick={back}>
                 <ArrowLeft className="h-4 w-4" />
               </Button>
               <div className="min-w-0 flex-1">
