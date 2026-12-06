@@ -52,6 +52,10 @@ import {
   Monitor,
   Smartphone,
   FileSignature,
+  CalendarDays,
+  Clapperboard,
+  LineChart,
+  Receipt,
 } from "lucide-react"
 
 type Child = { title: string; url: string; show?: boolean; badge?: string }
@@ -121,6 +125,7 @@ export function SuperAdminSidebar({ ...props }: React.ComponentProps<typeof Side
         ] },
       // The server refuses everyone but the superadmin.
       { title: "Inbox", url: "/work/desk", icon: Mail, show: isSuperAdmin },
+      { title: "Calendar", url: "/work/calendar", icon: CalendarDays, show: true },
       { title: "Guide", url: "/work/guide", icon: BookOpen, show: true },
     ] },
     { label: "Sell", entries: [
@@ -151,6 +156,7 @@ export function SuperAdminSidebar({ ...props }: React.ComponentProps<typeof Side
       { title: "Client lists", url: "/work/areas", icon: Users, show: m("influencers"), badge: "areas" },
       { title: "Coverage", url: "/work/coverage", icon: BarChart3, show: m("influencers") },
       { title: "ScoutOutreach", url: "/work/scout", icon: Radar, show: m("influencers") && (leadership || talentOnly) },
+      { title: "Castings", url: "/work/castings", icon: Clapperboard, show: m("influencers") },
       { title: "Reliability", url: "/work/fa/reliability", icon: ShieldCheck, show: m("fa") && canSeeMargin },
     ] },
     { label: "Deliver", entries: [
@@ -167,6 +173,8 @@ export function SuperAdminSidebar({ ...props }: React.ComponentProps<typeof Side
       { title: "Affiliate links", url: "/work/affiliate-links", icon: Link2, show: m("campaigns") },
     ] },
     { label: "Finance", entries: [
+      { title: "Business", url: "/work/business", icon: LineChart, show: canSeeMargin },
+      { title: "Receivables", url: "/work/receivables", icon: Receipt, show: canSeeMargin },
       { title: "Creator payments", url: "/work/payables", icon: Wallet, show: m("influencers") && canSeeCost, badge: "payables",
         children: [
           { title: "By creator", url: "/work/payables" },
@@ -192,6 +200,7 @@ export function SuperAdminSidebar({ ...props }: React.ComponentProps<typeof Side
         children: [
           { title: "Sending", url: "/work/notifications" },
           { title: "WhatsApp", url: "/work/whatsapp" },
+          { title: "Automations", url: "/work/automations", show: canSeeMargin },
         ] },
       { title: "Office screens", url: "/work/system/displays", icon: Monitor, show: leadership },
       { title: "Creator app", url: "/work/fa", icon: Bell, show: m("fa") && leadership,

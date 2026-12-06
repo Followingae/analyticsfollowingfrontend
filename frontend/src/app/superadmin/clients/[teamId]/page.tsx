@@ -10,6 +10,7 @@ import { LogBoard } from '@/components/log/LogBoard';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { AddClientLoginButton } from '@/components/console/LoginButtons';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Progress } from '@/components/ui/progress';
@@ -474,6 +475,7 @@ function ClientDetailPage() {
           />
         </div>
         <div className="flex shrink-0 items-center gap-2">
+          <AddClientLoginButton teamId={teamId} clientName={client.company_name || client.name} />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="sm" className="gap-1.5">
