@@ -21,6 +21,16 @@ import {
 import { useEnhancedAuth } from "@/contexts/EnhancedAuthContext"
 import { useAdminAccess } from "@/hooks/useAdminAccess"
 import { fullName, hintFor, shortName } from "@/lib/destinations"
+import { consoleSearch, type SearchGroups } from "@/services/consoleSearchApi"
+
+/** Server search groups, in the order they show. */
+const SEARCH_GROUPS: { key: keyof SearchGroups; heading: string; icon: React.ElementType }[] = [
+  { key: "clients", heading: "Clients", icon: Building2 },
+  { key: "creators", heading: "Creators", icon: Users },
+  { key: "proposals", heading: "Proposals", icon: FileText },
+  { key: "campaigns", heading: "Campaigns", icon: Megaphone },
+  { key: "app_campaigns", heading: "App Campaigns", icon: Store },
+]
 
 type CmdEntry = { title: string; href: string; icon: React.ElementType; keywords?: string }
 
@@ -77,6 +87,8 @@ const OPERATOR_NAV: NavEntry[] = [
   { href: "/work/manual", icon: BookOpen, keywords: "team manual how work moves deck induction" },
 
   // Work
+  { href: "/work/jobs", icon: ListChecks, anyOf: ["clients", "campaigns"], keywords: "jobs briefs start to paid" },
+  { href: "/work/merchants", icon: Store, module: "clients", keywords: "merchants programme trial self serve" },
   { href: "/work/pipeline", icon: ClipboardCheck, anyOf: ["campaigns", "influencers"],
     keywords: "ladder delivery owe next" },
   { href: "/work/clients", icon: Building2, module: "clients" },
@@ -154,8 +166,10 @@ const OPERATOR_NAV: NavEntry[] = [
 ]
 
 /** Not a console destination, so it carries its own name. */
-const OPERATOR_EXTRA: (CmdEntry & { module?: string })[] = [
+const OPERATOR_EXTRA: (CmdEntry & { module?: string; anyOf?: string[] })[] = [
   { title: "Show me how", href: "/how", icon: BookOpen },
+  { title: "Brand briefs", href: "/work/briefs", icon: FileText, anyOf: ["clients", "influencers"], keywords: "briefs brand brief" },
+  { title: "Office TV", href: "/work/tv", icon: LayoutDashboard, module: "displays", keywords: "tv office screens wall" },
 ]
 
 /** Things to start, not places to go. An action that only opened a screen already listed
@@ -173,6 +187,8 @@ const OPERATOR_ACTIONS: (CmdEntry & { module?: string })[] = [
 
 export function GlobalCommandPalette() {
   const [open, setOpen] = useState(false)
+  const [query, setQuery] = useState("")
+  const [found, setFound] = useState<SearchGroups>({})
   const router = useRouter()
   const { user } = useEnhancedAuth()
   const { can, isSuperAdmin, role, isStaff, isFullAccessStaff, staffRole, canSeeCost, canSeeMargin } =
@@ -207,6 +223,19 @@ export function GlobalCommandPalette() {
     }
   }, [])
 
+  // Names: two letters or more asks the server, after a short pause in typing.
+  useEffect(() => {
+    const q = query.trim()
+    if (!open || !isOperator || q.length < 2) { setFound({}); return }
+    const ctl = new AbortController()
+    const t = setTimeout(() => {
+      consoleSearch(q, ctl.signal).then(setFound).catch(() => {})
+    }, 200)
+    return () => { clearTimeout(t); ctl.abort() }
+  }, [query, open, isOperator])
+
+  useEffect(() => { if (!open) setQuery("") }, [open])
+
   const go = useCallback(
     (href: string) => {
       setOpen(false)
@@ -235,17 +264,39 @@ export function GlobalCommandPalette() {
         // The destination's own hint is searchable too, so "bank file" finds Payout runs.
         keywords: [e.keywords, hintFor(e.href)].filter(Boolean).join(" "),
       })),
-    ...OPERATOR_EXTRA.filter((e) => !e.module || can(e.module as never)),
+    ...OPERATOR_EXTRA.filter((e) => (!e.module || can(e.module as never)) &&
+                                    (!e.anyOf || e.anyOf.some((m) => can(m as never)))),
   ]
   const operatorActions = OPERATOR_ACTIONS.filter((e) => !e.module || can(e.module as never))
 
   return (
     <CommandDialog open={open} onOpenChange={setOpen} title="Command palette" description="Jump anywhere">
-      <CommandInput placeholder="Where to? Type a page or action…" />
+      <CommandInput
+        value={query}
+        onValueChange={setQuery}
+        placeholder={isOperator ? "Where to? A page, a client, a creator, a proposal" : "Where to? Type a page or action"}
+      />
       <CommandList>
         <CommandEmpty>No results.</CommandEmpty>
         {isOperator ? (
           <>
+            {SEARCH_GROUPS.map(({ key, heading, icon: Icon }) => {
+              const hits = found[key] || []
+              if (!hits.length) return null
+              return (
+                <CommandGroup key={key} heading={heading}>
+                  {hits.map((h) => (
+                    // The query is a keyword so a match on a handle or a campaign name still shows.
+                    <CommandItem key={`${key}-${h.id}`} value={`${key} ${h.id} ${h.title}`}
+                                 keywords={[query]} onSelect={() => go(h.href)}>
+                      <Icon className="h-4 w-4" />
+                      <span className="truncate">{h.title}</span>
+                      {h.sub && <span className="ml-auto truncate text-xs text-muted-foreground">{h.sub}</span>}
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              )
+            })}
             <CommandGroup heading="Go to">
               {operatorNav.map((e) => (
                 <CommandItem key={e.href} keywords={e.keywords?.split(" ")} onSelect={() => go(e.href)}>

@@ -3,6 +3,8 @@
 import { AuthGuard } from "@/components/AuthGuard"
 import { useNotifications } from "@/contexts/NotificationContext"
 import { BrandUserInterface } from "@/components/brand/BrandUserInterface"
+import { SuperadminLayout } from "@/components/layouts/SuperadminLayout"
+import { useAdminAccess } from "@/hooks/useAdminAccess"
 import { Button } from "@/components/ui/button"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Page, PageHead, ListRow, Nothing } from "@/components/brand/primitives"
@@ -75,6 +77,9 @@ const CATEGORY_TABS: CategoryTab[] = [
 
 export default function NotificationsPage() {
   const router = useRouter()
+  // Staff read their bells inside the console, not the brand app.
+  const { isSuperAdmin, isStaff, role } = useAdminAccess()
+  const Shell = (isSuperAdmin || isStaff || role === 'admin') ? SuperadminLayout : BrandUserInterface
   const {
     notifications,
     unreadCounts,
@@ -132,7 +137,7 @@ export default function NotificationsPage() {
 
   return (
     <AuthGuard requireAuth={true}>
-      <BrandUserInterface>
+      <Shell>
         {/* Density tier: SCANNING. The rows are the page, so the air goes to the page
             margin and the rail, never between the rows. Two nested cards came off: the
             category rail was a card of buttons and the feed was a card of rows, so every
@@ -248,7 +253,7 @@ export default function NotificationsPage() {
 
           </div>
         </Page>
-      </BrandUserInterface>
+      </Shell>
     </AuthGuard>
   )
 }

@@ -28,6 +28,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
+import { useCrumbName } from "@/lib/consoleTrail"
 import { AlertTriangle, Loader2 } from 'lucide-react'
 import { SuperadminLayout } from '@/components/layouts/SuperadminLayout'
 import { Hub, type HubTab } from '@/components/console/Hub'
@@ -67,6 +68,7 @@ export default function CampaignLayout({ children }: { children: React.ReactNode
   const campaignId = useParams().campaignId as string
   const router = useRouter()
   const [head, setHead] = useState<Header | null>(null)
+  useCrumbName(campaignId, head?.campaign?.name)
   const [failed, setFailed] = useState(false)
   const [loading, setLoading] = useState(true)
 
