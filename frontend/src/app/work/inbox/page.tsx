@@ -31,7 +31,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { ArrowRight, ArrowUpDown, CheckCircle2, Clock, Layers, TimerOff } from 'lucide-react'
 import { Hub, type HubTab } from '@/components/console/Hub'
 import { fullName } from '@/lib/destinations'
-import { Empty, PageHead, Panel, Row, Stat, StatGrid, type Tone } from '@/components/console/primitives'
+import { Empty, PageHead, Panel, Row, RowMenu, Stat, StatGrid, StatusChip, type Tone } from '@/components/console/primitives'
 import { useAdminAccess } from '@/hooks/useAdminAccess'
 import { fetchWithAuth } from '@/utils/apiInterceptor'
 import { API_CONFIG } from '@/config/api'
@@ -373,18 +373,19 @@ export default function InboxPage() {
          names for one place, which is the thing destinations.ts exists to prevent. The name
          is read from there now, like every other screen's. */
       title={fullName('/work/inbox')}
-      sub="Everything waiting on a decision from you. Longest wait first."
+      sub="Waiting on a decision from you."
       tabs={tabs}
       action={
-        <Button variant="outline" size="sm" onClick={() => setOrder(o => o === 'oldest' ? 'newest' : 'oldest')}>
-          <ArrowUpDown className="mr-1.5 h-4 w-4" />
-          {order === 'oldest' ? 'Longest waiting first' : 'Newest first'}
-        </Button>
+        <div className="flex items-center gap-ds-2">
+          <Button variant="outline" size="sm" onClick={() => setOrder(o => o === 'oldest' ? 'newest' : 'oldest')}>
+            <ArrowUpDown className="mr-1.5 h-4 w-4" />
+            {order === 'oldest' ? 'Longest waiting first' : 'Newest first'}
+          </Button>
+          <RowMenu items={[{ label: 'Refresh', onSelect: load, disabled: loading }]} />
+        </div>
       }
     >
-      <div className="flex justify-end">
-        <Button variant="ghost" size="sm" onClick={load} disabled={loading}>Refresh</Button>
-      </div>
+      {null}
     </Hub>
   )
 
@@ -393,7 +394,7 @@ export default function InboxPage() {
       <SuperadminLayout>
         {/* The loaded band draws no box per figure, so the skeleton does not promise one. */}
         <div className="space-y-ds-5">
-          <PageHead title={fullName('/work/inbox')} sub="Everything waiting on a decision from you. Longest wait first." />
+          <PageHead title={fullName('/work/inbox')} sub="Waiting on a decision from you." />
           <div className="-mx-ds-2 grid gap-x-ds-5 gap-y-ds-4 sm:grid-cols-2 xl:grid-cols-3">
             {[0, 1, 2].map(i => (
               <div key={i} className="space-y-ds-2 px-ds-2 py-ds-2">
@@ -420,10 +421,7 @@ export default function InboxPage() {
           {head}
           <div className="space-y-ds-2 py-ds-5 text-center">
             <p className="text-ds-subheading">Nothing is waiting on you</p>
-            <p className="text-sm font-medium">Nothing here needs a decision from you.</p>
-            <p className="mx-auto max-w-md text-sm text-muted-foreground">
-              Your work starts on Today and with your brands.
-            </p>
+            <p className="text-ds-body-sm text-muted-foreground">Your work starts on Today and with your brands.</p>
             <div className="flex justify-center gap-ds-2 pt-ds-2">
               <Button variant="outline" size="sm" onClick={() => router.push('/work/today')}>
                 Today
@@ -474,11 +472,7 @@ export default function InboxPage() {
           <div className="flex flex-col items-center gap-ds-2 py-ds-6 text-center">
             <CheckCircle2 className="h-8 w-8 text-[var(--tone-good-dot)]" />
             <p className="text-ds-subheading">You are clear</p>
-            <p className="text-sm font-medium">Nothing is waiting on a decision from you.</p>
-            <p className="max-w-md text-xs text-muted-foreground">
-              Your lists are shown above. Open any of them to see what has already been
-              decided, or what is moving.
-            </p>
+            <p className="text-ds-body-sm text-muted-foreground">Nothing is waiting on a decision from you.</p>
           </div>
         ) : (
           <div className="space-y-ds-4">
@@ -488,7 +482,7 @@ export default function InboxPage() {
                 title={g.label}
                 description={g.description}
                 action={
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-ds-2">
                     {g.items.length > 0 && <Badge>{g.items.length}</Badge>}
                     <Button variant="ghost" size="sm" onClick={() => router.push(g.href)}>
                       Open<ArrowRight className="ml-1.5 h-3.5 w-3.5" />
@@ -512,9 +506,9 @@ export default function InboxPage() {
                               {it.right}
                             </span>
                           )}
-                          <Badge variant="outline" className="tabular-nums">
+                          <StatusChip tone={toneFor(w.days)}>
                             {w.days == null ? '·' : w.days === 0 ? 'today' : `${w.days}d`}
-                          </Badge>
+                          </StatusChip>
                           <ArrowRight className="h-4 w-4 text-muted-foreground" />
                         </>
                       }

@@ -46,6 +46,10 @@ import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { cn } from '@/lib/utils'
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { MoreHorizontal } from 'lucide-react'
 
 export type Tone = 'neutral' | 'good' | 'warn' | 'bad' | 'info'
 
@@ -604,5 +608,87 @@ export function KpiRow({
     >
       {children}
     </div>
+  )
+}
+
+/* ── Shared status chip and row menu (UI pass, Dec 2026) ─────────────────────────────── */
+
+/** The one status chip: a tone wash, a dot and a word. Use it for every state on a row. */
+export function StatusChip({
+  tone = 'neutral', children, className,
+}: { tone?: Tone; children: React.ReactNode; className?: string }) {
+  return (
+    <span
+      className={cn(
+        'inline-flex shrink-0 items-center gap-ds-1 whitespace-nowrap rounded-ds-full px-2 py-0.5 text-ds-caption font-medium',
+        WASH[tone], TEXT[tone],
+      )}
+    >
+      <span className={cn('size-1.5 rounded-full', DOT[tone])} aria-hidden />
+      {children}
+    </span>
+  )
+}
+
+/** Picks a tone from a status word, so the same word is the same colour on every screen. */
+export function statusTone(status?: string | null): Tone {
+  const s = String(status ?? '').toLowerCase()
+  if (!s) return 'neutral'
+  if (/(approved|active|live|won|paid|done|complete|accepted|signed|sent_back_ok|delivered|booked|confirmed|ready)/.test(s)) return 'good'
+  if (/(reject|lost|declin|fail|cancel|overdue|late|blocked|expired|error|withdrawn|churn)/.test(s)) return 'bad'
+  if (/(pending|review|waiting|draft|more_requested|due|open|new|hold|paused|chas)/.test(s)) return 'warn'
+  if (/(sent|in_progress|progress|running|negotiat|proposal)/.test(s)) return 'info'
+  return 'neutral'
+}
+
+export interface RowMenuItem {
+  label: string
+  onSelect?: () => void
+  href?: string
+  /** Red, sits last after a line. */
+  destructive?: boolean
+  disabled?: boolean
+  hidden?: boolean
+}
+
+/**
+ * The one 3-dot menu, always the last cell. Order the items: open, edit, send or share,
+ * change state; destructive items are moved to the end after a line automatically.
+ */
+export function RowMenu({ items, label = 'More' }: { items: RowMenuItem[]; label?: string }) {
+  const shown = items.filter((i) => !i.hidden)
+  if (!shown.length) return null
+  const safe = shown.filter((i) => !i.destructive)
+  const risky = shown.filter((i) => i.destructive)
+  const render = (i: RowMenuItem) => (
+    <DropdownMenuItem
+      key={i.label}
+      disabled={i.disabled}
+      className={cn(i.destructive && 'text-destructive focus:text-destructive')}
+      onSelect={() => {
+        if (i.href) window.location.assign(i.href)
+        else i.onSelect?.()
+      }}
+    >
+      {i.label}
+    </DropdownMenuItem>
+  )
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="ghost" size="icon" aria-label={label}
+          className="size-8 shrink-0 rounded-ds-full"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <MoreHorizontal className="size-4" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
+        {safe.map(render)}
+        {safe.length > 0 && risky.length > 0 && <DropdownMenuSeparator />}
+        {risky.map(render)}
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }

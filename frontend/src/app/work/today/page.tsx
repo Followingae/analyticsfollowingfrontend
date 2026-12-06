@@ -84,11 +84,11 @@ export default function Today() {
   if (loading) {
     return (
       <SuperadminLayout>
-        <div className="flex flex-col gap-6 p-1 sm:p-2">
-          <Skeleton className="h-12 w-80 rounded-2xl" />
-          <Skeleton className="h-[38dvh] w-full rounded-[20px]" />
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {[0, 1, 2, 3].map(i => <Skeleton key={i} className="h-[150px] rounded-[20px]" />)}
+        <div className="flex flex-col gap-ds-5 p-1 sm:p-2">
+          <Skeleton className="h-12 w-80 rounded-ds-xl" />
+          <Skeleton className="h-[38dvh] w-full rounded-ds-2xl" />
+          <div className="grid grid-cols-1 gap-ds-4 sm:grid-cols-2 lg:grid-cols-4">
+            {[0, 1, 2, 3].map(i => <Skeleton key={i} className="h-[150px] rounded-ds-2xl" />)}
           </div>
         </div>
       </SuperadminLayout>
