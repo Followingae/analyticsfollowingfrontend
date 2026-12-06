@@ -458,8 +458,8 @@ function FADeliverables() {
                             ).filter(isHttpUrl)
                             return (
                               <RowMenu items={[
-                                urls.length > 0 && { label: urls.length > 1 ? `Content (${urls.length})` : 'Content', onSelect: () => setViewer({ d, urls, index: 0 }) },
-                                isHttpUrl(d.proof_url) && { label: 'Proof', onSelect: () => window.open(d.proof_url ?? undefined, '_blank', 'noopener,noreferrer') },
+                                { hidden: !(urls.length > 0), label: urls.length > 1 ? `Content (${urls.length})` : 'Content', onSelect: () => setViewer({ d, urls, index: 0 }) },
+                                { hidden: !(isHttpUrl(d.proof_url)), label: 'Proof', onSelect: () => window.open(d.proof_url ?? undefined, '_blank', 'noopener,noreferrer') },
                               ]} />
                             )
                           })()}

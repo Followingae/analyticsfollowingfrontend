@@ -248,7 +248,7 @@ export default function FACampaignsPage() {
                 {/* Re-analyze bills Apify: superadmin only, the server refuses either way. */}
                 <RowMenu label="More" items={[
                   { label: 'New package', onSelect: () => setCreateMasterOpen(true) },
-                  isSuperAdmin && { label: backfilling ? 'Starting' : 'Re-analyze suggested', disabled: backfilling, onSelect: reanalyzeSuggested },
+                  { hidden: !(isSuperAdmin), label: backfilling ? 'Starting' : 'Re-analyze suggested', disabled: backfilling, onSelect: reanalyzeSuggested },
                 ]} />
                 <Link href="/work/fa/campaigns/new">
                   <Button size="sm"><Plus className="h-4 w-4 mr-1" />New campaign</Button>
@@ -324,11 +324,11 @@ export default function FACampaignsPage() {
                       </Button>
                       <RowMenu items={[
                         { label: 'Open creators', onSelect: () => router.push(`/work/fa/campaigns/${c.id}`) },
-                        isActive && { label: 'Add creators', onSelect: () => setAddTarget(c) },
+                        { hidden: !(isActive), label: 'Add creators', onSelect: () => setAddTarget(c) },
                         { label: 'Coupons', onSelect: () => setCouponTarget(c) },
                         { label: 'Package', onSelect: () => setPackageTarget(c) },
                         { label: 'Share', onSelect: () => openShare(c) },
-                        isActive && { label: 'Close', destructive: true, onSelect: () => setCloseTarget(c) },
+                        { hidden: !(isActive), label: 'Close', destructive: true, onSelect: () => setCloseTarget(c) },
                         { label: 'Delete', destructive: true, onSelect: () => setRemoveTarget(c) },
                       ]} />
                     </div>

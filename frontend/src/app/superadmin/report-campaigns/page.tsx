@@ -253,9 +253,9 @@ export default function ReportCampaignsPage() {
                   <RowMenu items={[
                     { label: 'Open report', onSelect: () => router.push(`/work/report-campaigns/${r.id}`) },
                     { label: 'Add posts', onSelect: () => router.push(`/work/campaigns/${r.id}/performance`) },
-                    !!r.share_token && { label: 'Preview client report', onSelect: () => window.open(`/r/${r.share_token}`, '_blank', 'noopener,noreferrer') },
+                    { hidden: !(!!r.share_token), label: 'Preview client report', onSelect: () => window.open(`/r/${r.share_token}`, '_blank', 'noopener,noreferrer') },
                     { label: r.share_token ? 'Copy link' : 'Create share link', disabled: busyId === r.id, onSelect: () => share(r) },
-                    !!r.share_token && { label: 'Revoke link', destructive: true, disabled: busyId === r.id, onSelect: () => setRevoking(r) },
+                    { hidden: !(!!r.share_token), label: 'Revoke link', destructive: true, disabled: busyId === r.id, onSelect: () => setRevoking(r) },
                   ]} />
                 </div>
               </div>

@@ -46,10 +46,10 @@ import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { cn } from '@/lib/utils'
-import { MoreHorizontal } from 'lucide-react'
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { MoreHorizontal } from 'lucide-react'
 
 export type Tone = 'neutral' | 'good' | 'warn' | 'bad' | 'info'
 
@@ -611,67 +611,83 @@ export function KpiRow({
   )
 }
 
-/* The shared status chip: a tone wash, a dot and the word. One look for every state. */
+/* ── Shared status chip and row menu (UI pass, Dec 2026) ─────────────────────────────── */
+
+/** The one status chip: a tone wash, a dot and a word. Use it for every state on a row. */
 export function StatusChip({
   tone = 'neutral', children, className,
 }: { tone?: Tone; children: React.ReactNode; className?: string }) {
   return (
-    <span className={cn(
-      'inline-flex shrink-0 items-center gap-1.5 rounded-ds-full border border-black/[0.06] px-2 py-0.5 text-ds-caption font-medium capitalize dark:border-white/[0.08]',
-      WASH[tone], TEXT[tone], className,
-    )}>
-      <span className={cn('h-1.5 w-1.5 rounded-full', DOT[tone])} />
+    <span
+      className={cn(
+        'inline-flex shrink-0 items-center gap-ds-1 whitespace-nowrap rounded-ds-full px-2 py-0.5 text-ds-caption font-medium',
+        WASH[tone], TEXT[tone],
+      )}
+    >
+      <span className={cn('size-1.5 rounded-full', DOT[tone])} aria-hidden />
       {children}
     </span>
   )
 }
 
-/* Guess a tone from a raw status word, for screens that only have the string. */
-export function toneOf(status?: string | null): Tone {
-  const s = (status || '').toLowerCase()
-  if (/(paid|approved|active|live|done|complete|sent|success|healthy|ok|delivered|accepted|verified|published|enabled|running)/.test(s)) return 'good'
-  if (/(fail|reject|declin|cancel|error|overdue|late|blocked|disabled|expired|bad)/.test(s)) return 'bad'
-  if (/(pending|wait|review|draft|due|queued|hold|paused|processing|requested|open|new|scheduled)/.test(s)) return 'warn'
+/** Picks a tone from a status word, so the same word is the same colour on every screen. */
+export function statusTone(status?: string | null): Tone {
+  const s = String(status ?? '').toLowerCase()
+  if (!s) return 'neutral'
+  if (/(approved|active|live|won|paid|done|complete|accepted|signed|sent_back_ok|delivered|booked|confirmed|ready)/.test(s)) return 'good'
+  if (/(reject|lost|declin|fail|cancel|overdue|late|blocked|expired|error|withdrawn|churn)/.test(s)) return 'bad'
+  if (/(pending|review|waiting|draft|more_requested|due|open|new|hold|paused|chas)/.test(s)) return 'warn'
+  if (/(sent|in_progress|progress|running|negotiat|proposal)/.test(s)) return 'info'
   return 'neutral'
 }
 
 export interface RowMenuItem {
   label: string
-  onSelect: () => void
-  /** Red, kept last after a line. */
+  onSelect?: () => void
+  href?: string
+  /** Red, sits last after a line. */
   destructive?: boolean
   disabled?: boolean
-  icon?: React.ReactNode
+  hidden?: boolean
 }
 
-/* The one 3-dot menu, always the last cell. Pass items in the standard order: open, edit,
-   send or share, change state; destructive items are moved last behind a line. */
-export function RowMenu({ items, label = 'More' }: { items: (RowMenuItem | false | null | undefined)[]; label?: string }) {
-  const list = items.filter(Boolean) as RowMenuItem[]
-  if (!list.length) return null
-  const safe = list.filter(i => !i.destructive)
-  const risky = list.filter(i => i.destructive)
+/**
+ * The one 3-dot menu, always the last cell. Order the items: open, edit, send or share,
+ * change state; destructive items are moved to the end after a line automatically.
+ */
+export function RowMenu({ items, label = 'More' }: { items: RowMenuItem[]; label?: string }) {
+  const shown = items.filter((i) => !i.hidden)
+  if (!shown.length) return null
+  const safe = shown.filter((i) => !i.destructive)
+  const risky = shown.filter((i) => i.destructive)
+  const render = (i: RowMenuItem) => (
+    <DropdownMenuItem
+      key={i.label}
+      disabled={i.disabled}
+      className={cn(i.destructive && 'text-destructive focus:text-destructive')}
+      onSelect={() => {
+        if (i.href) window.location.assign(i.href)
+        else i.onSelect?.()
+      }}
+    >
+      {i.label}
+    </DropdownMenuItem>
+  )
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label={label}
-                className="h-8 w-8 shrink-0 rounded-ds-full"
-                onClick={e => e.stopPropagation()}>
-          <MoreHorizontal className="h-4 w-4" />
+        <Button
+          variant="ghost" size="icon" aria-label={label}
+          className="size-8 shrink-0 rounded-ds-full"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <MoreHorizontal className="size-4" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" onClick={(e: React.MouseEvent) => e.stopPropagation()}>
-        {safe.map(i => (
-          <DropdownMenuItem key={i.label} disabled={i.disabled} onSelect={i.onSelect}>
-            {i.icon}{i.label}
-          </DropdownMenuItem>
-        ))}
-        {risky.length > 0 && safe.length > 0 && <DropdownMenuSeparator />}
-        {risky.map(i => (
-          <DropdownMenuItem key={i.label} variant="destructive" disabled={i.disabled} onSelect={i.onSelect}>
-            {i.icon}{i.label}
-          </DropdownMenuItem>
-        ))}
+        {safe.map(render)}
+        {safe.length > 0 && risky.length > 0 && <DropdownMenuSeparator />}
+        {risky.map(render)}
       </DropdownMenuContent>
     </DropdownMenu>
   )

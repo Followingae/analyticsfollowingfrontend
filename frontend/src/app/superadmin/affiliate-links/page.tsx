@@ -27,7 +27,7 @@ import {
   Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList,
 } from '@/components/ui/command'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { CARD, PageHead, StatusChip, toneOf } from '@/components/console/primitives'
+import { CARD, PageHead, StatusChip, statusTone } from '@/components/console/primitives'
 import { ReadState, SectionHead } from '@/components/console/surfaces'
 import { CreatorCell, DailyClicksChart, LinksTotals } from '@/components/campaigns/links/LinksResults'
 import { cn } from '@/lib/utils'
@@ -172,7 +172,7 @@ function CampaignTable({ campaigns }: { campaigns: AffiliateCampaign[] }) {
                     {c.name}
                   </Link>
                   {c.status && (
-                    <StatusChip tone={toneOf(c.status)}>{c.status}</StatusChip>
+                    <StatusChip tone={statusTone(c.status)}>{c.status}</StatusChip>
                   )}
                 </td>
                 <td className="max-w-[200px] truncate px-3 py-2.5">{c.client}</td>
