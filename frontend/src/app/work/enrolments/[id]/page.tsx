@@ -31,6 +31,7 @@ import {
 } from "lucide-react"
 import { toast } from "sonner"
 import { enrolmentApi, type EnrolmentDetail, type Instalment } from "@/services/enrolmentApi"
+import { EditEnrolmentDialog } from "@/components/enrolment/EditEnrolmentDialog"
 
 /* ------------------------------------------------------------------ formatting */
 
@@ -214,6 +215,7 @@ function Detail() {
   const [camps, setCamps] = useState<AttachableCampaign[]>([])
   const [chosen, setChosen] = useState<AttachableCampaign | null>(null)
   const [attaching, setAttaching] = useState(false)
+  const [editing, setEditing] = useState(false)
 
   const load = useCallback(async () => {
     setErr(null)
@@ -244,6 +246,9 @@ function Detail() {
   const handle = str(S.instagram_handle || L.creator_handle).replace(/^@/, "")
   const avatar = str(L.creator_avatar || L.avatar_url || S.avatar_url)
   const name = str(S.full_name || L.creator_name)
+  // Editable until the creator signs, and only by the roles that can read the fee.
+  const canEdit = (status === "live" || status === "pending_approval")
+    && !has(S.signed_at) && !has(S.completed_at) && L.fee_aed_cents != null
 
   const searchCampaigns = async (term: string) => {
     setChosen(null)
@@ -360,6 +365,12 @@ function Detail() {
               <a href={data.url} target="_blank" rel="noreferrer" className="min-w-0 flex-1 truncate font-mono text-xs hover:underline">{data.url}</a>
               <CopyButton text={data.url} />
             </div>
+            {canEdit && (
+              <Button variant="outline" size="sm" className="h-8 self-start rounded-full" onClick={() => setEditing(true)}>
+                Edit link
+              </Button>
+            )}
+            <EditEnrolmentDialog open={editing} onOpenChange={setEditing} link={L} onSaved={load} />
             <p className="text-xs text-muted-foreground">
               {[has(L.created_at) && `Sent ${day(L.created_at)}`, has(L.submit_by) && `due ${day(L.submit_by)}`,
                 has(L.open_count) && `opened ${L.open_count}×`, has(S.completed_at) && `completed ${day(S.completed_at)}`].filter(Boolean).join(" · ")}

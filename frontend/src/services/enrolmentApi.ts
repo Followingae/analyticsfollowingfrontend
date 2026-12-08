@@ -207,6 +207,15 @@ export const enrolmentApi = {
 
   detail: (id: string) => call<EnrolmentDetail>(`/${id}`),
 
+  /** The standard agreement and usage wording, for a new link with no proposal. */
+  defaults: () => call<{ agreement_body: string; usage_terms: string }>('/defaults'),
+
+  /** Change a link the creator has not signed yet. Only the fields sent change. */
+  edit: (id: string, body: Record<string, unknown>) =>
+    call<{ id: string; changed: string[] }>(`/${id}`, {
+      method: 'PATCH', body: JSON.stringify(body),
+    }),
+
   create: (body: Record<string, unknown>) =>
     call<{ id: string; token: string; status: EnrolmentStatus; url: string }>('', {
       method: 'POST', body: JSON.stringify(body),

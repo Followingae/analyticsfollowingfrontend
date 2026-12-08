@@ -52,6 +52,8 @@ export function DirectEnrolmentDialog({
   const [fee, setFee] = useState("")
   const [submitBy, setSubmitBy] = useState("")
   const [note, setNote] = useState("")
+  const [usage, setUsage] = useState("")
+  const [agreement, setAgreement] = useState("")
   const [saving, setSaving] = useState(false)
   const [made, setMade] = useState<Made | null>(null)
   const [copied, setCopied] = useState(false)
@@ -62,6 +64,10 @@ export function DirectEnrolmentDialog({
     if (!open) return
     setHandle(""); setBrand(""); setJob(""); setDeliverables("")
     setFee(""); setSubmitBy(""); setNote(""); setMade(null); setCopied(false)
+    setUsage(""); setAgreement("")
+    enrolmentApi.defaults()
+      .then((d) => { setUsage(d.usage_terms || ""); setAgreement(d.agreement_body || "") })
+      .catch(() => {})
   }, [open])
 
   const feeCents = Math.round(parseFloat(fee) * 100)
@@ -77,6 +83,8 @@ export function DirectEnrolmentDialog({
         deliverables_summary: deliverables.trim() || null,
         fee_aed_cents: feeCents,
         submit_by: submitBy || null,
+        usage_terms: usage.trim() || null,
+        agreement_body: agreement.trim() || null,
         note: note.trim() || null,
       })
       setMade(res)
@@ -102,7 +110,7 @@ export function DirectEnrolmentDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[560px]">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[560px]">
         <DialogHeader>
           <DialogTitle>{made ? "Link ready" : "New link, no proposal"}</DialogTitle>
           <DialogDescription>
@@ -188,9 +196,28 @@ export function DirectEnrolmentDialog({
               </div>
             </div>
 
+            <div className="space-y-1.5">
+              <Label htmlFor="direct-usage">Usage rights</Label>
+              <Input id="direct-usage" value={usage} onChange={(e) => setUsage(e.target.value)}
+                placeholder="United Arab Emirates, 6 months" />
+            </div>
+
+            <details className="rounded-xl border p-3">
+              <summary className="cursor-pointer text-sm font-medium">The agreement text</summary>
+              <Textarea
+                className="mt-3 min-h-[220px] font-mono text-xs"
+                value={agreement}
+                onChange={(e) => setAgreement(e.target.value)}
+              />
+              <p className="mt-2 text-[11px] text-muted-foreground">
+                Starts from our standard agreement. Change it for this creator if needed. It can
+                still be edited until the creator signs.
+              </p>
+            </details>
+
             <p className="text-[11px] text-muted-foreground">
               Payment is split the standard way unless the campaign it is later tagged to says
-              otherwise, and the creator signs the same agreement as everybody else.
+              otherwise.
             </p>
           </div>
         )}
