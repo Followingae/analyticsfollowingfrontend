@@ -318,7 +318,7 @@ export default function PublicCampaignReport() {
             {totals.posts > 0 ? measurement.note : null}
             {totals.posts > 0 && (data.stories?.length ?? 0) > 0 ? " " : null}
             {(data.stories?.length ?? 0) > 0
-              ? "Story numbers are taken from each creator's own Instagram story insights, which only the account owner can see. A number a creator did not share is left out, not counted as zero."
+              ? "Instagram shows story views only to the creator, so story views and reach are estimates and are marked as such. Followers, engagement rate and reel views are measured from each creator's public posts."
               : null}
           </p>
         </section>

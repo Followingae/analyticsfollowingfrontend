@@ -263,7 +263,7 @@ export function StoriesReport({ stories, totals, play }: { stories: CampaignStor
         <div>
           <h2 className="text-lg font-semibold tracking-tight">Stories</h2>
           <p className="text-xs text-muted-foreground">
-            Tap a creator to watch their stories. Numbers come from each creator&apos;s own story insights.
+            Tap a creator to watch their stories. Story views are estimates; creator analytics are measured.
           </p>
         </div>
       </div>
