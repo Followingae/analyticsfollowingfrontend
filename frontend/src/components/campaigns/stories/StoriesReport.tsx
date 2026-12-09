@@ -11,7 +11,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import { ChevronLeft, ChevronRight, Eye, Play, Users, X, Film, MousePointerClick, MessageCircle, Send, Sticker, UserRound } from "lucide-react"
-import type { CampaignStory, StoryTotals } from "@/services/campaignStoriesApi"
+import type { CampaignStory, StoryTotals, StoryPlay } from "@/services/campaignStoriesApi"
 
 const compact = (n: number | null | undefined) =>
   n == null ? null : new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(n)
@@ -42,7 +42,7 @@ function Avatar({ s, size = 40 }: { s: CampaignStory; size?: number }) {
 }
 
 function Frame({ f, className = "" }: { f: { url: string; kind?: string }; className?: string }) {
-  const video = f.kind === "video" || /\.(mp4|mov|webm)(\?|$)/i.test(f.url)
+  const video = !(f as { item_id?: string }).item_id && (f.kind === "video" || /\.(mp4|mov|webm)(\?|$)/i.test(f.url))
   return video
     ? <video src={f.url + "#t=0.1"} muted playsInline preload="metadata" className={`h-full w-full object-cover ${className}`} />
     // eslint-disable-next-line @next/next/no-img-element
@@ -53,7 +53,9 @@ function Frame({ f, className = "" }: { f: { url: string; kind?: string }; class
 
 const IMAGE_MS = 5000
 
-function StoryViewer({ stories, start, onClose }: { stories: CampaignStory[]; start: number; onClose: () => void }) {
+type Play = (itemId: string) => Promise<StoryPlay | null>
+
+function StoryViewer({ stories, start, onClose, play }: { stories: CampaignStory[]; start: number; onClose: () => void; play?: Play }) {
   const [ci, setCi] = useState(start)
   const [fi, setFi] = useState(0)
   const [progress, setProgress] = useState(0)
@@ -63,6 +65,30 @@ function StoryViewer({ stories, start, onClose }: { stories: CampaignStory[]; st
   const frames = s?.frames ?? []
   const f = frames[fi]
   const isVideo = !!f && (f.kind === "video" || /\.(mp4|mov|webm)(\?|$)/i.test(f.url))
+  const fromFrameio = !!f?.item_id
+
+  /* Frame.io files play from Frame.io: a fresh signed stream per view, HLS where it can. */
+  useEffect(() => {
+    const v = vidRef.current
+    if (!v || !f?.item_id || !isVideo || !play) return
+    let cancelled = false
+    let hls: { destroy: () => void } | null = null
+    play(f.item_id).then(async (m) => {
+      if (cancelled || !m || !vidRef.current) return
+      const el = vidRef.current
+      if (m.hls && el.canPlayType("application/vnd.apple.mpegurl")) { el.src = m.hls }
+      else if (m.hls) {
+        const { default: Hls } = await import("hls.js")
+        if (cancelled) return
+        if (Hls.isSupported()) {
+          const h = new Hls({ enableWorker: true }); h.loadSource(m.hls); h.attachMedia(el); hls = h
+          h.on(Hls.Events.ERROR, (_e, d) => { if (d?.fatal && m.mp4) { h.destroy(); el.src = m.mp4 } })
+        } else if (m.mp4) el.src = m.mp4
+      } else if (m.mp4) el.src = m.mp4
+      void el.play().catch(() => {})
+    }).catch(() => {})
+    return () => { cancelled = true; hls?.destroy() }
+  }, [f?.item_id, isVideo, play]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const next = useCallback(() => {
     if (fi < frames.length - 1) { setFi(fi + 1); setProgress(0); return }
@@ -134,7 +160,7 @@ function StoryViewer({ stories, start, onClose }: { stories: CampaignStory[]; st
            onPointerLeave={() => setPaused(false)}>
         {f ? (
           isVideo
-            ? <video key={f.url} ref={vidRef} src={f.url} autoPlay playsInline className="h-full w-full object-cover"
+            ? <video key={f.item_id ?? f.url} ref={vidRef} src={fromFrameio ? undefined : f.url} poster={fromFrameio ? f.url : undefined} autoPlay playsInline className="h-full w-full object-cover"
                      onTimeUpdate={(e) => { const v = e.currentTarget; if (v.duration) setProgress(v.currentTime / v.duration) }}
                      onEnded={next} />
             // eslint-disable-next-line @next/next/no-img-element
@@ -196,7 +222,7 @@ function StoryViewer({ stories, start, onClose }: { stories: CampaignStory[]; st
 
 /* ── The section ──────────────────────────────────────────────────────────────────────── */
 
-export function StoriesReport({ stories, totals }: { stories: CampaignStory[]; totals: StoryTotals | null }) {
+export function StoriesReport({ stories, totals, play }: { stories: CampaignStory[]; totals: StoryTotals | null; play?: Play }) {
   const [open, setOpen] = useState<number | null>(null)
   if (!stories.length) return null
 
@@ -346,7 +372,7 @@ export function StoriesReport({ stories, totals }: { stories: CampaignStory[]; t
         )}
       </div>
 
-      {open != null && <StoryViewer stories={stories} start={open} onClose={() => setOpen(null)} />}
+      {open != null && <StoryViewer stories={stories} start={open} onClose={() => setOpen(null)} play={play} />}
     </section>
   )
 }

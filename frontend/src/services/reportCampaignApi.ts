@@ -147,6 +147,8 @@ export const reportCampaignApi = {
 
   /** Unauthenticated — possession of the token is the authorisation. */
   publicReport: (token: string): Promise<{ data: CampaignReport }> => pfetch(`${PUBLIC}/${token}`),
+  publicStoryMedia: (token: string, itemId: string): Promise<{ data: { hls?: string | null; mp4?: string | null } }> =>
+    pfetch(`${PUBLIC}/${token}/media/${itemId}`),
 }
 
 export const shareUrlFor = (token: string) =>

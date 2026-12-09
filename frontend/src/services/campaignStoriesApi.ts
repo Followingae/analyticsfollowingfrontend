@@ -14,7 +14,8 @@ export const STORY_METRICS = [
 ] as const
 export type StoryMetricKey = typeof STORY_METRICS[number]['key']
 
-export interface StoryFile { url: string; key?: string; kind?: 'image' | 'video' }
+export interface StoryFile { url: string; key?: string; kind?: 'image' | 'video'; item_id?: string; name?: string; source?: string }
+export interface StoryPlay { hls?: string | null; mp4?: string | null }
 
 export interface CampaignStory {
   id: string

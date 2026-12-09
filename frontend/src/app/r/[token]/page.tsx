@@ -116,7 +116,8 @@ export default function PublicCampaignReport() {
         </section>
 
         {(data.stories?.length ?? 0) > 0 && (
-          <StoriesReport stories={data.stories!} totals={data.story_totals ?? null} />
+          <StoriesReport stories={data.stories!} totals={data.story_totals ?? null}
+                         play={(id) => reportCampaignApi.publicStoryMedia(String(token), id).then((r) => r.data)} />
         )}
 
         {totals.posts > 0 && (

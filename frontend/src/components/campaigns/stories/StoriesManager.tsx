@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { StoriesReport } from "./StoriesReport"
+import { contentAdminApi } from "@/services/contentDeliveryApi"
 import {
   campaignStoriesApi, STORY_METRICS, type CampaignStory, type StoryMetricKey, type StoryTotals,
 } from "@/services/campaignStoriesApi"
@@ -219,7 +220,7 @@ export function StoriesManager({ campaignId }: { campaignId: string }) {
       )}
 
       {preview ? (
-        <StoriesReport stories={released} totals={null} />
+        <StoriesReport stories={released} totals={null} play={(id) => contentAdminApi.playback(campaignId, id)} />
       ) : (
         <>
           <div className="flex flex-wrap gap-2">
