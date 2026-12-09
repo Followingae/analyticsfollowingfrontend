@@ -87,6 +87,7 @@ const initialsOf = (name?: string | null) => {
  *  link has been opened, and "sent, not opened" is the thing worth chasing. */
 function progressOf(r: EnrolmentRow): { label: string; tone: "wait" | "go" | "done" | "dead" } {
   if (r.reported_at) return { label: "Reported, killed", tone: "dead" }
+  if (r.status === "voided") return { label: "Voided, off the campaign", tone: "dead" }
   if (r.status === "retracted") return { label: "Retracted", tone: "dead" }
   if (r.status === "rejected") return { label: "Rejected", tone: "dead" }
   if (r.status === "pending_approval") return { label: "Needs approval", tone: "wait" }
@@ -188,12 +189,13 @@ function EnrolmentsPage() {
   // Signed and killed are opposite outcomes and were sharing one tab called "Finished and
   // closed". Sixteen retracted links read on that screen as sixteen creators who had been
   // through the whole thing, which is the exact opposite of what happened to them.
-  const done = filtered.filter((r) => r.status === "completed" || r.completed_at)
-  const dead = filtered.filter((r) =>
-    !r.completed_at && ["retracted", "rejected", "expired"].includes(r.status))
+  // A voided agreement was signed once and is no longer in force: it is cancelled, never signed.
+  const done = filtered.filter((r) => r.status !== "voided" && (r.status === "completed" || r.completed_at))
+  const dead = filtered.filter((r) => r.status === "voided" ||
+    (!r.completed_at && ["retracted", "rejected", "expired"].includes(r.status)))
   // A signed creator whose payee nobody has confirmed is blocking a payment, so it counts
   // as waiting on us even though the link itself is finished.
-  const payeeWaiting = filtered.filter((r) => r.completed_at && r.bank_status === "pending")
+  const payeeWaiting = filtered.filter((r) => r.status !== "voided" && r.completed_at && r.bank_status === "pending")
 
   const view: View = picked ?? (payeeWaiting.length ? "waiting" : "out")
 
