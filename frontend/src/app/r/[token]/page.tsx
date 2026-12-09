@@ -12,6 +12,7 @@
 import { useEffect, useState } from "react"
 import { useParams } from "next/navigation"
 import { reportCampaignApi, type CampaignReport } from "@/services/reportCampaignApi"
+import { StoriesReport } from "@/components/campaigns/stories/StoriesReport"
 import { Card, CardContent } from "@/components/ui/card"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
@@ -114,6 +115,11 @@ export default function PublicCampaignReport() {
           )}
         </section>
 
+        {(data.stories?.length ?? 0) > 0 && (
+          <StoriesReport stories={data.stories!} totals={data.story_totals ?? null} />
+        )}
+
+        {totals.posts > 0 && (
         <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Stat label="Posts" value={full(totals.posts)} icon={<FileImage className="h-3.5 w-3.5" />}
                 sub={totals.video_posts ? `${totals.video_posts} video` : null} />
@@ -125,6 +131,7 @@ export default function PublicCampaignReport() {
           <Stat label="Video plays" value={full(totals.views)} icon={<Play className="h-3.5 w-3.5" />}
                 sub={totals.video_posts ? `across ${totals.video_posts} video post${totals.video_posts === 1 ? "" : "s"}` : null} />
         </section>
+        )}
 
         {(erByFollowers != null || erByViews != null) && (
           <section className="grid gap-3 sm:grid-cols-2">
@@ -306,7 +313,13 @@ export default function PublicCampaignReport() {
         {/* Say plainly what these numbers are and are not. */}
         <section className="flex gap-2.5 rounded-lg border bg-muted/30 p-4">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-          <p className="text-xs leading-relaxed text-muted-foreground">{measurement.note}</p>
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            {totals.posts > 0 ? measurement.note : null}
+            {totals.posts > 0 && (data.stories?.length ?? 0) > 0 ? " " : null}
+            {(data.stories?.length ?? 0) > 0
+              ? "Story numbers are taken from each creator's own Instagram story insights, which only the account owner can see. A number a creator did not share is left out, not counted as zero."
+              : null}
+          </p>
         </section>
       </main>
 

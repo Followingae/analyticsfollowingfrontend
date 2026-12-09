@@ -32,6 +32,7 @@ import {
   NoPostsYet, PerformanceTotals, PostGrid, PostTile,
 } from '@/components/campaigns/performance/PerformanceGrid'
 import { PostDetail } from '@/components/campaigns/performance/PostDetail'
+import { StoriesManager } from '@/components/campaigns/stories/StoriesManager'
 import { campaignPerformanceApi, type PerfPost, type PerfReport } from '@/services/campaignPerformanceApi'
 
 const POLL_MS = 4000
@@ -248,6 +249,10 @@ export default function CampaignPerformancePage() {
                   onOpenChange={(o) => { if (!o) setDetail(null) }} />
 
       {!loading && !failed && posts.length === 0 && <NoPostsYet side="team" />}
+
+      <div className="border-t pt-6">
+        <StoriesManager campaignId={campaignId} />
+      </div>
     </div>
   )
 }

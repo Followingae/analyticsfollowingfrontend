@@ -75,6 +75,8 @@ export interface ReportCreator {
 }
 
 export interface CampaignReport {
+  stories?: import('./campaignStoriesApi').CampaignStory[]
+  story_totals?: import('./campaignStoriesApi').StoryTotals | null
   campaign: {
     id: string
     name: string
