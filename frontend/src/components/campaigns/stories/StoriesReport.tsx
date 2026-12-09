@@ -168,7 +168,15 @@ function StoryViewer({ stories, start, onClose }: { stories: CampaignStory[]; st
         <button aria-label="Previous frame" className="absolute inset-y-0 left-0 w-1/3" onClick={prev} />
         <button aria-label="Next frame" className="absolute inset-y-0 right-0 w-2/3" onClick={next} />
 
-        {/* this creator's numbers */}
+        {/* this creator's numbers, or the estimate when we were given none */}
+        {Object.keys(s.metrics).length === 0 && s.estimate && (
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent p-4 pt-12 text-white">
+            <span className="flex items-center gap-1.5 text-xs">
+              <Eye className="h-3.5 w-3.5" /><b className="tabular-nums">~{compact(s.estimate.views_per_story)}</b>
+              <span className="text-white/70">estimated views per story</span>
+            </span>
+          </div>
+        )}
         {Object.keys(s.metrics).length > 0 && (
           <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent p-4 pt-12">
             <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-white">
@@ -192,9 +200,27 @@ export function StoriesReport({ stories, totals }: { stories: CampaignStory[]; t
   const [open, setOpen] = useState<number | null>(null)
   if (!stories.length) return null
 
-  const tiles: { label: string; value: string | null; sub?: string | null; icon: React.ReactNode }[] = [
-    { label: "Creators", value: full(totals?.creators ?? stories.length), icon: <Users className="h-3.5 w-3.5" />,
-      sub: totals?.combined_followers ? `${compact(totals.combined_followers)} combined followers` : null },
+  const n = stories.length
+  const hasReal = ORDER.some((k) => totals?.[k] != null)
+  const tiles: { label: string; value: string | null; sub?: string | null; icon: React.ReactNode; est?: boolean }[] = [
+    { label: "Creators", value: full(totals?.creators ?? n), icon: <Users className="h-3.5 w-3.5" />, sub: totals?.frames ? `${full(totals.frames)} story frames` : null },
+    { label: "Combined followers", value: compact(totals?.combined_followers ?? null), icon: <Users className="h-3.5 w-3.5" />,
+      sub: "Potential audience across the creators" },
+    ...(!hasReal ? [
+      { label: "Estimated story reach", est: true, icon: <Eye className="h-3.5 w-3.5" />,
+        value: totals?.est_reach ? compact(totals.est_reach) : null,
+        sub: totals?.est_reach_low ? `${compact(totals.est_reach_low)} to ${compact(totals.est_reach_high)} people per story` : null },
+      { label: "Estimated story views", est: true, icon: <Play className="h-3.5 w-3.5" />,
+        value: totals?.est_total_views ? compact(totals.est_total_views) : null,
+        sub: totals?.frames ? `across ${full(totals.frames)} story frames` : null },
+    ] : []),
+    { label: "Avg engagement rate", icon: <Eye className="h-3.5 w-3.5" />,
+      value: totals?.avg_engagement_rate != null ? `${totals.avg_engagement_rate.toFixed(2)}%` : null,
+      sub: totals?.avg_engagement_rate_from != null && totals.avg_engagement_rate_from < n
+        ? `measured on ${totals.avg_engagement_rate_from} of ${n} creators` : "measured on their recent posts" },
+    { label: "Typical reel views, combined", icon: <Play className="h-3.5 w-3.5" />,
+      value: compact(totals?.typical_reel_views ?? null),
+      sub: "median views per reel, added across creators" },
     { label: "Story frames", value: totals?.frames ? full(totals.frames) : null, icon: <Film className="h-3.5 w-3.5" /> },
     ...ORDER.map((k) => ({
       label: LABEL[k],
@@ -219,7 +245,10 @@ export function StoriesReport({ stories, totals }: { stories: CampaignStory[]; t
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {tiles.map((t) => (
           <div key={t.label} className="rounded-2xl border bg-card p-5">
-            <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">{t.icon}{t.label}</div>
+            <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+              {t.icon}{t.label}
+              {t.est && <span className="ml-auto rounded-full bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold text-amber-700">Estimate</span>}
+            </div>
             <div className="mt-1.5 text-2xl font-semibold tabular-nums">{t.value}</div>
             {t.sub && <div className="mt-0.5 text-xs text-muted-foreground">{t.sub}</div>}
           </div>
@@ -250,10 +279,71 @@ export function StoriesReport({ stories, totals }: { stories: CampaignStory[]; t
                 {s.followers != null && <span>{compact(s.followers)} followers</span>}
                 {s.metrics.views != null && <span>· {compact(s.metrics.views)} views</span>}
                 {s.metrics.views == null && s.metrics.reach != null && <span>· {compact(s.metrics.reach)} reached</span>}
+                {s.metrics.views == null && s.metrics.reach == null && s.estimate && <span>· ~{compact(s.estimate.views_per_story)} est. views</span>}
               </div>
             </div>
           </button>
         ))}
+      </div>
+
+      {/* creator analytics */}
+      <div className="space-y-3 pt-4">
+        <div>
+          <h3 className="text-base font-semibold tracking-tight">Creator analytics</h3>
+          <p className="text-xs text-muted-foreground">
+            Measured on each creator&apos;s recent public posts. Estimated story views are marked as estimates.
+          </p>
+        </div>
+        <div className="overflow-x-auto rounded-2xl border">
+          <table className="w-full text-sm">
+            <thead className="bg-muted/50 text-xs text-muted-foreground">
+              <tr>
+                <th className="px-4 py-2.5 text-left font-medium">Creator</th>
+                <th className="px-4 py-2.5 text-left font-medium">Category</th>
+                <th className="px-4 py-2.5 text-right font-medium">Followers</th>
+                <th className="px-4 py-2.5 text-right font-medium">Engagement rate</th>
+                <th className="px-4 py-2.5 text-right font-medium">Typical reel views</th>
+                <th className="px-4 py-2.5 text-right font-medium">Typical likes</th>
+                <th className="px-4 py-2.5 text-right font-medium">Posts a week</th>
+                <th className="px-4 py-2.5 text-right font-medium">Views per story <span className="text-amber-700">(est.)</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {stories.map((s) => {
+                const a = s.analytics
+                const dash = <span className="text-muted-foreground">-</span>
+                return (
+                  <tr key={s.id} className="border-t">
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-2.5">
+                        <Avatar s={s} size={32} />
+                        <div className="min-w-0">
+                          <div className="truncate font-medium">@{s.username}</div>
+                          {s.full_name && <div className="max-w-[180px] truncate text-xs text-muted-foreground">{s.full_name}</div>}
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3 capitalize">{a?.category || dash}</td>
+                    <td className="px-4 py-3 text-right tabular-nums">{s.followers != null ? compact(s.followers) : dash}</td>
+                    <td className="px-4 py-3 text-right tabular-nums">
+                      {a?.engagement_rate != null ? `${a.engagement_rate.toFixed(2)}%` : <span className="text-xs text-muted-foreground">likes hidden</span>}
+                    </td>
+                    <td className="px-4 py-3 text-right tabular-nums">{a?.median_views != null ? compact(a.median_views) : dash}</td>
+                    <td className="px-4 py-3 text-right tabular-nums">{a?.median_likes != null ? compact(a.median_likes) : dash}</td>
+                    <td className="px-4 py-3 text-right tabular-nums">{a?.posts_per_week != null ? a.posts_per_week.toFixed(1) : dash}</td>
+                    <td className="px-4 py-3 text-right tabular-nums">
+                      {s.metrics.views != null ? full(s.metrics.views)
+                        : s.estimate ? <span title={`${full(s.estimate.views_per_story_low)} to ${full(s.estimate.views_per_story_high)}`}>~{compact(s.estimate.views_per_story)}</span> : dash}
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+        {totals?.estimate_method && (
+          <p className="text-[11px] leading-relaxed text-muted-foreground">{totals.estimate_method}</p>
+        )}
       </div>
 
       {open != null && <StoryViewer stories={stories} start={open} onClose={() => setOpen(null)} />}

@@ -28,12 +28,40 @@ export interface CampaignStory {
   metrics: Partial<Record<StoryMetricKey, number>>
   note: string | null
   released: boolean
+  /** Measured on the creator's own public posts. */
+  analytics?: {
+    engagement_rate: number | null
+    median_views: number | null
+    median_likes: number | null
+    median_comments: number | null
+    posts_per_week: number | null
+    category: string | null
+    language: string | null
+    standing: string | null
+  } | null
+  /** ESTIMATED story views, always labelled as such. */
+  estimate?: {
+    views_per_story: number
+    views_per_story_low: number
+    views_per_story_high: number
+    frames_counted: number
+    total_views: number | null
+  } | null
 }
 
 export type StoryTotals = {
   creators: number
   frames: number
   combined_followers: number | null
+  avg_engagement_rate?: number | null
+  avg_engagement_rate_from?: number
+  typical_reel_views?: number | null
+  typical_reel_views_from?: number
+  est_reach?: number | null
+  est_reach_low?: number | null
+  est_reach_high?: number | null
+  est_total_views?: number | null
+  estimate_method?: string
 } & Partial<Record<StoryMetricKey, number | null>> & Partial<Record<`${StoryMetricKey}_from`, number>>
 
 async function call<T>(url: string, init: RequestInit = {}): Promise<T> {
