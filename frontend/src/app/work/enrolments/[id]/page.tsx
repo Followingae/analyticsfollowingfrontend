@@ -32,6 +32,8 @@ import {
 import { toast } from "sonner"
 import { enrolmentApi, type EnrolmentDetail, type Instalment } from "@/services/enrolmentApi"
 import { EditEnrolmentDialog } from "@/components/enrolment/EditEnrolmentDialog"
+import { RemoveFromCampaignDialog } from "@/components/enrolment/RemoveFromCampaignDialog"
+import { useAdminAccess } from "@/hooks/useAdminAccess"
 
 /* ------------------------------------------------------------------ formatting */
 
@@ -167,7 +169,7 @@ function Steps({ steps }: { steps: { label: string; state: StepState; when?: str
 
 function StatusChip({ status }: { status: string }) {
   const tone = status === "completed" ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-    : /reject|retract|expired|cancel/.test(status) ? "bg-red-50 text-red-700 border-red-200"
+    : /reject|retract|expired|cancel|void/.test(status) ? "bg-red-50 text-red-700 border-red-200"
     : status === "live" ? "bg-[#d3ff02] text-[#111] border-transparent"
     : "bg-muted text-foreground border-transparent"
   return <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium capitalize ${tone}`}>{words(status)}</span>
@@ -179,7 +181,7 @@ const SHOWN_LINK = new Set([
   "creator_handle", "creator_name", "creator_avatar", "avatar_url", "brand_display_name", "campaign_display_name",
   "deliverables_summary", "deliverables", "fee_aed_cents", "currency", "payment_terms", "usage_terms", "product_sent",
   "status", "submit_by", "created_at", "first_opened_at", "open_count", "payout_method", "purpose", "campaign_id",
-  "agreement_version", "token", "id",
+  "agreement_version", "token", "id", "voided_at", "void_reason",
 ])
 const SHOWN_SUB = new Set([
   "full_name", "email", "mobile", "instagram_handle", "date_of_birth", "email_verified_at", "details_at",
@@ -216,6 +218,7 @@ function Detail() {
   const [chosen, setChosen] = useState<AttachableCampaign | null>(null)
   const [attaching, setAttaching] = useState(false)
   const [editing, setEditing] = useState(false)
+  const { canDestroy } = useAdminAccess()
 
   const load = useCallback(async () => {
     setErr(null)
@@ -371,6 +374,16 @@ function Detail() {
               </Button>
             )}
             <EditEnrolmentDialog open={editing} onOpenChange={setEditing} link={L} onSaved={load} />
+            {/* Leadership only, the same scope the endpoint asks for. */}
+            {canDestroy && status !== "voided" && status !== "rejected" && (
+              <RemoveFromCampaignDialog target={{ linkId: id }} onDone={load}
+                                        className="h-8 gap-2 self-start rounded-full" />
+            )}
+            {status === "voided" && (
+              <p className="text-xs text-muted-foreground">
+                Voided {day(L.voided_at)}{has(L.void_reason) ? `: ${str(L.void_reason)}` : ""}
+              </p>
+            )}
             <p className="text-xs text-muted-foreground">
               {[has(L.created_at) && `Sent ${day(L.created_at)}`, has(L.submit_by) && `due ${day(L.submit_by)}`,
                 has(L.open_count) && `opened ${L.open_count}×`, has(S.completed_at) && `completed ${day(S.completed_at)}`].filter(Boolean).join(" · ")}

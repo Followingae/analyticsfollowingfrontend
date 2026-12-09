@@ -12,7 +12,7 @@ import { API_CONFIG, getAuthHeaders } from '@/config/api'
 const BASE = `${API_CONFIG.BASE_URL}/api/v1/admin/enrolments`
 
 export type EnrolmentStatus =
-  | 'pending_approval' | 'live' | 'retracted' | 'rejected' | 'completed' | 'expired'
+  | 'pending_approval' | 'live' | 'retracted' | 'rejected' | 'completed' | 'expired' | 'voided'
 
 export interface EnrolmentRow {
   id: string
@@ -164,11 +164,44 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
   const body = await res.json().catch(() => ({}))
   if (!res.ok) {
     // The API writes `detail` to be read by the person who triggered it, so it is surfaced
-    // rather than swallowed behind a generic failure line.
-    throw new Error(typeof body?.detail === 'string' ? body.detail : `Request failed (${res.status})`)
+    // rather than swallowed behind a generic failure line. A refusal can also carry a list of
+    // what blocks it (remove from campaign), kept on the error for the screen to show.
+    const d = body?.detail
+    const err = new Error(typeof d === 'string' ? d : (typeof d?.message === 'string' ? d.message
+      : `Request failed (${res.status})`)) as ApiError
+    err.status = res.status
+    if (Array.isArray(d?.blockers)) err.blockers = d.blockers
+    throw err
   }
   return body?.data as T
 }
+
+export type ApiError = Error & { status?: number; blockers?: string[] }
+
+/** What "Remove from campaign" will do, read before anyone presses it. */
+export interface VoidPreview {
+  blockers: string[]
+  can_remove: boolean
+  nothing_to_do: boolean
+  creator: { handle?: string | null; name?: string | null }
+  agreement: { link_id: string; status: string; action: 'void' | 'retract' | 'none' | 'already_voided'
+               signed_at?: string | null } | null
+  campaign: { campaign_creator_id: string; campaign_id: string; campaign_name?: string | null
+              stage?: string | null; already_dropped: boolean; open_tasks_to_close: number } | null
+  slot: { proposal_id: string; proposal_title?: string | null; was: 'picked' | 'confirmed' | 'booked'
+          agreement: { title?: string | null; allowance: number; used: number; used_after: number
+                       period?: string | null } | null } | null
+  visit: { participant_id: string; slot_id: string; starts_at?: string | null } | null
+  payments_to_cancel: { id: string; label?: string | null; amount: string; status: string }[]
+  shipment: string | null
+  emails: { creator: string | null; creator_cc: string[]; team: string[]; client: null }
+}
+
+/** One creator, addressed either by their enrolment link or by their campaign row. */
+export type VoidTarget = { linkId: string } | { campaignCreatorId: string }
+
+const voidPath = (t: VoidTarget) =>
+  'linkId' in t ? `/${t.linkId}` : `/campaign-creators/${t.campaignCreatorId}`
 
 /** Fetch a file with the bearer token attached, then hand the browser a blob to save. */
 async function download(path: string, fallbackName: string) {
@@ -254,6 +287,13 @@ export const enrolmentApi = {
     call<{ status: string }>(`/${id}/reject`, { method: 'POST', body: JSON.stringify({ reason }) }),
   retract: (id: string, reason: string) =>
     call<{ status: string }>(`/${id}/retract`, { method: 'POST', body: JSON.stringify({ reason }) }),
+
+  /** Remove from campaign: what will happen, then doing it. Leadership only. */
+  voidPreview: (t: VoidTarget) => call<VoidPreview>(`${voidPath(t)}/void-preview`),
+  voidRemove: (t: VoidTarget, reason: string) =>
+    call<Record<string, unknown>>(`${voidPath(t)}/void`, {
+      method: 'POST', body: JSON.stringify({ reason }),
+    }),
 
   confirmPayee: (id: string, holder_name: string, last4: string) =>
     call<{ bank_status: string }>(`/${id}/confirm-payee`, {

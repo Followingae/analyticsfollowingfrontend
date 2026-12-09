@@ -41,6 +41,7 @@ import {
 import { ActionIcon, StageChip } from "@/components/console/Glyph"
 import { SettleCosts } from "@/components/superadmin/proposals/SettleCosts"
 import { approvalsApi } from "@/services/approvalsApi"
+import { RemoveFromCampaignDialog } from "@/components/enrolment/RemoveFromCampaignDialog"
 
 /**
  * A person's name from the only thing we are given, their work address.
@@ -1072,6 +1073,10 @@ export default function LadderPage() {
                   {canDestroy && open.stage !== "paid" && open.stage !== "dropped" && (
                     <>
                       <Separator />
+                      {/* The whole removal: agreement, slot, payments and emails in one go. */}
+                      <RemoveFromCampaignDialog target={{ campaignCreatorId: open.id }}
+                                                className="w-full gap-2"
+                                                onDone={() => { setOpen(null); load() }} />
                       <details className="group">
                         <summary className="cursor-pointer text-xs text-muted-foreground hover:text-foreground">
                           They came off the campaign
