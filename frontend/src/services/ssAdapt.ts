@@ -46,6 +46,7 @@ export function accountStatus(d: A): AccountStatus {
   }
 }
 
+const fmt = (v: unknown) => (typeof v === 'number' ? v.toLocaleString('en') : String(v))
 const hourLabel = (h: number) => `${h % 12 || 12} ${h < 12 ? 'am' : 'pm'}`
 
 function topPost(p: A): TopPost {
@@ -68,7 +69,7 @@ export function accountReport(d: A): AccountReport {
     top_posts: (d.top_posts || []).map(topPost),
     what_lifts: lifts.map((l) => ({ label: l.label, lift_pct: Number(l.lift_pct), detail: l.line || null })),
     changes_since_last: (d.changes_since_last || []).map((c: A) => (typeof c === 'string' ? c
-      : `${c.label}: ${c.before} to ${c.after}${c.delta_pct != null ? ` (${c.delta_pct > 0 ? '+' : ''}${c.delta_pct}%)` : ''}`)),
+      : `${c.label}: ${fmt(c.before)} to ${fmt(c.after)}${c.delta_pct != null ? ` (${c.delta_pct > 0 ? '+' : ''}${c.delta_pct}%)` : ''}`)),
     generated_at: d.generated_at ?? null,
     history: (d.history || []).map((h: A) => ({ generated_at: h.generated_at,
       headline: [h.followers != null ? `${Number(h.followers).toLocaleString('en')} followers` : null, h.engagement_rate != null ? `${h.engagement_rate}% engagement` : null].filter(Boolean).join(', ') || 'Report' })),

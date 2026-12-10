@@ -1,232 +1,329 @@
 /**
- * Local fixtures for the self-serve modules (development only, behind fixturesOn()).
- * Shapes match ssApi.ts. State lives in memory so switches, drags and drafts behave.
+ * Development fixtures for the self-serve modules, behind fixturesOn() only (off by default).
+ *
+ * This is a small in-memory stand-in for the backend: it answers the REAL routes of
+ * /api/v1/ss/* (selfserve_routes.py, contract v1 + 6fb6977) with the `data` part of the
+ * real responses, so fixture renders go through the same adapters (ssAdapt.ts) as live data.
+ * The team is the demo brand Pizza Hut. Every handle and number below is made up.
  */
-import type {
-  AccountReport, AccountStatus, Brief, BriefSummary, CompetitorsResponse, MatchResponse, MentionsResponse, ModuleKey,
-  PlanItem, PlannerResponse, SsBilling, SsModule, SsOverview, ContentType,
-} from './ssApi'
+/* eslint-disable @typescript-eslint/no-explicit-any */
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
-const iso = (d: Date) => d.toISOString().slice(0, 10)
+const day = (d: Date) => d.toISOString().slice(0, 10)
+const av = (i: number) => `https://i.pravatar.cc/240?img=${i}`
+const pic = (seed: string, w = 600, h = 750) => `https://picsum.photos/seed/${seed}/${w}/${h}`
 
-const modules: SsModule[] = [
-  { key: 'account', status: 'on', monthly_credits: 80, badge: null, renews_at: '2027-01-10' },
-  { key: 'mentions', status: 'on', monthly_credits: 80, badge: 3, renews_at: '2027-01-10' },
-  { key: 'competitors', status: 'off', monthly_credits: 100, unit_credits: 150, unit_label: 'to build' },
-  { key: 'planner', status: 'on', monthly_credits: 0, unit_credits: 100, unit_label: 'a quarter' },
-  { key: 'match', status: 'on', monthly_credits: 0, unit_credits: 10, unit_label: 'a search' },
-  { key: 'briefs', status: 'on', monthly_credits: 0, unit_credits: 20, unit_label: 'a draft' },
-]
+const COSTS = { ai_monthly: 80, mentions_monthly: 80, competitors_monthly: 100 }
+const LABELS: Record<string, string> = { account: 'Account Intelligence', mentions: 'Free mentions', competitors: 'Competitors',
+  planner: 'Content Planner', match: 'Creator Match', briefs: 'Briefs' }
 
 let balance = 820
+const subs: Record<string, { status: string; renews_at: string | null }> = {
+  account: { status: 'on', renews_at: '2027-01-10T00:00:00+00:00' },
+  mentions: { status: 'on', renews_at: '2027-01-10T00:00:00+00:00' },
+  competitors: { status: 'off', renews_at: null },
+}
 
-const TITLES: [ContentType, string, string][] = [
-  ['Reel', 'Product in the first second', 'Your reels that show the product in the first second reach 64% more people.'],
-  ['Carousel', 'Five ways to wear it', 'Carousels hold attention longest on your account: 2.4 swipes on average.'],
-  ['Story', 'Behind the counter', 'Stories with a poll get twice the replies.'],
-  ['Post', 'New in this week', 'Tuesday 9 pm is your best hour.'],
-  ['Reel', 'Creator unboxing', 'Posts made with a creator lift your reach 41%.'],
-  ['Carousel', 'Before and after', 'Your best carousels show a result in the first slide.'],
-  ['Reel', 'Ten second tutorial', 'Short tutorials are the format your rivals do not post.'],
-  ['Story', 'Ask us anything', 'Question stickers bring the most DMs.'],
+function modulesState(): any[] {
+  return Object.keys(LABELS).map((key) => {
+    const monthly = key in subs
+    const s = monthly ? subs[key] : { status: 'on', renews_at: null }
+    return {
+      key, label: LABELS[key], kind: monthly ? 'monthly' : 'per_use', status: s.status,
+      monthly_credits: monthly ? COSTS[({ account: 'ai_monthly', mentions: 'mentions_monthly', competitors: 'competitors_monthly' } as const)[key as 'account']] : null,
+      renews_at: s.status === 'on' ? s.renews_at : null, paused_reason: null,
+      new_count: key === 'mentions' ? 3 : key === 'planner' ? plan.filter((p) => p.status === 'draft').length : 0,
+      next_action: ({ account: 'Open your report', mentions: 'Review new mentions', competitors: 'Pick your competitors', planner: 'Review your drafts',
+        match: 'Run a new search', briefs: 'Finish your draft' } as Record<string, string>)[key],
+    }
+  })
+}
+const nextCharge = () => modulesState().reduce((a, m) => a + (m.status === 'on' ? m.monthly_credits || 0 : 0), 0)
+
+/* ── Account Intelligence ─────────────────────────────────────────────── */
+
+let link = { state: 'ready', handle: 'pizzahutuae', posts_read: 60, posts_target: 60 }
+const report = {
+  handle: 'pizzahutuae', generated_at: '2026-12-09T08:00:00+00:00', version: 1,
+  profile: { full_name: 'Pizza Hut UAE', followers: 214000, following: 180, posts_count: 2140, avatar_url: av(5) },
+  summary: { followers: 214000, posts: 60, engagement_rate: 1.84, posts_per_week: 3.5, median_views: 18200 },
+  headline_insights: [
+    { key: 'best_format', title: 'Reels work best for you', line: 'Reels average 2.6% engagement.', value: 2.6, unit: '%' },
+    { key: 'lift_collab', title: 'Posts with a creator tagged lift you 41%', line: 'Posts with another account tagged get 41% more engagement than the rest.', value: 41, unit: '%' },
+    { key: 'best_time', title: 'Post on Tuesday around 21:00', line: 'That slot beats your average by 38%.', value: 38, unit: '%' },
+  ],
+  best_time: { timezone: 'Asia/Dubai', top_slots: [{ day: 'Tuesday', hour: 21, lift_pct: 38 }, { day: 'Thursday', hour: 20, lift_pct: 29 }],
+    grid: Array.from({ length: 7 }, (_, d) => Array.from({ length: 24 }, (_, h) =>
+      Math.round(Math.max(0, Math.min(1, (h >= 18 && h <= 22 ? 0.7 : h >= 11 && h <= 14 ? 0.45 : 0.12) + (d === 1 ? 0.25 : 0) - Math.abs(21 - h) * 0.01)) * 1000) / 1000)) },
+  best_day: { day: 'Tuesday', lift_pct: 22 },
+  format_mix: [
+    { type: 'reel', count: 28, share: 0.467, avg_engagement_rate: 2.6, avg_views: 18200 },
+    { type: 'carousel', count: 18, share: 0.3, avg_engagement_rate: 1.9, avg_views: null },
+    { type: 'post', count: 14, share: 0.233, avg_engagement_rate: 1.1, avg_views: null },
+    { type: 'story', count: 0, share: 0, avg_engagement_rate: null, avg_views: null, note: 'Stories appear after Instagram approval' },
+  ],
+  top_posts: Array.from({ length: 6 }, (_, i) => ({ shortcode: `PH${i}xYz`, url: '#', type: ['reel', 'carousel', 'post'][i % 3],
+    thumbnail_url: pic(`ph${i}`, 400, 500), posted_at: `2026-11-1${i}T18:00:00+00:00`, likes: 2100 - i * 200, comments: 80 - i * 6,
+    views: i % 3 === 0 ? 32000 - i * 3500 : null, engagement_rate: 3.1 - i * 0.2 })),
+  what_lifts: [
+    { key: 'collab', label: 'Posts with another account tagged', lift_pct: 41, line: 'Creator collabs get 41% more engagement.' },
+    { key: 'reel', label: 'Reels', lift_pct: 33, line: 'Reels beat your other formats by a third.' },
+    { key: 'question', label: 'Captions that ask a question', lift_pct: 17, line: 'A question in the caption brings more comments.' },
+  ],
+  changes_since_last: [{ metric: 'followers', label: 'Followers', before: 209000, after: 214000, delta_pct: 2.4 },
+    { metric: 'engagement_rate', label: 'Engagement rate', before: 1.62, after: 1.84, delta_pct: 13.6 }],
+  history: [{ id: 'r3', generated_at: '2026-12-09T08:00:00+00:00', followers: 214000, engagement_rate: 1.84 },
+    { id: 'r2', generated_at: '2026-11-09T08:00:00+00:00', followers: 209000, engagement_rate: 1.62 }],
+}
+
+/* ── Free mentions ────────────────────────────────────────────────────── */
+
+const MENTIONERS = ['dxb.slice.diaries', 'cheeseful.layla', 'abudhabi.eats.out', 'friday.feast.fam', 'omar.on.the.go', 'sharjah.snacks',
+  'pizza.nights.uae', 'mira.makes.dinner', 'the.hungry.hamad']
+const mentionItems = MENTIONERS.map((u, i) => ({
+  id: `m${i}`, shortcode: `M${i}abc`, url: '#', type: ['reel', 'post', 'reel', 'story', 'carousel', 'reel', 'post', 'reel', 'story'][i],
+  posted_at: `2026-12-${String(1 + i).padStart(2, '0')}T19:00:00+00:00`, caption: 'Friday pizza night', likes: 900 + i * 120, comments: 40 + i, views: null,
+  media_url: pic(`men${i}`), est_value_cents: [600000, 300000, 900000, 120000, 450000, 200000, 90000, 250000, 400000][i],
+  est_value_label: null as string | null, status: i === 0 ? 'asked' : 'new',
+  creator: { username: u, full_name: null, avatar_url: av(i + 10), followers: [86000, 42000, 120000, 15000, 64000, 23000, 9800, 31000, 54000][i],
+    profile_id: `pm${i}`, in_our_network: i % 2 === 0 },
+}))
+
+/* ── Competitors ──────────────────────────────────────────────────────── */
+
+const RIVALS = [['dominos.uae.demo', "Domino's"], ['papajohns.uae.demo', 'Papa Johns'], ['pizzaexpress.uae.demo', 'PizzaExpress']]
+let compSet: any = null
+const steps = (active: string | null) => [['profiles', 'Reading rival profiles'], ['posts', 'Reading their posts'],
+  ['creators', 'Finding the creators who post for them'], ['share', 'Working out share of voice']].map(([key, label], i, all) => {
+  const ai = active ? all.findIndex((x) => x[0] === active) : all.length
+  return { key, label, state: i < ai ? 'done' : i === ai ? 'active' : 'todo' }
+})
+function competitorsData(): any {
+  if (!compSet) return { set: null, share_of_voice: [], rivals: [], their_creators: [], gaps: [] }
+  if (compSet.status === 'building') return { set: compSet, share_of_voice: [], rivals: [], their_creators: [], gaps: [] }
+  return {
+    set: compSet,
+    share_of_voice: [
+      { username: RIVALS[0][0], logo_url: av(6), is_you: false, creator_posts: 31, creators: 18, share: 0.31 },
+      { username: 'pizzahutuae', logo_url: av(5), is_you: true, creator_posts: 22, creators: 14, share: 0.22 },
+      { username: RIVALS[1][0], logo_url: av(7), is_you: false, creator_posts: 18, creators: 11, share: 0.18 },
+      { username: RIVALS[2][0], logo_url: av(8), is_you: false, creator_posts: 14, creators: 9, share: 0.14 },
+    ],
+    rivals: RIVALS.map(([u, n], i) => ({ username: u, full_name: n, logo_url: av(6 + i), followers: [412000, 168000, 96000][i],
+      posts_per_week: [9, 6, 4][i], creators_count: [18, 11, 9][i], creators_per_month: [9, 5, 3][i], rehire_rate: [0.42, 0.3, 0.25][i],
+      format_mix: [{ type: 'reel', share: 0.6 }, { type: 'post', share: 0.4 }],
+      top_posts: Array.from({ length: 3 }, (_, k) => ({ shortcode: `R${i}${k}`, url: '#', type: 'reel', thumbnail_url: pic(`r${i}${k}`, 300, 375), likes: 4000 - k * 500, views: 120000 - k * 20000 })) })),
+    their_creators: ['lina.bites', 'rana.eats.dxb', 'dxb.food.run', 'hessa.cooks', 'mira.k.food', 'yasmin.snacks'].map((u, i) => ({
+      profile_id: `pc${i}`, username: u, full_name: null, avatar_url: av(20 + i), followers: [86000, 42000, 120000, 15000, 64000, 23000][i],
+      works_with: [[RIVALS[0][0]], [RIVALS[0][0], RIVALS[1][0]], [RIVALS[1][0]], [RIVALS[2][0]], [RIVALS[0][0]], [RIVALS[2][0], RIVALS[1][0]]][i],
+      posts_for_them: 6 - (i % 4), in_our_network: i % 2 === 0 })),
+    gaps: [{ key: 'creator_volume', rival: RIVALS[0][0], line: `${RIVALS[0][0]} gets about 9 creators posting a month. You get 5.` },
+      { key: 'bookable', rival: null, line: '3 of their creators are in our network and can be booked through us.' }],
+  }
+}
+
+/* ── Content Planner ──────────────────────────────────────────────────── */
+
+const TITLES: [string, string, string][] = [
+  ['reel', 'Cheese pull in the first second', 'Your reels that show the cheese pull first reach 64% more people.'],
+  ['carousel', 'Five toppings, ranked', 'Carousels hold attention longest on your account.'],
+  ['story', 'Behind the oven', 'Stories with a poll get twice the replies.'],
+  ['post', 'New in this week', 'Tuesday 9 pm is your best hour.'],
+  ['reel', 'Creator taste test', 'Posts made with a creator lift your reach 41%.'],
+  ['carousel', 'Friday family box', 'Your best carousels show the deal on the first slide.'],
+  ['reel', 'Ten second order', 'Short how-to reels are the format your rivals do not post.'],
+  ['story', 'Ask the chef', 'Question stickers bring the most DMs.'],
 ]
-
-function makePlan(): PlanItem[] {
+function makePlan(months = 3): any[] {
   const now = new Date()
   const start = new Date(now.getFullYear(), now.getMonth() + 1, 1)
-  const out: PlanItem[] = []
+  const out: any[] = []
   let n = 0
-  for (let m = 0; m < 3; m++) {
-    for (const day of [2, 5, 8, 11, 14, 17, 20, 23, 26, 28]) {
-      const d = new Date(start.getFullYear(), start.getMonth() + m, day)
+  for (let m = 0; m < months; m++) {
+    for (const d of [2, 5, 8, 11, 14, 17, 20, 23, 26, 28]) {
       const [type, title, why] = TITLES[n % TITLES.length]
-      out.push({ id: `p${n}`, date: iso(d), time: n % 3 === 0 ? '21:00' : n % 3 === 1 ? '19:30' : '12:00', type, title,
-        caption: `${title}. Drafted by Following from what works on your account.`, why, status: n < 3 ? 'approved' : 'draft' })
+      out.push({ id: `p${n}`, plan_id: 'pl1', date: day(new Date(start.getFullYear(), start.getMonth() + m, d)),
+        time: ['21:00', '19:30', '12:00'][n % 3], type, title, caption: `${title}. Drafted by Following from what works on your account.`,
+        why, status: n < 3 ? 'approved' : 'draft', brief_id: null })
       n++
     }
   }
   return out
 }
+let plan = makePlan()
+let planMeta = { id: 'pl1', period: 'quarter', start: plan[0].date, end: plan[plan.length - 1].date, items_count: plan.length, created_at: '2026-12-01T00:00:00+00:00' }
 
-let plan: PlanItem[] = makePlan()
-const briefs: Brief[] = [
-  { id: 'b1', title: 'January creator push', status: 'quote_ready', updated_at: '2026-12-08', creators: 5, posts: 8 },
-  { id: 'b2', title: 'Ramadan collection', status: 'sent', updated_at: '2026-12-04', creators: 3, posts: 6 },
+/* ── Creator Match ────────────────────────────────────────────────────── */
+
+const matchItems = ['slice.of.dubai', 'cheeseful.layla', 'abudhabi.eats.out', 'lina.bites', 'rana.eats.dxb', 'dxb.food.run', 'hessa.cooks', 'mira.k.food', 'yasmin.snacks']
+  .map((u, i) => ({ profile_id: `cr${i}`, imd_id: `imd${i}`, username: u, full_name: null, avatar_url: av(30 + i),
+    followers: [86000, 42000, 120000, 51000, 38000, 140000, 22000, 61000, 17000][i], engagement_rate: 3.2 - i * 0.2,
+    location: i % 3 === 2 ? 'Sharjah' : 'Dubai', categories: [['Food'], ['Food', 'Family'], ['Lifestyle'], ['Food']][i % 4],
+    score: 94 - i * 3, reasons: ['Audience 68% in the UAE', 'Posts food reels weekly', 'Mentioned you in December'].slice(0, 2 + (i % 2)),
+    price: i % 3 === 0 ? null : { from_cents: 250000 + i * 50000, label: null, deliverable: 'reel' }, price_on_request: i % 3 === 0 }))
+
+/* ── Briefs ───────────────────────────────────────────────────────────── */
+
+const briefs: any[] = [
+  { id: 'b1', status: 'quote_ready', created_at: '2026-12-08T09:00:00+00:00', submitted_at: '2026-12-08T10:00:00+00:00',
+    answers: { campaign: { name: 'January creator push', background: 'More Friday orders from families.' } }, creators: matchItems.slice(0, 5), plan_items: plan.slice(0, 8) },
+  { id: 'b2', status: 'sent', created_at: '2026-12-04T09:00:00+00:00', submitted_at: '2026-12-04T10:00:00+00:00',
+    answers: { campaign: { name: 'Ramadan iftar boxes' } }, creators: matchItems.slice(0, 3), plan_items: plan.slice(0, 6) },
 ]
+const briefOut = (b: any) => ({ brief: { id: b.id, title: b.answers?.campaign?.name || 'Untitled brief', status: b.status, answers: b.answers,
+  composed: null, gaps: [], created_at: b.created_at, submitted_at: b.submitted_at,
+  plan_items: (b.plan_items || []).map((p: any) => ({ id: p.id, date: p.date, time: p.time, type: p.type, title: p.title })),
+  creators: (b.creators || []).map((c: any) => ({ profile_id: c.profile_id, username: c.username, avatar_url: c.avatar_url })) } })
 
-const av = (i: number) => `https://i.pravatar.cc/240?img=${i}`
+/* ── Billing ──────────────────────────────────────────────────────────── */
 
-const report: AccountReport = {
-  headline_insights: [
-    { value: '+64% reach', label: 'when the product shows in the first second' },
-    { value: '+41% reach', label: 'on posts made with a creator' },
-    { value: '9 pm', label: 'your best hour, Tuesday your best day' },
-  ],
-  best_time: '21:00', best_day: 'Tuesday',
-  heatmap: Array.from({ length: 7 }, (_, d) => Array.from({ length: 24 }, (_, h) =>
-    Math.max(0, Math.min(1, (h >= 18 && h <= 22 ? 0.7 : h >= 11 && h <= 14 ? 0.45 : 0.12) + (d === 1 ? 0.25 : 0) - Math.abs(21 - h) * 0.01)))),
-  format_mix: [
-    { type: 'Reel', share_pct: 46, avg_reach: 18200 }, { type: 'Carousel', share_pct: 24, avg_reach: 9400 },
-    { type: 'Post', share_pct: 18, avg_reach: 6100 }, { type: 'Story', share_pct: 12, avg_reach: 3900 },
-  ],
-  top_posts: Array.from({ length: 6 }, (_, i) => ({ shortcode: `C${i}xYz`, thumb: `https://picsum.photos/seed/ss${i}/400/500`,
-    type: (['Reel', 'Carousel', 'Post'] as ContentType[])[i % 3], reach: 32000 - i * 3500, likes: 2100 - i * 200, posted_at: '2026-11-1' + i })),
-  what_lifts: [
-    { label: 'Product in the first second', lift_pct: 64 }, { label: 'Made with a creator', lift_pct: 41 },
-    { label: 'Posted between 8 and 10 pm', lift_pct: 28 }, { label: 'Arabic caption first', lift_pct: 17 },
-  ],
-  changes_since_last: ['Reach up 12% on last month', 'Reels now 46% of your posts, up from 31%'],
-  generated_at: '2026-12-09T08:00:00Z', collab_lift_pct: 41,
-  history: [{ generated_at: '2026-11-09', headline: 'Reels lift reach 38%' }, { generated_at: '2026-10-09', headline: 'Tuesday is your best day' }],
-}
-
-const mentions: MentionsResponse = {
-  summary: { count_month: 14, month_label: 'November', stories_saved: null, value_cents: 4_800_000, creators: 14 },
-  items: Array.from({ length: 9 }, (_, i) => ({
-    id: `m${i}`, username: ['naghamnz', 'noreen_blogs', 'uroojzafarkhan', 'rob_sha_life', 'ruchikamble', 'imahimunawar', 'sara.dxb', 'layla.eats', 'omarfits'][i],
-    full_name: null, avatar: av(i + 10), followers: [86000, 42000, 120000, 15000, 64000, 23000, 9800, 31000, 54000][i],
-    shortcode: `M${i}abc`, type: (['reel', 'post', 'reel', 'story', 'post', 'reel', 'post', 'reel', 'story'] as const)[i],
-    posted_at: `2026-11-${String(3 + i * 3).padStart(2, '0')}`, media_url: `https://picsum.photos/seed/men${i}/600/750`,
-    est_value_cents: [600000, 300000, 900000, 120000, 450000, 200000, 90000, 250000, 400000][i],
-    status: i === 0 ? 'asked' : 'new', in_our_database: i % 2 === 0,
-  })),
-  last_pulled_at: '2026-12-08T06:00:00Z',
-}
-
-let competitors: CompetitorsResponse = { state: 'none', share_of_voice: [], rivals: [], their_creators: [], gaps: [] }
-
-const readyCompetitors = (): CompetitorsResponse => ({
-  state: 'ready', month_label: 'November', scope_label: 'Dubai beauty',
-  share_of_voice: [
-    { username: 'you', label: 'You', share_pct: 22, is_you: true, logo: av(5) },
-    { username: 'fentybeauty', label: 'Fenty', share_pct: 31, logo: av(6) },
-    { username: 'hudabeauty', label: 'Huda', share_pct: 18, logo: av(7) },
-    { username: 'kayali', label: 'Kayali', share_pct: 14, logo: av(8) },
-    { username: 'charlottetilbury', label: 'C. Tilbury', share_pct: 9, logo: av(9) },
-    { username: 'narsissist', label: 'NARS', share_pct: 4, logo: av(11) },
-  ],
-  rivals: ['fentybeauty', 'hudabeauty', 'kayali'].map((u, i) => ({
-    username: u, full_name: ['Fenty Beauty', 'Huda Beauty', 'Kayali'][i], logo: av(6 + i), followers: [12_400_000, 54_000_000, 3_100_000][i],
-    posts_per_week: [9, 14, 5][i], creators_count: [31, 22, 12][i], creators_per_month: [9, 6, 3][i], rehire_rate: [0.42, 0.3, 0.25][i],
-    top_posts: Array.from({ length: 3 }, (_, k) => ({ shortcode: `R${i}${k}`, thumb: `https://picsum.photos/seed/r${i}${k}/300/375`, type: 'Reel' as ContentType, reach: 120000 - k * 20000 })),
-  })),
-  their_creators: Array.from({ length: 6 }, (_, i) => ({ id: `c${i}`, username: ['lina.glow', 'beautybyrana', 'dxbmakeup', 'hessa', 'mira.k', 'yasmin.art'][i],
-    avatar: av(20 + i), followers: [86000, 42000, 120000, 15000, 64000, 23000][i], brands: [['Fenty'], ['Fenty', 'Huda'], ['Huda'], ['Kayali'], ['Fenty'], ['Kayali', 'Huda']][i] })),
-  gaps: ['Nobody posts Arabic tutorials', 'Fenty rehires 4 creators every month. 17 of their creators are in our database.'],
-  updated_at: '2026-12-09T06:00:00Z',
+let cancelAtEnd = false
+const summary = () => ({
+  plan: { tier: 'growth', name: 'Growth', interval: 'monthly', status: 'active', price_aed: 3500, renews_at: '2027-01-10T00:00:00+00:00',
+    cancel_at_period_end: cancelAtEnd, legacy: false },
+  credits: { balance, plan_allowance: 1200, next_monthly_charge: nextCharge(), low: balance < nextCharge() },
+  usage_by_module: [['account', 80, 1], ['mentions', 80, 1], ['competitors', 150, 1], ['planner', 100, 1], ['match', 40, 4], ['briefs', 20, 1]]
+    .map(([m, cr, n]) => ({ module: m, label: LABELS[m as string], credits: cr, count: n })),
+  modules: modulesState(),
+  plans: [['starter', 'Starter', 1500, 400], ['growth', 'Growth', 3500, 1200], ['pro', 'Pro', 7500, 3000]].map(([t, n, m, c]) => ({
+    tier: t, name: n, monthly_aed: m, annual_aed: (m as number) * 10, annual_monthly_aed: Math.round(((m as number) * 10) / 12), credits: c, current: t === 'growth' })),
+  topups: [{ id: 'topup_500', credits: 500, price_aed: 499 }, { id: 'topup_1500', credits: 1500, price_aed: 1299 }],
+  payment_method: { brand: 'visa', last4: '4242', exp_month: 8, exp_year: 2028 }, has_stripe_customer: true,
 })
+const ledger = { items: [
+  { id: 1, created_at: '2026-12-09T09:00:00+00:00', type: 'spend', action: 'match_search', module: 'match', amount: -10, balance_after: 820, description: 'Creator Match search' },
+  { id: 2, created_at: '2026-12-08T09:00:00+00:00', type: 'spend', action: 'brief_draft', module: 'briefs', amount: -20, balance_after: 830, description: 'Briefs: AI draft' },
+  { id: 3, created_at: '2026-12-01T09:00:00+00:00', type: 'spend', action: 'planner_quarter', module: 'planner', amount: -100, balance_after: 850, description: 'Content Planner: a quarter' },
+  { id: 4, created_at: '2026-12-01T00:00:00+00:00', type: 'earned', action: null, module: null, amount: 1200, balance_after: 950, description: 'Growth plan, December' },
+] }
 
-const match: MatchResponse = {
-  search_id: 's1',
-  results: Array.from({ length: 9 }, (_, i) => ({
-    id: `cr${i}`, username: ['naghamnz', 'noreen_blogs', 'uroojzafarkhan', 'lina.glow', 'beautybyrana', 'dxbmakeup', 'hessa', 'mira.k', 'yasmin.art'][i],
-    full_name: ['Nagham', 'Noreen', 'Urooj Zafar', 'Lina', 'Rana', 'DXB Makeup', 'Hessa', 'Mira', 'Yasmin'][i], avatar: av(30 + i),
-    followers: [86000, 42000, 120000, 51000, 38000, 140000, 22000, 61000, 17000][i], location: i % 3 === 2 ? 'Sharjah' : 'Dubai',
-    niche: ['Beauty', 'Skincare', 'Lifestyle', 'Beauty', 'Makeup', 'Makeup', 'Lifestyle', 'Skincare', 'Art'][i], score: 94 - i * 3,
-    reasons: ['Audience 71% women in the UAE', 'Posts beauty reels weekly', 'Mentioned you in November'].slice(0, 2 + (i % 2)),
-    sell_price_cents: i % 3 === 0 ? null : 250000 + i * 50000,
-  })),
-}
+/* ── the router ───────────────────────────────────────────────────────── */
 
-const billing = (): SsBilling => ({
-  plan: { key: 'growth', label: 'Growth', status: 'active', interval: 'monthly', price_cents: 350000, renews_at: '2027-01-10', cancel_at_period_end: false },
-  credits: { balance, included_month: 1200, next_charge: 160, next_charge_at: '2027-01-10' },
-  usage: [
-    { module: 'account', label: 'Account Intelligence', credits: 80 }, { module: 'mentions', label: 'Free mentions', credits: 80 },
-    { module: 'competitors', label: 'Competitors', credits: 150 }, { module: 'planner', label: 'Content Planner', credits: 100 },
-    { module: 'match', label: 'Creator Match', credits: 40 }, { module: 'briefs', label: 'Briefs', credits: 20 },
-  ],
-  ledger: [
-    { id: 'l1', at: '2026-12-09', action: 'match_search', label: 'Creator Match search', credits: -10 },
-    { id: 'l2', at: '2026-12-08', action: 'brief_draft', label: 'Brief draft', credits: -20 },
-    { id: 'l3', at: '2026-12-01', action: 'planner_quarter', label: 'Planner, a quarter', credits: -100 },
-    { id: 'l4', at: '2026-12-01', action: 'plan', label: 'Growth plan, December', credits: 1200 },
-  ],
-  plans: [
-    { key: 'starter', label: 'Starter', monthly_cents: 150000, annual_cents: 1500000, credits_month: 400 },
-    { key: 'growth', label: 'Growth', monthly_cents: 350000, annual_cents: 3500000, credits_month: 1200, current: true },
-    { key: 'pro', label: 'Pro', monthly_cents: 750000, annual_cents: 7500000, credits_month: 3000 },
-  ],
-  topups: [{ key: '500', credits: 500, price_cents: 49900 }, { key: '1500', credits: 1500, price_cents: 129900 }],
-  payment_method: { brand: 'Visa', last4: '4242', exp: '08/28' }, can_manage_card: true,
-})
+const short = (required: number) => Object.assign(new Error('insufficient'), { status: 402, detail: { error: 'insufficient_credits', required, balance } })
+function spend(n: number) { if (balance < n) throw short(n); balance -= n }
 
-let account: AccountStatus = { state: 'ready', username: 'yourbrand', followers: 214000, posts_total: 12, posts_read: 12, avatar: av(5) }
-
-export async function fixture<T>(path: string, init: RequestInit = {}): Promise<T> {
+/** Returns the `data` of the real response for a /ss/* path under /api/v1. */
+export async function fixtureRaw(path: string, init: RequestInit = {}): Promise<any> {
   await wait(350)
   const method = (init.method || 'GET').toUpperCase()
   const body = init.body ? JSON.parse(String(init.body)) : {}
-  const p = path.split('?')[0]
-  const ok = (v: unknown) => v as T
+  const [p, qs] = path.split('?')
+  const q = new URLSearchParams(qs || '')
 
   if (p === '/ss/overview') {
-    return ok({
-      plan: { key: 'growth', label: 'Growth', credits_month: 1200, interval: 'monthly', renews_at: '2027-01-10' },
-      credits: { balance, next_charge: modules.filter((m) => m.status === 'on').reduce((a, m) => a + m.monthly_credits, 0), next_charge_at: '2027-01-10' },
-      checklist: { instagram_connected: account.state !== 'none', first_report: account.state === 'ready', module_tried: true },
-      modules,
-    } satisfies SsOverview)
+    return { plan: { tier: 'growth', name: 'Growth' }, credits: { balance, next_monthly_charge: nextCharge(), low: balance < nextCharge() },
+      modules: modulesState(), checklist: { connected: link.state !== 'idle', first_report: true, tried_module: true },
+      account: { handle: link.handle, state: link.state }, upsell: null }
   }
-  const mod = p.match(/^\/ss\/modules\/(\w+)$/)
+  const mod = p.match(/^\/ss\/modules\/(\w+)(\/toggle)?$/)
   if (mod && method === 'POST') {
-    const m = modules.find((x) => x.key === (mod[1] as ModuleKey))!
-    m.status = body.on ? 'on' : 'off'
-    return ok(m)
+    const s = subs[mod[1]]
+    if (!s) throw Object.assign(new Error('Only Account Intelligence, Free mentions and Competitors are switched on and off'), { status: 422 })
+    let charged = 0
+    if (body.on && s.status !== 'on') { charged = modulesState().find((m) => m.key === mod[1])!.monthly_credits; spend(charged); s.renews_at = '2027-01-10T00:00:00+00:00' }
+    s.status = body.on ? 'on' : 'off'
+    return { module: modulesState().find((m) => m.key === mod[1]), charged }
   }
-  if (p === '/ss/account/status') return ok(account)
-  if (p === '/ss/account/connect') { account = { state: 'reading', username: body.username, posts_total: 12, posts_read: 0 }
-    setTimeout(() => { account = { ...account, state: 'ready', posts_read: 12 } }, 4000); return ok(account) }
-  if (p === '/ss/account/report') return ok(report)
-  if (p === '/ss/mentions') return ok(mentions)
-  if (p.startsWith('/ss/mentions/')) return ok({ ok: true })
-  if (p === '/ss/competitors/suggest') return ok({ items: readyCompetitors().rivals.map((r) => ({ username: r.username, full_name: r.full_name, avatar: r.logo, followers: r.followers, category: 'Beauty' }))
-    .concat([{ username: 'charlottetilbury', full_name: 'Charlotte Tilbury', avatar: av(9), followers: 6_000_000, category: 'Beauty' }, { username: 'narsissist', full_name: 'NARS', avatar: av(11), followers: 8_000_000, category: 'Beauty' }]) })
+
+  if (p === '/ss/account/status') return { connected: true, handle: link.handle, state: link.state, posts_read: link.posts_read, posts_target: link.posts_target,
+    message: link.state === 'ready' ? 'Your report is ready.' : 'Reading your posts.', last_report_at: report.generated_at, avatar_url: av(5), oauth_available: false }
+  if (p === '/ss/account/connect') {
+    link = { state: 'reading', handle: String(body.username || '').replace(/^@/, '').toLowerCase(), posts_read: 0, posts_target: 60 }
+    setTimeout(() => { link = { ...link, posts_read: 30 } }, 2000)
+    setTimeout(() => { link = { ...link, state: 'ready', posts_read: 60 } }, 4500)
+    return { handle: link.handle, state: 'reading' }
+  }
+  if (p === '/ss/account/report') return report
+
+  if (p === '/ss/mentions') return {
+    summary: { count_this_month: 14, value_cents_this_month: 4_800_000, value_label: '48,000', total: 41, stories_saved: null,
+      stories_note: 'Stories appear after Instagram approval', last_pulled_at: '2026-12-08T06:00:00+00:00', next_pull_at: '2026-12-15T06:00:00+00:00' },
+    items: mentionItems }
+  const mr = p.match(/^\/ss\/mentions\/(\w+)\/reuse-request$/)
+  if (mr) { const m = mentionItems.find((x) => x.id === mr[1]); if (m) m.status = 'asked'; return { id: mr[1], status: 'asked' } }
+  if (p === '/ss/mentions/invite') { const ids = body.mention_ids || []; mentionItems.forEach((m) => { if (ids.includes(m.id)) m.status = 'invited' }); return { invited: ids.length, request_id: 'rq1' } }
+
+  if (p === '/ss/competitors/suggest') return { items: [...RIVALS, ['pizzahut.ksa.demo', 'Pizza Hut KSA'], ['littlecaesars.uae.demo', 'Little Caesars']].map(([u, n], i) => ({
+    username: u, full_name: n, avatar_url: av(6 + i), followers: [412000, 168000, 96000, 300000, 54000][i], category: 'Restaurant',
+    reason: i < 3 ? `Shares ${5 - i} creators with you` : 'Same category and city' })) }
   if (p === '/ss/competitors' && method === 'POST') {
-    balance -= 150
-    competitors = { ...readyCompetitors(), state: 'building', job: { state: 'running', steps: [
-      { label: 'Read your profile', state: 'done', log: 'Beauty, Dubai, 214K followers', meta: 'profile' },
-      { label: 'Pull their posts', state: 'running' }, { label: 'Write the read', state: 'pending' }] } }
-    setTimeout(() => { competitors = readyCompetitors() }, 5000)
-    return ok(competitors)
+    spend(150)
+    compSet = { id: 'cs1', status: 'building', built_at: null, next_refresh_at: null, steps: steps('profiles'), error: null }
+    ;[['posts', 1500], ['creators', 3000], ['share', 4500]].forEach(([s, t]) => setTimeout(() => { compSet = { ...compSet, steps: steps(s as string) } }, t as number))
+    setTimeout(() => { compSet = { ...compSet, status: 'ready', built_at: new Date().toISOString(), next_refresh_at: '2026-12-17T00:00:00+00:00', steps: steps(null) }; subs.competitors.status = 'on' }, 6000)
+    return { set_id: 'cs1', status: 'building' }
   }
-  if (p === '/ss/competitors') return ok(competitors)
-  if (p === '/ss/planner/generate') { plan = makePlan(); balance -= 100; return ok({ plan: { id: 'pl1', period: body.period, start: plan[0].date }, items: plan } satisfies PlannerResponse) }
-  if (p === '/ss/planner/items') return ok({ plan: { id: 'pl1', period: 'quarter', start: plan[0]?.date }, items: plan } satisfies PlannerResponse)
+  if (p === '/ss/competitors' && method === 'DELETE') { compSet = null; return { deleted: true } }
+  if (p === '/ss/competitors') return competitorsData()
+
+  if (p === '/ss/planner/generate') {
+    const months = ({ month: 1, quarter: 3, year: 12 } as Record<string, number>)[body.period] || 3
+    spend(({ month: 40, quarter: 100, year: 300 } as Record<string, number>)[body.period] || 100)
+    await wait(1500)
+    plan = makePlan(months)
+    planMeta = { ...planMeta, period: body.period, start: plan[0].date, end: plan[plan.length - 1].date, items_count: plan.length }
+    return { plan_id: 'pl1', items_count: plan.length, from: planMeta.start, to: planMeta.end }
+  }
+  if (p === '/ss/planner/plans') return { items: [planMeta] }
+  if (p === '/ss/planner/items') {
+    const from = q.get('from'), to = q.get('to')
+    const items = plan.filter((x) => (!from || x.date >= from) && (!to || x.date <= to))
+    const counts = { reel: 0, carousel: 0, story: 0, post: 0 } as Record<string, number>
+    items.forEach((x) => { counts[x.type]++ })
+    return { items, counts }
+  }
   const pi = p.match(/^\/ss\/planner\/items\/(\w+)(\/to-brief)?$/)
   if (pi) {
-    const it = plan.find((x) => x.id === pi[1])!
-    if (pi[2]) it.status = 'in_brief'
-    else Object.assign(it, body)
-    return ok(it)
+    const it = plan.find((x) => x.id === pi[1])
+    if (!it) throw Object.assign(new Error('Planned post not found'), { status: 404 })
+    if (pi[2]) { it.status = 'in_brief'; it.brief_id = 'b3'; return { item: it, brief_id: 'b3' } }
+    Object.assign(it, body)
+    return { item: it }
   }
-  if (p === '/ss/match/search') { balance -= 10; await wait(900); return ok(match) }
-  if (p.startsWith('/ss/match/')) return ok({ ok: true })
-  if (p === '/ss/briefs') return ok({ items: briefs.map(({ id, title, status, updated_at, creators, posts }) => ({ id, title, status, updated_at, creators, posts }) as BriefSummary) })
+
+  if (p === '/ss/match/search') { spend(10); await wait(900); return { search_id: 's1', items: matchItems } }
+  if (p === '/ss/match/shortlist') return { list_id: 'l1', added: (body.profile_ids || []).length }
+  if (p === '/ss/match/pricing-request') return { request_id: 'rq2', status: 'sent' }
+
+  if (p === '/ss/briefs') return { items: briefs.map((b) => ({ id: b.id, title: b.answers?.campaign?.name || 'Untitled brief', status: b.status,
+    created_at: b.created_at, submitted_at: b.submitted_at, creators_count: (b.creators || []).length, plan_items_count: (b.plan_items || []).length })) }
   if (p === '/ss/briefs/draft') {
-    balance -= 20
-    const b: Brief = { id: `b${briefs.length + 1}`, title: 'Creator campaign, January', status: 'draft', updated_at: iso(new Date()), creators: 3, posts: 6,
-      objective: 'Lift reach with creator reels that show the product in the first second.',
-      audience: 'Women 22 to 34 in Dubai and Abu Dhabi who follow beauty creators.',
-      key_messages: ['Made for Gulf weather', 'Show it on skin in the first second', 'Arabic caption first'],
-      deliverables: [{ type: 'Reel', count: 3 }, { type: 'Story', count: 3 }], timeline: 'Posts go live 6 to 20 January', budget_band: `⃃10K to ⃃25K`,
-      dos: ['Natural light', 'Tag the brand in the first line'], donts: ['No discount codes', 'No competitor products in frame'],
-      creators_list: match.results.slice(0, 3).map((c) => ({ id: c.id, username: c.username, avatar: c.avatar })) }
+    spend(20)
+    await wait(1500)
+    const ids: string[] = body.profile_ids || []
+    const b = { id: `b${briefs.length + 1}`, status: 'draft', created_at: new Date().toISOString(), submitted_at: null,
+      answers: {
+        campaign: { name: 'Creator taste tests, January', background: 'Lift Friday family orders with creator reels that show the cheese pull first.',
+          key_messages: 'Hot to your door in 30 minutes\nThe Friday family box\nArabic caption first' },
+        audience: { notes: 'Families and young adults in Dubai and Abu Dhabi who follow food creators.' },
+        deliverables: [{ platform: 'instagram', format: 'reel', quantity: 1 }, { platform: 'instagram', format: 'story', quantity: 3 }], platforms: ['instagram'],
+        timeline: { key_dates: 'Posts go live 6 to 20 January' }, compensation: { budget_notes: '⃃10K to ⃃25K' },
+        content: { dos: 'Film the cheese pull in daylight\nTag the brand in the first line', donts: 'No other pizza brands in frame' },
+      },
+      creators: ids.length ? matchItems.filter((c) => ids.includes(c.profile_id)) : matchItems.slice(0, 3),
+      plan_items: plan.filter((x) => (body.plan_item_ids || []).includes(x.id)) }
     briefs.unshift(b)
-    return ok(b)
+    return briefOut(b)
   }
   const bm = p.match(/^\/ss\/briefs\/(\w+)(\/send)?$/)
   if (bm) {
-    let b = briefs.find((x) => x.id === bm[1])
-    if (!b) return ok(null)
-    if (!b.objective) b = Object.assign(b, { objective: 'Grow awareness for the collection.', audience: 'Women 22 to 34 in the UAE.', key_messages: ['New collection'], deliverables: [{ type: 'Reel', count: 2 }], timeline: 'January', dos: [], donts: [] })
-    if (bm[2]) b.status = 'sent'
-    else if (method === 'PATCH') Object.assign(b, body)
-    return ok(b)
+    const b = briefs.find((x) => x.id === bm[1])
+    if (!b) throw Object.assign(new Error('Brief not found'), { status: 404 })
+    if (bm[2]) { b.status = 'sent'; b.submitted_at = new Date().toISOString() } else if (method === 'PATCH') b.answers = body.answers || b.answers
+    return briefOut(b)
   }
-  if (p === '/ss/upsell') return ok({ ok: true })
-  if (p === '/ss/billing') return ok(billing())
-  if (p.startsWith('/ss/billing/')) return ok({ ok: true, url: '#' })
-  throw new Error(`No fixture for ${method} ${path}`)
+
+  if (p === '/ss/upsell') return { id: 'u1', status: 'sent' }
+  if (p === '/ss/upsell/pick') return { moment: 'mentions_repay', eyebrow: 'Free mentions', title: 'Pay them to post again?', line: '14 creators posted about you for free.', cta: 'Ask us to book them' }
+
+  if (p === '/ss/billing' || p === '/ss/billing/summary') return summary()
+  if (p === '/ss/billing/ledger') return ledger
+  if (p === '/ss/billing/checkout') return { url: '#', session_id: null, mode: 'portal' }
+  if (p === '/ss/billing/topup') return { url: '#', session_id: 'cs_test' }
+  if (p === '/ss/billing/portal') return { url: '#' }
+  if (p === '/ss/billing/cancel') { cancelAtEnd = true; return { cancel_at_period_end: true, ends_at: '2027-01-10T00:00:00+00:00' } }
+  if (p === '/ss/billing/resume') { cancelAtEnd = false; return { ok: true, cancel_at_period_end: false } }
+  if (p.startsWith('/ss/billing/session/')) return { status: 'complete', payment_status: 'paid', kind: 'topup', credits_added: 500, tier: null }
+
+  throw Object.assign(new Error(`No fixture for ${method} ${path}`), { status: 404 })
 }

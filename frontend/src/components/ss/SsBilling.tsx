@@ -14,7 +14,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 import { ssApi, dirhams, SsCreditsError, type ModuleKey, type SsBilling as Billing } from '@/services/ssApi'
 import { MODULES, moduleInfo } from './catalogue'
-import { ActionButton, HoldToConfirm, Segmented, SwitchRow, ssToast } from './mf'
+import { ActionButton, HoldToConfirm, QuantityStepper, Segmented, SwitchRow, ssToast } from './mf'
 import { CreditsShort, ErrorState, Icon, SectionTitle, ssFont, useOverview, useSsInvalidate } from './ui'
 import './ss.css'
 
@@ -153,8 +153,8 @@ function Body({ b, refetch, onSeeInvoices }: { b: Billing; refetch: () => void; 
                 <div className="disp text-[30px] font-extrabold leading-none">{t.credits.toLocaleString('en')} credits</div>
                 <div className="mt-1.5 text-[14px] text-[var(--mute)]">{dirhams(t.price_cents)} · {dirhams(Math.round(t.price_cents / t.credits))} a credit</div>
               </div>
-              <ActionButton label={`Buy, ${dirhams(t.price_cents)}`} busyLabel="Opening Stripe" doneLabel="Opening" icon="none" resetAfter={3}
-                onAction={async () => { const r = await ssApi.billing.topup(t.key); go(r.url) }} />
+              <QuantityStepper price={t.price_cents / 100} addLabel="Buy" checkoutLabel="Pay" doneLabel="Opening Stripe" max={10}
+                onCheckout={async (qty: number) => { const r = await ssApi.billing.topup(t.key, qty); go(r.url) }} />
             </div>
           ))}
         </div>
@@ -197,8 +197,8 @@ function CancelCard({ b, refetch }: { b: Billing; refetch: () => void }) {
       {b.plan.cancel_at_period_end ? (
         <>
           <p className="text-[15px]">Your plan ends on {ends}. Everything keeps working until then.</p>
-          <ActionButton label="Keep my plan" busyLabel="Opening Stripe" doneLabel="Opening" icon="check" resetAfter={3}
-            onAction={async () => { const r = await ssApi.billing.portal(); go(r.url) }} />
+          <ActionButton label="Keep my plan" busyLabel="Saving" doneLabel="Kept" icon="check" resetAfter={0}
+            onAction={async () => { await ssApi.billing.resume(); ssToast('Your plan carries on.'); refetch(); invalidate() }} />
         </>
       ) : (
         <>

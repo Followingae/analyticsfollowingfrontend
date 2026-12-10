@@ -229,6 +229,15 @@ export function fixturesOn(): boolean {
 }
 
 async function raw(path: string, init: RequestInit = {}): Promise<any> { // eslint-disable-line @typescript-eslint/no-explicit-any
+  if (fixturesOn()) {
+    // Dev only: the in-memory stand-in answers the same routes with the same shapes.
+    const { fixtureRaw } = await import('./ssFixtures')
+    try { return await fixtureRaw(path, init) } catch (e) {
+      const x = e as { status?: number; detail?: { required?: number; balance?: number }; message: string }
+      if (x.status === 402) throw new SsCreditsError('Not enough credits', Number(x.detail?.required ?? 0), Number(x.detail?.balance ?? 0))
+      throw new SsError(x.message, x.status || 500)
+    }
+  }
   const method = (init.method || 'GET').toUpperCase()
   const res = await fetchWithAuth(`${V1}${path}`, {
     ...init,
@@ -251,12 +260,8 @@ const get = (path: string) => raw(path)
 const post = (path: string, body?: unknown) => raw(path, { method: 'POST', body: body === undefined ? undefined : JSON.stringify(body) })
 const patch = (path: string, body: unknown) => raw(path, { method: 'PATCH', body: JSON.stringify(body) })
 
-/** Fixtures answer by the UI path (`fx`); the live call goes to the real route and is adapted. */
-async function ep<T>(fx: string, live: () => Promise<T>, init: RequestInit = {}): Promise<T> {
-  if (fixturesOn()) {
-    const { fixture } = await import('./ssFixtures')
-    return fixture<T>(fx, init)
-  }
+/** Every endpoint: the real route, adapted to the UI types (fixtures answer inside raw()). */
+async function ep<T>(_path: string, live: () => Promise<T>, _init: RequestInit = {}): Promise<T> {
   return live()
 }
 const P: RequestInit = { method: 'POST' }
@@ -353,14 +358,17 @@ export const ssApi = {
     }),
     checkoutPlan: (plan: string, interval: 'monthly' | 'annual') => ep<{ url: string }>('/ss/billing/checkout',
       () => post('/ss/billing/checkout', { tier: plan, interval, success_path: BILLING_BACK, cancel_path: BILLING_BACK }), P),
-    topup: (pack: string) => ep<{ url: string }>('/ss/billing/topup',
-      () => post('/ss/billing/topup', { package: pack, success_path: BILLING_BACK, cancel_path: BILLING_BACK }), P),
+    /** pack = the summary's top-up id (topup_500 / topup_1500); quantity 1..10. Returns to ?credits=success&session_id=. */
+    topup: (pack: string, quantity = 1) => ep<{ url: string }>('/ss/billing/topup',
+      () => post('/ss/billing/topup', { package: pack, quantity: Math.max(1, Math.min(10, quantity)), success_path: BILLING_BACK, cancel_path: BILLING_BACK }), P),
     /** What a returning Stripe Checkout session did (credits added, plan bought). */
     session: (id: string) => ep<{ status?: string; payment_status?: string; kind?: 'topup' | 'plan'; credits_added?: number | null; tier?: string | null }>(
       `/ss/billing/session/${id}`, () => get(`/ss/billing/session/${encodeURIComponent(id)}`)),
-    /** Card, invoices, plan changes and resuming a cancelled plan all happen in the Stripe portal. */
+    /** Card, invoices and plan changes happen in the Stripe portal. */
     portal: () => ep<{ url: string }>('/ss/billing/portal', () => post('/ss/billing/portal', { return_path: BILLING_BACK }), P),
     cancel: () => ep<{ cancel_at_period_end?: boolean; ends_at?: string | null }>('/ss/billing/cancel', () => post('/ss/billing/cancel'), P),
+    /** Undo a pending cancel (cancel_at_period_end back to false). */
+    resume: () => ep<{ ok: boolean }>('/ss/billing/resume', () => post('/ss/billing/resume'), P),
   },
 }
 

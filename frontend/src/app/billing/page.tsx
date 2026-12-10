@@ -173,12 +173,13 @@ function BillingContent() {
     if (topup === 'success' && !ssReturn) toast.success('Your pool has been topped up.')
     if (topup === 'cancelled') toast.info('Top up cancelled. Nothing was charged.')
 
-    // Self-serve Stripe Checkout (/api/v1/ss/billing) returns with ?topup= or ?checkout=
-    // and the session id; the session says what was bought.
+    // Self-serve Stripe Checkout (/api/v1/ss/billing) returns with ?credits=success (top-up)
+    // or ?plan=changed (plan) plus session_id; the session says what was bought. Cancelled:
+    // ?topup=cancelled or ?checkout=cancelled.
     const sessionId = searchParams.get('session_id')
     const checkout = searchParams.get('checkout')
     if (checkout === 'cancelled') toast.info('Nothing was changed and nothing was charged.')
-    if (sessionId && (topup === 'success' || checkout === 'success')) {
+    if (sessionId && (searchParams.get('credits') === 'success' || searchParams.get('plan') === 'changed')) {
       ssApi.billing.session(sessionId).then((s) => {
         if (s.kind === 'topup') toast.success(s.credits_added ? `${s.credits_added.toLocaleString('en')} credits added.` : 'Payment received. Your credits land in a moment.')
         else toast.success('Your plan is updated.')
@@ -186,7 +187,7 @@ function BillingContent() {
     }
 
     const plan = searchParams.get('plan')
-    if (plan === 'changed') toast.success('Your plan is updated.')
+    if (plan === 'changed' && !sessionId) toast.success('Your plan is updated.')
     if (plan === 'cancelled') toast.info('Nothing was changed and nothing was charged.')
   }, [searchParams])
 
