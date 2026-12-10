@@ -147,10 +147,19 @@ function SignupForm() {
   const intendedInterval = searchParams.get('interval') === 'annual' ? 'annual' : 'monthly'
   const nextPath = safeNext(searchParams.get('next'))
 
+  // Self-serve plans from the website (Start free, Starter, Growth, Pro): the account is
+  // created on the free trial and goes straight to Connect Instagram for the free first
+  // report. The chosen plan rides along and is offered on /intelligence and /billing.
+  const selfServePlan = useMemo(() => {
+    const raw = (searchParams.get('plan') || '').toLowerCase()
+    return raw === 'free' || raw === 'starter' || raw === 'growth' || raw === 'pro' ? raw : null
+  }, [searchParams])
+
   const destination = useMemo(() => {
     if (intendedTier) return `/checkout?tier=${intendedTier}&interval=${intendedInterval}`
+    if (selfServePlan) return `/intelligence?welcome=1${selfServePlan !== 'free' ? `&plan=${selfServePlan}&interval=${intendedInterval}` : ''}`
     return nextPath || '/dashboard'
-  }, [intendedTier, intendedInterval, nextPath])
+  }, [intendedTier, intendedInterval, nextPath, selfServePlan])
 
   const freeLimits = getPlanLimits('free')
 

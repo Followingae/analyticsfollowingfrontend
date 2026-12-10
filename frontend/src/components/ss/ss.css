@@ -1,0 +1,61 @@
+/* Self-serve intelligence modules. Approved design: FollowingPlatform/spec/selfserve/modules.html.
+   White page, ink, warm grey stage, lime as the only accent surface (never text), four content-type tones.
+   No gradients. */
+.ss {
+  --ink: #0d0f12; --ink2: #3a3f47; --mute: #6b7078; --line: #e8e8e4; --stage: #f6f6f3; --lime: #d7f25c; --lime2: #f3fad6;
+  --reel: #3e63dd; --reel-t: #edf2fe; --car: #12a594; --car-t: #e7f9f5; --story: #d6409f; --story-t: #fcf0f7; --post: #e5701a; --post-t: #fff1e7;
+  background: #fff; color: var(--ink);
+}
+.ss h1, .ss h2, .ss h3, .ss .disp, .ss .rc b { font-family: var(--font-inter-tight), "Inter Tight", var(--font-inter), Inter, system-ui, sans-serif; letter-spacing: -0.03em; }
+.ss svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.ss .card { background: #fff; border-radius: 28px; box-shadow: 0 1px 2px rgba(13,15,18,.04), 0 12px 32px -12px rgba(13,15,18,.12); }
+.ss .stage { background: var(--stage); border-radius: 32px; }
+.ss .chip { font-size: 13px; font-weight: 600; padding: 7px 13px; border-radius: 999px; background: var(--stage); white-space: nowrap; display: inline-flex; gap: 6px; align-items: center; }
+.ss .chip.l { background: var(--lime); }
+.ss .btn { border: 1px solid var(--line); border-radius: 999px; padding: 10px 17px; font: 600 14px var(--font-inter), Inter, sans-serif; cursor: pointer; background: #fff; color: var(--ink); display: inline-flex; gap: 8px; align-items: center; text-decoration: none; }
+.ss .btn:hover { border-color: #cfd0ca; }
+.ss .btn.p { background: var(--ink); color: #fff; border-color: var(--ink); }
+.ss .num { font: 700 12px var(--font-inter), Inter, sans-serif; display: inline-block; padding: 5px 11px; border-radius: 999px; color: #fff; background: var(--ink); }
+
+/* ridge-card insight */
+.ss ridge-card { height: 140px; }
+.ss .rc { height: 100%; padding: 20px 24px; display: flex; flex-direction: column; justify-content: flex-end; color: var(--ink); }
+.ss .rc b { font: 800 38px/1 "Inter Tight", Inter, sans-serif; letter-spacing: -.03em; }
+.ss .rc span { font-size: 14px; font-weight: 600; margin-top: 6px; color: var(--ink2); }
+
+/* planner calendar */
+.ss .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 20px; overflow: hidden; }
+.ss .dow { font: 600 12px Inter, sans-serif; color: var(--mute); padding: 10px 12px; border-bottom: 1px solid var(--line); background: #fcfcfb; }
+.ss .day { min-height: 112px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 8px; display: flex; flex-direction: column; gap: 6px; transition: background .15s; }
+.ss .day:nth-child(7n) { border-right: 0; }
+.ss .day .dn { font: 600 13px Inter, sans-serif; color: var(--ink2); }
+.ss .day.out { background: #fbfbfa; }
+.ss .day.out .dn { color: #c4c6ca; }
+.ss .day.today .dn { background: var(--ink); color: #fff; border-radius: 999px; width: 26px; height: 26px; display: grid; place-items: center; margin: -3px 0 0 -3px; }
+.ss .day.over { background: var(--lime2); }
+.ss .pc { display: flex; gap: 7px; align-items: center; border-radius: 10px; padding: 6px 8px; font: 600 12px/1.25 Inter, sans-serif; cursor: grab; border: 1px solid transparent; text-align: left; width: 100%; color: var(--ink); }
+.ss .pc svg.i { width: 15px; height: 15px; }
+.ss .pc .tx { overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.ss .pc.sel { border-color: var(--ink); box-shadow: 0 0 0 2px #fff inset; }
+.ss .pc:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.ss .mini { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.ss .mini div { aspect-ratio: 1; border-radius: 8px; display: grid; place-items: center; font: 600 11px Inter, sans-serif; color: var(--ink2); background: #fbfbfa; }
+.ss .mini div.o { background: none; color: transparent; }
+.ss .mini button.h { aspect-ratio: 1; border-radius: 8px; display: grid; place-items: center; font: 600 11px Inter, sans-serif; cursor: pointer; color: #fff; border: 0; }
+.ss .tf { display: inline-flex; gap: 8px; align-items: center; border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 7px 13px 7px 9px; font: 600 14px Inter, sans-serif; cursor: pointer; color: var(--ink); }
+.ss .tf .ti { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; }
+.ss .tf .ti svg.i { width: 16px; height: 16px; }
+.ss .tf[aria-pressed=false] { opacity: .45; }
+.ss .tf small { color: var(--mute); font-weight: 600; }
+
+@media (max-width: 700px) {
+  .ss .day { min-height: 60px; padding: 5px; gap: 4px; }
+  .ss .pc { padding: 4px; justify-content: center; }
+  .ss .pc .tx { display: none; }
+  .ss .dow { padding: 8px 2px; text-align: center; }
+  .ss .rc b { font-size: 32px; }
+}
+
+/* the shared MetalForge toast sits above everything */
+toast-message.ss-toast { position: fixed; z-index: 80; left: 50%; top: 76px; transform: translateX(-50%); pointer-events: none; }
+toast-message.ss-toast * { pointer-events: auto; }

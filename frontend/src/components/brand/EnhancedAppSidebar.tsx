@@ -7,6 +7,7 @@ import { useEnhancedAuth } from "@/contexts/EnhancedAuthContext"
 import { useCommercialAccount } from "@/hooks/useCommercialAccount"
 import { brandProposalViewApi } from "@/services/adminProposalMasterApi"
 import { useViewOnly } from "@/lib/viewOnly"
+import { SsSidebarGroup, SsSidebarFooter } from "@/components/ss/SsSidebar"
 
 import { NavMain } from "@/components/nav-main"
 import { NavUser } from "@/components/nav-user"
@@ -291,6 +292,9 @@ export function EnhancedAppSidebar({ ...props }: React.ComponentProps<typeof Sid
           </SidebarGroupContent>
         </SidebarGroup>
 
+        {/* Intelligence: the six self-serve modules, each with its status. */}
+        <SsSidebarGroup />
+
         {/* Management Section */}
         <SidebarGroup>
           <SidebarGroupLabel>Management</SidebarGroupLabel>
@@ -311,6 +315,8 @@ export function EnhancedAppSidebar({ ...props }: React.ComponentProps<typeof Sid
       </SidebarContent>
       
       <SidebarFooter>
+        {/* Credits meter + Top up, and the brief card that is always here. */}
+        {!viewerOnly && <SsSidebarFooter />}
         {!isLoading && dynamicUser && dynamicUser.name && (
           <NavUser 
             key={`nav-user-${JSON.stringify(user?.avatar_config) || 'default'}`}

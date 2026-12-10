@@ -1,0 +1,245 @@
+'use client'
+
+/**
+ * The MetalForge interactions library (public/mfc/ix/interactions.js), as typed React
+ * controls. Every CTA in the self-serve modules is one of these, wired to a real request.
+ *
+ * Shared look: ink #0d0f12 primary, white text, light appearance.
+ */
+import * as React from 'react'
+import { MfElement } from './MfElement'
+
+export const INK = '#0d0f12'
+const BASE = { appearance: 'light', primary: INK, 'on-primary': '#ffffff', ink: INK, focus: INK }
+
+/* ── action-button ─────────────────────────────────────────────────────── */
+
+export interface ActionButtonProps {
+  label: string
+  busyLabel?: string
+  doneLabel?: string
+  failLabel?: string
+  retryLabel?: string
+  icon?: 'save' | 'send' | 'check' | 'none'
+  /** The real work. Throw (or reject) to show the failed state. */
+  onAction: () => Promise<unknown> | unknown
+  /** Seconds the done state stays before it resets; 0 keeps it. */
+  resetAfter?: number
+  size?: number
+  tone?: 'ink' | 'lime' | 'light'
+  className?: string
+}
+
+export function ActionButton({ label, busyLabel = 'Working', doneLabel = 'Done', failLabel = 'Try again',
+  retryLabel = 'Retry', icon = 'none', onAction, resetAfter = 3, size, tone = 'ink', className }: ActionButtonProps) {
+  const fn = React.useRef(onAction)
+  fn.current = onAction
+  const action = React.useCallback(async () => { await fn.current() }, [])
+  const colours = tone === 'lime'
+    ? { primary: '#d7f25c', 'on-primary': INK }
+    : tone === 'light'
+      ? { primary: '#ffffff', 'on-primary': INK }
+      : {}
+  return (
+    <MfElement tag="action-button" lib="ix" className={className}
+      attrs={{ ...BASE, ...colours, label, 'busy-label': busyLabel, 'done-label': doneLabel, 'fail-label': failLabel,
+               'retry-label': retryLabel, icon, 'reset-after': resetAfter, size }}
+      props={{ action }} />
+  )
+}
+
+/* ── status-pill ───────────────────────────────────────────────────────── */
+
+export type PillState = 'idle' | 'busy' | 'done' | 'fail'
+
+export function StatusPill({ state, total, left, idleLabel = 'Instagram connected', busyLabel = 'Reading {n} posts',
+  busyOneLabel = 'Reading {n} post', doneLabel = 'Report ready', failLabel = 'Could not connect', onRetry }: {
+  state: PillState; total?: number; left?: number; idleLabel?: string; busyLabel?: string; busyOneLabel?: string
+  doneLabel?: string; failLabel?: string; onRetry?: () => void
+}) {
+  const el = React.useRef<any>(null)
+  const [ready, setReady] = React.useState(false)
+  const started = React.useRef(false)
+  React.useEffect(() => {
+    const p = el.current
+    if (!ready || !p) return
+    try {
+      if (state === 'busy') {
+        if (!started.current) { p.start?.(Math.max(1, total ?? 1)); started.current = true }
+        if (left != null) p.remaining?.(Math.max(0, left))
+      } else if (state === 'done') { p.done?.(); started.current = false }
+      else if (state === 'fail') { p.fail?.(); started.current = false }
+    } catch { /* imperative call on an element mid-transition */ }
+  }, [ready, state, total, left])
+  return (
+    <MfElement ref={el} tag="status-pill" lib="ix" onReady={() => setReady(true)}
+      on={onRetry ? { retry: () => onRetry() } : undefined}
+      attrs={{ ...BASE, accent: INK, fill: '#f3f3f1', 'fill-hover': '#ecece8', 'idle-label': idleLabel, 'busy-label': busyLabel,
+               'busy-one-label': busyOneLabel, 'done-label': doneLabel, 'fail-label': failLabel }} />
+  )
+}
+
+/* ── segmented-control ─────────────────────────────────────────────────── */
+
+export function Segmented({ options, value, onChange, className }: {
+  options: string[]; value: string; onChange: (v: string) => void; className?: string
+}) {
+  const el = React.useRef<any>(null)
+  React.useEffect(() => {
+    const s = el.current
+    if (s && s.value !== undefined && s.value !== value) { try { s.value = value } catch { /* not yet defined */ } }
+  }, [value])
+  return (
+    <MfElement ref={el} tag="segmented-control" lib="ix" className={className}
+      attrs={{ ...BASE, options: options.join(', '), selected: value, indicator: '#ffffff', fill: '#f3f3f1' }}
+      on={{ change: (d) => { const v = String(d?.value ?? '').trim(); if (v) onChange(v) } }} />
+  )
+}
+
+/* ── switch-row ────────────────────────────────────────────────────────── */
+
+export function SwitchRow({ label, on, onChange, offLabel = 'Off', width }: {
+  label: string; on: boolean; onChange: (on: boolean) => void; offLabel?: string; width?: number
+}) {
+  const el = React.useRef<any>(null)
+  // Every render: a parent that refuses a change (a cancelled confirm) puts the switch back.
+  React.useEffect(() => {
+    const s = el.current
+    if (s && typeof s.on === 'boolean' && s.on !== on) { try { s.on = on } catch { /* not yet defined */ } }
+  })
+  return (
+    <MfElement ref={el} tag="switch-row" lib="ix"
+      attrs={{ ...BASE, label, 'off-label': offLabel, options: '', checked: '', 'start-on': on, width, accent: INK }}
+      on={{ change: (d) => { if (typeof d?.on === 'boolean' && d.on !== on) onChange(d.on) } }} />
+  )
+}
+
+/* ── copy-button ───────────────────────────────────────────────────────── */
+
+export function CopyButton({ value, label = 'Copy', doneLabel = 'Copied', showValue = false, size }: {
+  value: string; label?: string; doneLabel?: string; showValue?: boolean; size?: number
+}) {
+  return (
+    <MfElement tag="copy-button" lib="ix"
+      attrs={{ ...BASE, value, label, 'done-label': doneLabel, 'show-value': showValue ? 'true' : 'false', mono: 'false', size }} />
+  )
+}
+
+/* ── toggle-action (save / shortlist) ──────────────────────────────────── */
+
+export function ToggleSave({ saveLabel, savedLabel, count, on, onChange }: {
+  saveLabel: string; savedLabel: string; count?: number; on?: boolean; onChange: (on: boolean) => void
+}) {
+  return (
+    <MfElement tag="toggle-action" lib="ix"
+      attrs={{ ...BASE, kind: 'save', 'save-label': saveLabel, 'saved-label': savedLabel, count: count ?? 0, 'start-on': !!on }}
+      on={{ change: (d) => onChange(!!d?.on) }} />
+  )
+}
+
+/* ── hold-to-confirm ───────────────────────────────────────────────────── */
+
+export function HoldToConfirm({ label, hint = 'Hold to confirm', doneLabel = 'Done', undoLabel = 'Undo', onConfirm, onUndo,
+  undoSeconds = 5, danger = false }: {
+  label: string; hint?: string; doneLabel?: string; undoLabel?: string; onConfirm: () => void; onUndo?: () => void
+  undoSeconds?: number; danger?: boolean
+}) {
+  return (
+    <MfElement tag="hold-to-confirm" lib="ix"
+      attrs={{ ...BASE, label, hint, 'done-label': doneLabel, 'undo-label': undoLabel, 'undo-seconds': onUndo ? undoSeconds : 0,
+               danger: danger ? '#e5484d' : INK, 'danger-tint': danger ? '#fce9e8' : '#f3fad6' }}
+      on={{ confirm: () => onConfirm(), ...(onUndo ? { undo: () => onUndo() } : {}) }} />
+  )
+}
+
+/* ── progress-button (downloads) ───────────────────────────────────────── */
+
+export function ProgressButton({ label, detail, openLabel = 'Open', failLabel = 'Try again', task, onOpen, width }: {
+  label: string; detail?: string; openLabel?: string; failLabel?: string
+  /** Real work; call `progress(0..1)` as it goes. Throw to fail. */
+  task: (progress: (p: number) => void) => Promise<unknown>
+  onOpen?: () => void; width?: number
+}) {
+  const fn = React.useRef(task)
+  fn.current = task
+  const wrapped = React.useCallback(async (p: (n: number) => void) => { await fn.current(p) }, [])
+  return (
+    <MfElement tag="progress-button" lib="ix"
+      attrs={{ ...BASE, label, detail, 'open-label': openLabel, 'fail-label': failLabel, accent: INK, width }}
+      props={{ task: wrapped }} on={onOpen ? { open: () => onOpen() } : undefined} />
+  )
+}
+
+/* ── select-menu ───────────────────────────────────────────────────────── */
+
+export function SelectMenu({ label, options, value, onChange }: {
+  label: string; options: string[]; value: string; onChange: (v: string) => void
+}) {
+  return (
+    <MfElement tag="select-menu" lib="ix"
+      attrs={{ ...BASE, label, options: options.join(', '), selected: value, highlight: '#f3f3f1', mark: INK }}
+      on={{ change: (d) => { const v = String(d?.value ?? ''); if (v) onChange(v) } }} />
+  )
+}
+
+/* ── quantity-stepper (top-up packs) ───────────────────────────────────── */
+
+export function QuantityStepper({ price, addLabel, checkoutLabel, doneLabel, max = 10, onCheckout }: {
+  price: number; addLabel: string; checkoutLabel: string; doneLabel: string; max?: number
+  onCheckout: (quantity: number) => Promise<unknown> | unknown
+}) {
+  const fn = React.useRef(onCheckout)
+  fn.current = onCheckout
+  const checkout = React.useCallback(async (q: number) => { await fn.current(q) }, [])
+  return (
+    <MfElement tag="quantity-stepper" lib="ix"
+      attrs={{ ...BASE, price, currency: '⃃', 'show-price': 'true', max, 'add-label': addLabel, 'checkout-label': checkoutLabel,
+               'done-label': doneLabel, success: INK }}
+      props={{ checkout }} />
+  )
+}
+
+/* ── invite-field ──────────────────────────────────────────────────────── */
+
+export function InviteField({ label, placeholder, sendLabel = 'Invite', sentLabel = 'Invited', members, onInvite }: {
+  label: string; placeholder: string; sendLabel?: string; sentLabel?: string; members?: string
+  onInvite: (value: string) => Promise<unknown> | unknown
+}) {
+  const fn = React.useRef(onInvite)
+  fn.current = onInvite
+  const invite = React.useCallback(async (v: unknown) => {
+    const s = typeof v === 'string' ? v : String((v as any)?.value ?? (v as any)?.email ?? '')
+    await fn.current(s)
+  }, [])
+  return (
+    <MfElement tag="invite-field" lib="ix"
+      attrs={{ ...BASE, label, placeholder, 'send-label': sendLabel, 'sent-label': sentLabel, members: members || '', accent: INK }}
+      props={{ invite }} />
+  )
+}
+
+/* ── toast-message ─────────────────────────────────────────────────────── */
+
+/** Mount once per page (the module shell does); show it with ssToast() from ./toast. */
+export function Toast({ seconds = 3.4 }: { seconds?: number }) {
+  const el = React.useRef<any>(null)
+  React.useEffect(() => {
+    const fn = (e: Event) => { try { el.current?.show?.(String((e as CustomEvent).detail || ''), { undo: false }) } catch { /* not ready */ } }
+    window.addEventListener('ss-toast', fn)
+    return () => window.removeEventListener('ss-toast', fn)
+  }, [])
+  return (
+    <MfElement ref={el} tag="toast-message" lib="ix" className="ss-toast"
+      attrs={{ ...BASE, position: 'top', seconds, 'show-undo': 'false', message: ' ' }} />
+  )
+}
+
+/* ── tab-bar ───────────────────────────────────────────────────────────── */
+
+export function TabBar({ tabs, value, onChange }: { tabs: string[]; value: string; onChange: (v: string) => void }) {
+  return (
+    <MfElement tag="tab-bar" lib="ix"
+      attrs={{ ...BASE, tabs: tabs.join(', '), selected: value, 'badge-tab': '', badge: 0, active: INK, 'on-active': '#ffffff' }}
+      on={{ change: (d) => { const v = String(d?.value ?? ''); if (v) onChange(v) } }} />
+  )
+}

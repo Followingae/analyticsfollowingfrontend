@@ -20,6 +20,13 @@ const ROUTE_TITLES: Record<string, string> = {
   "/my-lists": "My Lists",
   "/shared-influencers": "Shared With Me",
   "/creator-analytics": "Creator Analytics",
+  // Self-serve intelligence modules.
+  "/intelligence": "Account Intelligence",
+  "/mentions": "Free mentions",
+  "/competitors": "Competitors",
+  "/planner": "Content Planner",
+  "/match": "Creator Match",
+  "/briefs": "Briefs",
   "/billing": "Billing",
   "/billing/invoices": "Invoices",
   "/cashback-pool": "Cashback Pool",

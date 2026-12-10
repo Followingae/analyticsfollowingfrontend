@@ -35,6 +35,7 @@ import { OpenQuotesCard } from '@/components/brand/OpenQuotesCard'
 import { useViewOnly } from '@/lib/viewOnly'
 import { useReviewCount } from '@/components/brand/review/ReviewQueue'
 import { brandReviewApi } from '@/services/brandReviewApi'
+import { SsHome } from '@/components/ss/SsHome'
 
 type Waiting = { id: string; title: string; cover?: string | null; quote: boolean; creators?: number | null }
 type Hero = { icon: typeof Users; title: string; line: string; cta: string; href: string; cover?: string | null
@@ -179,6 +180,9 @@ export function BrandHome() {
       />
 
       {!viewer && <PoolStrip pool={pool} />}
+
+      {/* Self-serve intelligence: checklist, headline insights, modules, next posts, one upsell. */}
+      {!viewer && <SsHome />}
 
       <section aria-label="Right now" className="flex min-h-0 flex-1 flex-col gap-4">
         {/* The cloud: one card, or up to three when several things are waiting. */}

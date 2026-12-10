@@ -66,6 +66,7 @@ import { ModulesPanel } from '@/components/billing/ModulesPanel'
 import { UsagePanel } from '@/components/billing/UsagePanel'
 import { CashbackPoolPanel } from '@/components/billing/CashbackPoolPanel'
 import { InvoicesView, usePaperwork, type PaperItem } from '@/components/billing/PaperworkGrid'
+import { SsBillingOverview } from '@/components/ss/SsBilling'
 
 export default function BillingPage() {
   return (
@@ -82,7 +83,7 @@ export default function BillingPage() {
 
 /** Invoices first: what a client opens Billing for is what they owe and what they paid.
  *  'plan' stays a deep link people have. */
-const TABS = ['invoices', 'plan', 'cashback-pool'] as const
+const TABS = ['overview', 'invoices', 'plan', 'cashback-pool'] as const
 
 type Load = 'loading' | 'loaded' | 'empty' | 'failed'
 
@@ -170,15 +171,23 @@ function BillingContent() {
     if (topup === 'success') toast.success('Your pool has been topped up.')
     if (topup === 'cancelled') toast.info('Top up cancelled. Nothing was charged.')
 
+    // Self-serve credit top-ups return with ?credits=success&session_id=...
+    const credits = searchParams.get('credits')
+    if (credits === 'success') toast.success('Credits added. They are ready to use.')
+    if (credits === 'cancelled') toast.info('Top up cancelled. Nothing was charged.')
+
     const plan = searchParams.get('plan')
     if (plan === 'changed') toast.success('Your plan is updated.')
     if (plan === 'cancelled') toast.info('Nothing was changed and nothing was charged.')
   }, [searchParams])
 
-  const tabParam = searchParams.get('tab') ?? 'invoices'
-  const activeTab = (TABS as readonly string[]).includes(tabParam) ? tabParam : 'invoices'
+  // Plan and credits first (self-serve, Dec 2026). 'plan' is the older address for the
+  // same place and lands on it; managed accounts keep their plan panels inside it.
+  const tabParam = searchParams.get('tab') ?? 'overview'
+  const raw = (TABS as readonly string[]).includes(tabParam) ? tabParam : 'overview'
+  const activeTab = raw === 'plan' ? 'overview' : raw
   const goTab = (tab: string) =>
-    router.replace(tab === 'invoices' ? '/billing' : `/billing?tab=${tab}`, { scroll: false })
+    router.replace(tab === 'overview' ? '/billing' : `/billing?tab=${tab}`, { scroll: false })
 
   const openPortal = async () => {
     try {
@@ -209,6 +218,7 @@ function BillingContent() {
   if (load === 'failed') {
     return (
       <Shell>
+        <SsBillingOverview />
         <Card>
           <CardContent className="space-y-ds-2 py-ds-5 text-center">
             <AlertCircle className="mx-auto h-8 w-8 text-muted-foreground" />
@@ -229,6 +239,7 @@ function BillingContent() {
   if (load === 'empty' || !status) {
     return (
       <Shell>
+        <SsBillingOverview />
         <Card>
           <CardContent className="space-y-ds-2 py-ds-5 text-center">
             <p className="text-ds-body font-medium">There is no billing on this account yet</p>
@@ -275,8 +286,8 @@ function BillingContent() {
         <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-[34px] font-semibold leading-tight tracking-[-0.02em]">Billing</h1>
         <TabsList className="h-auto rounded-full bg-white p-1 dark:bg-white/[0.05]">
+          <TabsTrigger value="overview" className="rounded-full px-4 py-1.5 data-[state=active]:bg-[#111] data-[state=active]:text-white data-[state=active]:shadow-none dark:data-[state=active]:bg-white dark:data-[state=active]:text-[#111]">Plan and credits</TabsTrigger>
           <TabsTrigger value="invoices" className="rounded-full px-4 py-1.5 data-[state=active]:bg-[#111] data-[state=active]:text-white data-[state=active]:shadow-none dark:data-[state=active]:bg-white dark:data-[state=active]:text-[#111]">Invoices</TabsTrigger>
-          <TabsTrigger value="plan" className="rounded-full px-4 py-1.5 data-[state=active]:bg-[#111] data-[state=active]:text-white data-[state=active]:shadow-none dark:data-[state=active]:bg-white dark:data-[state=active]:text-[#111]">Plan</TabsTrigger>
           {/* The cashback tab is gated on the same thing it has always been
               gated on: an account we invoice does not see it. Stated plainly
               because `invoiced` means only "no card, we raise invoices" and
@@ -289,7 +300,12 @@ function BillingContent() {
         </TabsList>
         </div>
 
-        <TabsContent value="plan" className="space-y-ds-3">
+        <TabsContent value="overview" className="space-y-ds-3">
+          {/* Self-serve: plan, credits by module, module switches, change plan, top-ups, card, cancel. */}
+          {!managed && <SsBillingOverview onSeeInvoices={() => goTab('invoices')} />}
+
+          {/* Accounts we invoice keep their plan panels: no card, no checkout. */}
+          {managed && <>
           <PlanSummaryCard
             status={status}
             managed={managed}
@@ -319,6 +335,8 @@ function BillingContent() {
               dailyCreditLimit={trial.daily_credit_limit}
             />
           ) : null}
+
+          </>}
 
           <p className="text-ds-caption text-muted-foreground">
             Questions about any of this: support@following.ae, Monday to Friday, 9am to 6pm GST.
