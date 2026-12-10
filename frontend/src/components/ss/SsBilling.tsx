@@ -240,7 +240,7 @@ function ModuleSwitches({ balance }: { balance: number }) {
           const m = ov.data!.modules.find((x) => x.key === mi.key)
           const on = m?.status === 'on' || m?.status === 'paused'
           return (
-            <div key={mi.key} className="card flex flex-wrap items-center gap-4 p-4">
+            <div key={mi.key} className="card grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 p-4 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
               <span className={cn('grid size-11 flex-none place-items-center rounded-xl', on ? 'bg-[var(--lime)]' : 'bg-[var(--stage)]')}><Icon name={mi.icon} /></span>
               <div className="min-w-0 flex-1">
                 <div className="text-[15px] font-semibold">{mi.title}{m?.status === 'paused' && <span className="chip ml-2 !py-0.5 !text-[11px]">Paused</span>}</div>
@@ -249,8 +249,8 @@ function ModuleSwitches({ balance }: { balance: number }) {
                   {on && m?.renews_at ? ` · renews ${new Date(m.renews_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : ''}
                 </div>
               </div>
-              <SwitchRow label={on ? 'On' : 'Off'} on={on} width={150}
-                onChange={(next: boolean) => { if (next && (m?.monthly_credits ?? 0) > 0) setAsk(mi.key); else void flip(mi.key, next) }} />
+              <div className="col-span-2 sm:col-span-1"><SwitchRow label={on ? 'On' : 'Off'} offLabel="" on={on} width={140}
+                onChange={(next: boolean) => { if (next && (m?.monthly_credits ?? 0) > 0) setAsk(mi.key); else void flip(mi.key, next) }} /></div>
             </div>
           )
         })}

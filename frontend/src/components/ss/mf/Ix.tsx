@@ -116,7 +116,7 @@ export function SwitchRow({ label, on, onChange, offLabel = 'Off', width }: {
         // and an empty option list makes it a plain switch.
         try { e.setAttribute('on', INK); (e as any).options = NO_OPTIONS; (e as any).on = on } catch { /* mid-transition */ }
       }}
-      attrs={{ ...BASE, label, 'off-label': offLabel, checked: '', 'start-on': on, width, track: '#dad8d1' }}
+      attrs={{ ...BASE, label, 'off-label': offLabel, 'of-label': '', checked: '', 'start-on': on, width, track: '#dad8d1' }}
       on={{ change: (d) => { if (typeof d?.on === 'boolean' && d.on !== on) onChange(d.on) } }} />
   )
 }
