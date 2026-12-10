@@ -11,6 +11,7 @@
  */
 import { API_CONFIG } from '@/config/api'
 import { fetchWithAuth } from '@/utils/apiInterceptor'
+import * as ad from './ssAdapt'
 
 /* ── types ─────────────────────────────────────────────────────────────── */
 
@@ -30,6 +31,10 @@ export interface SsModule {
   renews_at?: string | null
   /** A small count for the sidebar (new mentions, drafts waiting). */
   badge?: number | null
+  /** monthly: switched on and off; per_use: always on, charged per action. */
+  kind?: 'monthly' | 'per_use'
+  paused_reason?: string | null
+  next_action?: string | null
 }
 
 export interface SsOverview {
@@ -174,6 +179,8 @@ export interface Brief extends BriefSummary {
   donts?: string[] | null
   creators_list?: { id: string; username: string; avatar?: string | null }[] | null
   plan_items?: { id: string; title: string; date: string; type: ContentType }[] | null
+  /** The brief constructor's answers, kept so a save only changes the fields edited here. */
+  answers?: Record<string, unknown>
 }
 
 export type UpsellMoment = 'pricing_request' | 'competitor_gap' | 'planner' | 'mentions' | 'credits' | 'sidebar_brief' | 'account_collabs'
@@ -221,17 +228,13 @@ export function fixturesOn(): boolean {
   return localStorage.getItem('ss-fixtures') === '1'
 }
 
-async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
-  if (fixturesOn()) {
-    const { fixture } = await import('./ssFixtures')
-    return fixture<T>(path, init)
-  }
+async function raw(path: string, init: RequestInit = {}): Promise<any> { // eslint-disable-line @typescript-eslint/no-explicit-any
   const method = (init.method || 'GET').toUpperCase()
   const res = await fetchWithAuth(`${V1}${path}`, {
     ...init,
     headers: { ...(method !== 'GET' ? { 'Content-Type': 'application/json' } : {}), ...(init.headers || {}) },
   })
-  if (res.status === 204) return undefined as T
+  if (res.status === 204) return undefined
   const body = await res.json().catch(() => null)
   if (!res.ok) {
     const d = body?.detail
@@ -241,47 +244,75 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
     }
     throw new SsError(msg, res.status)
   }
-  return body as T
+  return body && typeof body === 'object' && 'data' in body ? body.data : body
 }
 
-const post = <T>(path: string, body?: unknown) => call<T>(path, { method: 'POST', body: body === undefined ? undefined : JSON.stringify(body) })
-const patch = <T>(path: string, body: unknown) => call<T>(path, { method: 'PATCH', body: JSON.stringify(body) })
+const get = (path: string) => raw(path)
+const post = (path: string, body?: unknown) => raw(path, { method: 'POST', body: body === undefined ? undefined : JSON.stringify(body) })
+const patch = (path: string, body: unknown) => raw(path, { method: 'PATCH', body: JSON.stringify(body) })
+
+/** Fixtures answer by the UI path (`fx`); the live call goes to the real route and is adapted. */
+async function ep<T>(fx: string, live: () => Promise<T>, init: RequestInit = {}): Promise<T> {
+  if (fixturesOn()) {
+    const { fixture } = await import('./ssFixtures')
+    return fixture<T>(fx, init)
+  }
+  return live()
+}
+const P: RequestInit = { method: 'POST' }
+const BILLING_BACK = '/billing?tab=overview'
 
 /* ── endpoints ─────────────────────────────────────────────────────────── */
 
 export const ssApi = {
-  overview: () => call<SsOverview>('/ss/overview'),
-  setModule: (key: ModuleKey, on: boolean) => post<SsModule>(`/ss/modules/${key}`, { on }),
+  overview: () => ep<SsOverview>('/ss/overview', async () => ad.overview(await get('/ss/overview'))),
+  setModule: (key: ModuleKey, on: boolean) => ep<SsModule>(`/ss/modules/${key}`,
+    async () => ad.ssModule((await post(`/ss/modules/${key}/toggle`, { on })).module), P),
 
   account: {
-    connect: (username: string) => post<AccountStatus>('/ss/account/connect', { username }),
-    status: () => call<AccountStatus>('/ss/account/status'),
-    report: () => call<AccountReport>('/ss/account/report'),
+    connect: (username: string) => ep<AccountStatus>('/ss/account/connect', async () => ad.accountStatus(await post('/ss/account/connect', { username })), P),
+    status: () => ep<AccountStatus>('/ss/account/status', async () => ad.accountStatus(await get('/ss/account/status'))),
+    report: () => ep<AccountReport>('/ss/account/report', async () => ad.accountReport(await get('/ss/account/report'))),
   },
 
   mentions: {
-    list: () => call<MentionsResponse>('/ss/mentions'),
-    reuse: (id: string) => post<Mention>(`/ss/mentions/${id}/reuse-request`),
-    invite: (mention_ids: string[]) => post<{ ok: boolean }>('/ss/mentions/invite', { mention_ids }),
+    list: () => ep<MentionsResponse>('/ss/mentions', async () => ad.mentions(await get('/ss/mentions'))),
+    reuse: (id: string) => ep<{ id: string; status: string }>(`/ss/mentions/${id}/reuse-request`, () => post(`/ss/mentions/${id}/reuse-request`, {}), P),
+    invite: (mention_ids: string[]) => ep<{ invited: number }>('/ss/mentions/invite', () => post('/ss/mentions/invite', { mention_ids }), P),
   },
 
   competitors: {
-    suggest: () => call<{ items: RivalSuggestion[] }>('/ss/competitors/suggest'),
-    build: (usernames: string[]) => post<CompetitorsResponse>('/ss/competitors', { usernames }),
-    get: () => call<CompetitorsResponse>('/ss/competitors'),
+    suggest: () => ep<{ items: RivalSuggestion[] }>('/ss/competitors/suggest',
+      async () => ({ items: ((await get('/ss/competitors/suggest')).items || []).map(ad.rivalSuggestion) })),
+    build: (usernames: string[]) => ep<CompetitorsResponse>('/ss/competitors', async () => {
+      await post('/ss/competitors', { usernames })
+      return ad.competitors(await get('/ss/competitors'))
+    }, P),
+    get: () => ep<CompetitorsResponse>('/ss/competitors', async () => ad.competitors(await get('/ss/competitors'))),
   },
 
   planner: {
-    generate: (period: PlanPeriod) => post<PlannerResponse>('/ss/planner/generate', { period }),
+    generate: (period: PlanPeriod) => ep<PlannerResponse>('/ss/planner/generate', async () => {
+      await post('/ss/planner/generate', { period })
+      return ssApi.planner.items()
+    }, P),
     items: (from?: string, to?: string) => {
       const q = new URLSearchParams()
       if (from) q.set('from', from)
       if (to) q.set('to', to)
       const s = q.toString()
-      return call<PlannerResponse>(`/ss/planner/items${s ? `?${s}` : ''}`)
+      const path = `/ss/planner/items${s ? `?${s}` : ''}`
+      return ep<PlannerResponse>(path, async () => {
+        const [items, plans] = await Promise.all([get(path), get('/ss/planner/plans')])
+        return ad.planner(items, plans)
+      })
     },
-    update: (id: string, body: Partial<Pick<PlanItem, 'date' | 'time' | 'title' | 'caption'>>) => patch<PlanItem>(`/ss/planner/items/${id}`, body),
-    toBrief: (id: string) => post<PlanItem>(`/ss/planner/items/${id}/to-brief`),
+    update: (id: string, body: Partial<Pick<PlanItem, 'date' | 'time' | 'title' | 'caption'>>) =>
+      ep<PlanItem>(`/ss/planner/items/${id}`, async () => ad.planItem((await patch(`/ss/planner/items/${id}`, body)).item), { method: 'PATCH', body: JSON.stringify(body) }),
+    toBrief: (id: string) => ep<PlanItem & { brief_id?: string | null }>(`/ss/planner/items/${id}/to-brief`, async () => {
+      const r = await post(`/ss/planner/items/${id}/to-brief`)
+      return { ...ad.planItem(r.item), brief_id: r.brief_id ?? null }
+    }, P),
     exportIcs: async (): Promise<Blob> => {
       if (fixturesOn()) return new Blob(['BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n'], { type: 'text/calendar' })
       const res = await fetchWithAuth(`${V1}/ss/planner/export.ics`)
@@ -291,28 +322,45 @@ export const ssApi = {
   },
 
   match: {
-    search: (q: MatchQuery) => post<MatchResponse>('/ss/match/search', q),
-    shortlist: (creator_ids: string[]) => post<{ ok: boolean; list_id?: string }>('/ss/match/shortlist', { creator_ids }),
-    pricingRequest: (creator_ids: string[], note?: string) => post<{ ok: boolean }>('/ss/match/pricing-request', { creator_ids, note }),
+    search: (q: MatchQuery) => ep<MatchResponse>('/ss/match/search', async () => {
+      const r = await post('/ss/match/search', ad.matchQuery(q))
+      return { search_id: r.search_id ?? null, results: (r.items || []).map(ad.matchResult) }
+    }, { method: 'POST', body: JSON.stringify(q) }),
+    shortlist: (creator_ids: string[]) => ep<{ list_id?: string; added?: number }>('/ss/match/shortlist',
+      () => post('/ss/match/shortlist', { profile_ids: creator_ids }), P),
+    pricingRequest: (creator_ids: string[], note?: string) => ep<{ request_id?: string; status?: string }>('/ss/match/pricing-request',
+      () => post('/ss/match/pricing-request', { profile_ids: creator_ids, note }), P),
   },
 
   briefs: {
-    list: () => call<{ items: BriefSummary[] }>('/ss/briefs'),
-    draft: (body: { plan_item_ids?: string[]; creator_ids?: string[] }) => post<Brief>('/ss/briefs/draft', body),
-    get: (id: string) => call<Brief>(`/ss/briefs/${id}`),
-    update: (id: string, body: Partial<Brief>) => patch<Brief>(`/ss/briefs/${id}`, body),
-    send: (id: string) => post<Brief>(`/ss/briefs/${id}/send`),
+    list: () => ep<{ items: BriefSummary[] }>('/ss/briefs', async () => ({ items: ((await get('/ss/briefs')).items || []).map(ad.briefSummary) })),
+    draft: (body: { plan_item_ids?: string[]; creator_ids?: string[]; note?: string }) => ep<Brief>('/ss/briefs/draft',
+      async () => ad.brief(await post('/ss/briefs/draft', { plan_item_ids: body.plan_item_ids, profile_ids: body.creator_ids, note: body.note })),
+      { method: 'POST', body: JSON.stringify(body) }),
+    get: (id: string) => ep<Brief>(`/ss/briefs/${id}`, async () => ad.brief(await get(`/ss/briefs/${id}`))),
+    update: (id: string, body: Partial<Brief>) => ep<Brief>(`/ss/briefs/${id}`,
+      async () => ad.brief(await patch(`/ss/briefs/${id}`, { answers: ad.briefAnswers(body) })), { method: 'PATCH', body: JSON.stringify(body) }),
+    send: (id: string) => ep<Brief>(`/ss/briefs/${id}/send`, async () => ad.brief(await post(`/ss/briefs/${id}/send`)), P),
   },
 
-  upsell: (moment: UpsellMoment, payload: Record<string, unknown> = {}) => post<{ ok: boolean }>('/ss/upsell', { moment, payload }),
+  upsell: (moment: UpsellMoment, payload: Record<string, unknown> = {}) => ep<{ id?: string; status?: string }>('/ss/upsell',
+    () => post('/ss/upsell', { moment: ad.UPSELL[moment], payload: { ...payload, from: moment } }), { method: 'POST', body: JSON.stringify({ moment, payload }) }),
 
   billing: {
-    get: () => call<SsBilling>('/ss/billing'),
-    checkoutPlan: (plan: string, interval: 'monthly' | 'annual') => post<{ url: string }>('/ss/billing/checkout', { plan, interval }),
-    topup: (pack: string, quantity = 1) => post<{ url: string }>('/ss/billing/topup', { pack, quantity }),
-    portal: () => post<{ url: string }>('/ss/billing/portal'),
-    cancel: () => post<{ ok: boolean; ends_at?: string | null }>('/ss/billing/cancel'),
-    resume: () => post<{ ok: boolean }>('/ss/billing/resume'),
+    get: () => ep<SsBilling>('/ss/billing', async () => {
+      const [s, l] = await Promise.all([get('/ss/billing/summary'), get('/ss/billing/ledger?limit=20').catch(() => null)])
+      return ad.billing(s, l)
+    }),
+    checkoutPlan: (plan: string, interval: 'monthly' | 'annual') => ep<{ url: string }>('/ss/billing/checkout',
+      () => post('/ss/billing/checkout', { tier: plan, interval, success_path: BILLING_BACK, cancel_path: BILLING_BACK }), P),
+    topup: (pack: string) => ep<{ url: string }>('/ss/billing/topup',
+      () => post('/ss/billing/topup', { package: pack, success_path: BILLING_BACK, cancel_path: BILLING_BACK }), P),
+    /** What a returning Stripe Checkout session did (credits added, plan bought). */
+    session: (id: string) => ep<{ status?: string; payment_status?: string; kind?: 'topup' | 'plan'; credits_added?: number | null; tier?: string | null }>(
+      `/ss/billing/session/${id}`, () => get(`/ss/billing/session/${encodeURIComponent(id)}`)),
+    /** Card, invoices, plan changes and resuming a cancelled plan all happen in the Stripe portal. */
+    portal: () => ep<{ url: string }>('/ss/billing/portal', () => post('/ss/billing/portal', { return_path: BILLING_BACK }), P),
+    cancel: () => ep<{ cancel_at_period_end?: boolean; ends_at?: string | null }>('/ss/billing/cancel', () => post('/ss/billing/cancel'), P),
   },
 }
 

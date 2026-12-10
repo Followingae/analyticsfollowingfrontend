@@ -115,6 +115,9 @@ export function SwitchRow({ label, on, onChange, offLabel = 'Off', width }: {
         // `on` is both a colour attribute and the state property; the colour goes on by hand,
         // and an empty option list makes it a plain switch.
         try { e.setAttribute('on', INK); (e as any).options = NO_OPTIONS; (e as any).on = on } catch { /* mid-transition */ }
+        // A plain switch has nothing to count: hide the rolling 'n of m'.
+        const root = (e as any).shadowRoot as ShadowRoot | null
+        if (root && !root.querySelector('style[data-ss]')) { const st = document.createElement('style'); st.dataset.ss = '1'; st.textContent = '.swr>.tm{display:none!important}'; root.appendChild(st) }
       }}
       attrs={{ ...BASE, label, 'off-label': offLabel, 'of-label': '', checked: '', 'start-on': on, width, track: '#dad8d1' }}
       on={{ change: (d) => { if (typeof d?.on === 'boolean' && d.on !== on) onChange(d.on) } }} />

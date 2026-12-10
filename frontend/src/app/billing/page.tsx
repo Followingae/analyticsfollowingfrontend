@@ -67,6 +67,7 @@ import { UsagePanel } from '@/components/billing/UsagePanel'
 import { CashbackPoolPanel } from '@/components/billing/CashbackPoolPanel'
 import { InvoicesView, usePaperwork, type PaperItem } from '@/components/billing/PaperworkGrid'
 import { SsBillingOverview } from '@/components/ss/SsBilling'
+import { ssApi } from '@/services/ssApi'
 
 export default function BillingPage() {
   return (
@@ -168,13 +169,21 @@ function BillingContent() {
   // Returns from Stripe land back here.
   useEffect(() => {
     const topup = searchParams.get('topup')
-    if (topup === 'success') toast.success('Your pool has been topped up.')
+    const ssReturn = searchParams.get('tab') === 'overview'
+    if (topup === 'success' && !ssReturn) toast.success('Your pool has been topped up.')
     if (topup === 'cancelled') toast.info('Top up cancelled. Nothing was charged.')
 
-    // Self-serve credit top-ups return with ?credits=success&session_id=...
-    const credits = searchParams.get('credits')
-    if (credits === 'success') toast.success('Credits added. They are ready to use.')
-    if (credits === 'cancelled') toast.info('Top up cancelled. Nothing was charged.')
+    // Self-serve Stripe Checkout (/api/v1/ss/billing) returns with ?topup= or ?checkout=
+    // and the session id; the session says what was bought.
+    const sessionId = searchParams.get('session_id')
+    const checkout = searchParams.get('checkout')
+    if (checkout === 'cancelled') toast.info('Nothing was changed and nothing was charged.')
+    if (sessionId && (topup === 'success' || checkout === 'success')) {
+      ssApi.billing.session(sessionId).then((s) => {
+        if (s.kind === 'topup') toast.success(s.credits_added ? `${s.credits_added.toLocaleString('en')} credits added.` : 'Payment received. Your credits land in a moment.')
+        else toast.success('Your plan is updated.')
+      }).catch(() => {}).finally(() => window.dispatchEvent(new Event('credit-balance-changed')))
+    }
 
     const plan = searchParams.get('plan')
     if (plan === 'changed') toast.success('Your plan is updated.')

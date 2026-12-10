@@ -10,7 +10,7 @@ import { creatorCardImage } from '../canvasCards'
 import { Avatar, CreditsShort, Icon, ModuleGate, SectionTitle, UpsellCard, handleSsError, useSsInvalidate } from '../ui'
 
 const GOALS = ['Awareness', 'Sales', 'Content for our page', 'A launch', 'Footfall']
-const BUDGETS = ['Under ⃃5K', '⃃5K to ⃃15K', '⃃15K to ⃃50K', 'Over ⃃50K']
+const BUDGETS = ['Under ⃃5K', '⃃5K to ⃃20K', '⃃20K to ⃃50K', 'Over ⃃50K']
 const PLACES = ['All UAE', 'Dubai', 'Abu Dhabi', 'Sharjah', 'Saudi Arabia']
 const STORE = 'ss-match-last'
 

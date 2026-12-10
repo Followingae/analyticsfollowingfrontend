@@ -14,7 +14,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 import { ssApi, dirhams, SsCreditsError, type ModuleKey, type SsBilling as Billing } from '@/services/ssApi'
 import { MODULES, moduleInfo } from './catalogue'
-import { ActionButton, HoldToConfirm, QuantityStepper, Segmented, SwitchRow, ssToast } from './mf'
+import { ActionButton, HoldToConfirm, Segmented, SwitchRow, ssToast } from './mf'
 import { CreditsShort, ErrorState, Icon, SectionTitle, ssFont, useOverview, useSsInvalidate } from './ui'
 import './ss.css'
 
@@ -153,8 +153,8 @@ function Body({ b, refetch, onSeeInvoices }: { b: Billing; refetch: () => void; 
                 <div className="disp text-[30px] font-extrabold leading-none">{t.credits.toLocaleString('en')} credits</div>
                 <div className="mt-1.5 text-[14px] text-[var(--mute)]">{dirhams(t.price_cents)} · {dirhams(Math.round(t.price_cents / t.credits))} a credit</div>
               </div>
-              <QuantityStepper price={t.price_cents / 100} addLabel="Buy" checkoutLabel="Pay" doneLabel="Opening Stripe" max={10}
-                onCheckout={async (qty: number) => { const r = await ssApi.billing.topup(t.key, qty); go(r.url) }} />
+              <ActionButton label={`Buy, ${dirhams(t.price_cents)}`} busyLabel="Opening Stripe" doneLabel="Opening" icon="none" resetAfter={3}
+                onAction={async () => { const r = await ssApi.billing.topup(t.key); go(r.url) }} />
             </div>
           ))}
         </div>
@@ -197,8 +197,8 @@ function CancelCard({ b, refetch }: { b: Billing; refetch: () => void }) {
       {b.plan.cancel_at_period_end ? (
         <>
           <p className="text-[15px]">Your plan ends on {ends}. Everything keeps working until then.</p>
-          <ActionButton label="Keep my plan" busyLabel="Saving" doneLabel="Kept" icon="check" resetAfter={0}
-            onAction={async () => { await ssApi.billing.resume(); refetch(); invalidate() }} />
+          <ActionButton label="Keep my plan" busyLabel="Opening Stripe" doneLabel="Opening" icon="check" resetAfter={3}
+            onAction={async () => { const r = await ssApi.billing.portal(); go(r.url) }} />
         </>
       ) : (
         <>
@@ -249,8 +249,12 @@ function ModuleSwitches({ balance }: { balance: number }) {
                   {on && m?.renews_at ? ` · renews ${new Date(m.renews_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : ''}
                 </div>
               </div>
-              <div className="col-span-2 sm:col-span-1"><SwitchRow label={on ? 'On' : 'Off'} offLabel="" on={on} width={140}
-                onChange={(next: boolean) => { if (next && (m?.monthly_credits ?? 0) > 0) setAsk(mi.key); else void flip(mi.key, next) }} /></div>
+              {m?.kind === 'per_use' || (!m?.kind && !m?.monthly_credits) ? (
+                <span className="chip col-span-2 justify-self-start sm:col-span-1 sm:justify-self-end">Pay as you go</span>
+              ) : (
+                <div className="col-span-2 sm:col-span-1"><SwitchRow label={on ? 'On' : 'Off'} offLabel="" on={on} width={140}
+                  onChange={(next: boolean) => { if (next && (m?.monthly_credits ?? 0) > 0) setAsk(mi.key); else void flip(mi.key, next) }} /></div>
+              )}
             </div>
           )
         })}
