@@ -96,6 +96,8 @@ export function Segmented({ options, value, onChange, className }: {
   )
 }
 
+const NO_OPTIONS: string[] = []
+
 /* ── switch-row ────────────────────────────────────────────────────────── */
 
 export function SwitchRow({ label, on, onChange, offLabel = 'Off', width }: {
@@ -109,7 +111,12 @@ export function SwitchRow({ label, on, onChange, offLabel = 'Off', width }: {
   })
   return (
     <MfElement ref={el} tag="switch-row" lib="ix"
-      attrs={{ ...BASE, label, 'off-label': offLabel, options: '', checked: '', 'start-on': on, width, accent: INK }}
+      onReady={(e) => {
+        // `on` is both a colour attribute and the state property; the colour goes on by hand,
+        // and an empty option list makes it a plain switch.
+        try { e.setAttribute('on', INK); (e as any).options = NO_OPTIONS; (e as any).on = on } catch { /* mid-transition */ }
+      }}
+      attrs={{ ...BASE, label, 'off-label': offLabel, checked: '', 'start-on': on, width, track: '#dad8d1' }}
       on={{ change: (d) => { if (typeof d?.on === 'boolean' && d.on !== on) onChange(d.on) } }} />
   )
 }
@@ -175,10 +182,22 @@ export function ProgressButton({ label, detail, openLabel = 'Open', failLabel = 
 export function SelectMenu({ label, options, value, onChange }: {
   label: string; options: string[]; value: string; onChange: (v: string) => void
 }) {
+  // `options` and `value` are properties on this element (React 19 sets properties when the
+  // element has them), so they are set here, once each, when they change.
+  const el = React.useRef<any>(null)
+  const [ready, setReady] = React.useState(false)
+  const key = options.join('|')
+  React.useEffect(() => {
+    if (!ready || !el.current) return
+    try { el.current.options = options; el.current.value = value } catch { /* mid-transition */ }
+  }, [ready, key]) // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => {
+    if (ready && el.current && el.current.value !== value) { try { el.current.value = value } catch { /* mid-transition */ } }
+  }, [ready, value])
   return (
-    <MfElement tag="select-menu" lib="ix"
-      attrs={{ ...BASE, label, options: options.join(', '), selected: value, highlight: '#f3f3f1', mark: INK }}
-      on={{ change: (d) => { const v = String(d?.value ?? ''); if (v) onChange(v) } }} />
+    <MfElement ref={el} tag="select-menu" lib="ix" onReady={() => setReady(true)}
+      attrs={{ ...BASE, label, selected: value, highlight: '#f3f3f1', mark: INK }}
+      on={{ change: (d) => { const v = String(d?.value ?? ''); if (v && v !== value) onChange(v) } }} />
   )
 }
 
@@ -193,7 +212,7 @@ export function QuantityStepper({ price, addLabel, checkoutLabel, doneLabel, max
   const checkout = React.useCallback(async (q: number) => { await fn.current(q) }, [])
   return (
     <MfElement tag="quantity-stepper" lib="ix"
-      attrs={{ ...BASE, price, currency: '⃃', 'show-price': 'true', max, 'add-label': addLabel, 'checkout-label': checkoutLabel,
+      attrs={{ ...BASE, price: Math.min(price, 1000), currency: '', 'show-price': 'false', max, 'add-label': addLabel, 'checkout-label': checkoutLabel,
                'done-label': doneLabel, success: INK }}
       props={{ checkout }} />
   )

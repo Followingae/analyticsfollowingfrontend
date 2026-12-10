@@ -153,7 +153,7 @@ function Body({ b, refetch, onSeeInvoices }: { b: Billing; refetch: () => void; 
                 <div className="disp text-[30px] font-extrabold leading-none">{t.credits.toLocaleString('en')} credits</div>
                 <div className="mt-1.5 text-[14px] text-[var(--mute)]">{dirhams(t.price_cents)} · {dirhams(Math.round(t.price_cents / t.credits))} a credit</div>
               </div>
-              <QuantityStepper price={t.price_cents / 100} addLabel="Add" checkoutLabel="Pay" doneLabel="Opening Stripe" max={10}
+              <QuantityStepper price={t.price_cents / 100} addLabel="Buy" checkoutLabel="Pay" doneLabel="Opening Stripe" max={10}
                 onCheckout={async (qty: number) => { const r = await ssApi.billing.topup(t.key, qty); go(r.url) }} />
             </div>
           ))}

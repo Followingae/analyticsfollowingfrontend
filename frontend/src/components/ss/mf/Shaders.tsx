@@ -66,7 +66,7 @@ export function DarkroomCard({ images, className }: { images: string[]; classNam
   }
   return (
     <MfElement tag="darkroom-card" lib="darkroom-card" className={className} style={{ display: 'block', maxWidth: '100%' }}
-      attrs={{ transition: 'ink' }} props={{ images }} />
+      attrs={{ transition: 'ink', images: images.filter((u) => !u.includes(',')).join(', ') }} />
   )
 }
 

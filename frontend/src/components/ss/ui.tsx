@@ -158,13 +158,13 @@ export function LockedModule({ info, module, balance }: { info: ModuleInfo; modu
               </li>
             ))}
           </ul>
-          <div className="flex flex-wrap gap-2">{info.cost.map((c) => <span key={c} className="chip bg-white">{c}</span>)}</div>
           <ActionButton label={`Turn on ${info.short}`} busyLabel="Opening" doneLabel="Confirm" icon="none" resetAfter={1}
             onAction={() => setOpen(true)} />
         </div>
         <div className="card grid gap-3 p-6">
           <div className="flex items-center gap-3 text-[13px] font-semibold text-[var(--mute)]"><Icon name={info.icon} />What it costs</div>
-          <div className="disp text-[44px] font-extrabold leading-none">{monthly > 0 ? monthly : info.cost[0].replace(/\D+$/, '')}<span className="ml-2 text-[16px] font-semibold text-[var(--mute)]">credits{monthly > 0 ? ' a month' : ''}</span></div>
+          <div className="disp text-[44px] font-extrabold leading-none">{monthly > 0 ? monthly : info.cost[0].replace(/\D+$/, '')}<span className="ml-2 font-sans text-[16px] font-semibold tracking-normal text-[var(--mute)]">credits{monthly > 0 ? ' a month' : ''}</span></div>
+          {info.cost.length > 1 && <p className="text-[14px] font-semibold">{info.cost.join(', ')}</p>}
           <p className="text-[14px] text-[var(--mute)]">You have {balance} credits. 1 credit is about {'⃃'}1.</p>
         </div>
       </div>
