@@ -249,9 +249,9 @@ function Results({ id }: { id: string }) {
   const cols: Col<MatchItem>[] = [
     { key: 'who', label: 'Creator', render: (c) => <Link href={creatorHref(c.username)} className="flex items-center gap-2.5"><Avatar src={c.avatar} name={c.username} size={34} /><span className="min-w-0"><b className="block truncate">@{c.username}</b><span className="text-[11px] text-[var(--mute)]">{c.location}</span></span></Link>, sort: (c) => c.username },
     { key: 'fit', label: 'Brand fit', render: (c) => <b>{fmtPct(c.brand_fit_pct)}</b>, sort: (c) => c.brand_fit_pct, align: 'right' },
-    { key: 'followers', label: 'Followers', render: (c) => fmtNum(c.followers), sort: (c) => c.followers ?? 0, align: 'right' },
+    { key: 'followers', label: 'Followers', render: (c) => (c.followers == null ? '' : fmtNum(c.followers)), sort: (c) => c.followers ?? 0, align: 'right' },
     { key: 'er', label: 'Engagement', render: (c) => (c.er_pct == null ? '' : `${fmtPct(c.er_pct)}`), sort: (c) => c.er_pct ?? 0, align: 'right' },
-    { key: 'views', label: 'Avg views', render: (c) => fmtNum(c.avg_views), sort: (c) => c.avg_views ?? 0, align: 'right' },
+    { key: 'views', label: 'Avg views', render: (c) => (c.avg_views == null ? '' : fmtNum(c.avg_views)), sort: (c) => c.avg_views ?? 0, align: 'right' },
     { key: 'sent', label: 'Sentiment', render: (c) => (c.sentiment == null ? '' : c.sentiment), sort: (c) => c.sentiment ?? 0, align: 'right' },
     { key: 'collabs', label: 'Worked with', render: (c) => <span className="flex -space-x-1.5">{(c.past_collabs || []).slice(0, 4).map((b) => <Avatar key={b.username} src={b.logo} name={b.username} size={22} className="ring-2 ring-[var(--bg)]" />)}</span> },
     { key: 'price', label: 'From', render: (c) => (c.price ? <b className="whitespace-nowrap">{dirham(c.price.label)}</b> : <span className="text-[var(--mute)]">On request</span>), sort: (c) => c.price?.from_cents ?? 0, align: 'right' },
@@ -264,7 +264,8 @@ function Results({ id }: { id: string }) {
         <p className="text-center text-[13px] text-[var(--mute)]">Open the pack: your five best matches, the best last.</p>
       </section>
       <div className="flex flex-wrap items-center gap-3">
-        <h2 className="disp mr-auto text-[26px] font-extrabold">{items.length} creators fit</h2>
+        <span className="mr-auto grid gap-0.5"><h2 className="disp text-[26px] font-extrabold">{items.length} creators fit</h2>
+          <span className="text-[12px] text-[var(--mute)]">Audience match is added once Instagram approves our app.</span></span>
         <Segmented options={['Cards', 'Table']} value={view} onChange={setView} />
         <button type="button" disabled={cmp.length < 2} onClick={() => setCmpOpen(true)} className="inline-flex h-10 items-center gap-2 rounded-full border border-[var(--line)] px-4 text-[13px] font-semibold disabled:opacity-40"><Columns3 className="size-4" />Compare{cmp.length ? ` ${cmp.length}` : ''}</button>
         <ExportMenu filename={`creator-match-${id}`} csvPath={matchApi.csvPath(id)} />
@@ -299,8 +300,8 @@ function MatchCard({ c, rank, cmp, onCmp }: { c: MatchItem; rank: number; cmp: b
         </Link>
         <span className="grid justify-items-end"><b className="disp text-[24px] leading-none">{fmtPct(c.brand_fit_pct)}</b><span className="text-[11px] font-semibold text-[var(--mute)]">{rank === 0 ? 'Best fit' : 'brand fit'}</span></span>
       </div>
-      <dl className="grid grid-cols-3 gap-2 text-center">
-        {[[fmtNum(c.followers), 'followers'], [c.er_pct != null ? `${fmtPct(c.er_pct)}` : '', 'engagement'], [fmtNum(c.avg_views), 'avg views']].map(([v, l]) => (
+      <dl className="grid grid-flow-col auto-cols-fr gap-2 text-center">
+        {([[c.followers != null ? fmtNum(c.followers) : '', 'followers'], [c.er_pct != null ? fmtPct(c.er_pct) : '', 'engagement'], [c.avg_views != null ? fmtNum(c.avg_views) : '', 'avg views']] as const).filter(([v]) => v).map(([v, l]) => (
           <div key={l} className="rounded-2xl bg-[var(--stage)] px-2 py-2.5"><dd className="text-[16px] font-bold tabular-nums">{v}</dd><dt className="text-[11px] text-[var(--mute)]">{l}</dt></div>
         ))}
       </dl>
@@ -308,7 +309,6 @@ function MatchCard({ c, rank, cmp, onCmp }: { c: MatchItem; rank: number; cmp: b
       <div className="flex flex-wrap items-center gap-2 text-[12px] text-[var(--mute)]">
         {(c.past_collabs || []).length > 0 && <span className="flex items-center gap-1.5">Worked with<span className="flex -space-x-1.5">{c.past_collabs!.slice(0, 4).map((b) => <Avatar key={b.username} src={b.logo} name={b.username} size={22} className="ring-2 ring-[var(--bg)]" />)}</span></span>}
         {c.posted_about_you && <span className="chip l !h-6">Posted about you</span>}
-        <span className="chip !h-6" title="Opens once Instagram approves our app">Audience match after approval</span>
       </div>
       <div className="flex flex-wrap items-center gap-2 border-t border-[var(--line)] pt-4">
         <span className="mr-auto text-[13px]">{c.price ? <><b>From {dirham(c.price.label)}</b> a Reel</> : <span className="text-[var(--mute)]">Price on request</span>}</span>

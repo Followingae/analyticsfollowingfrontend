@@ -261,14 +261,17 @@ function H2HTab({ d, range }: { d: CompetitorsExt; range: Range }) {
 
 const FEED_ICON = { new_creators: Users, cadence: TrendingUp, viral_post: Flame, format: Repeat, campaign: Sparkles }
 
+/** The week's changes, six at a time so the column never outruns the page; "See all" opens the rest. */
 function Feed({ d }: { d: CompetitorsExt }) {
   const router = useRouter()
+  const [all, setAll] = React.useState(false)
+  const shown = all ? d.feed : d.feed.slice(0, 6)
   return (
     <aside className="card grid content-start gap-4 p-5 xl:sticky xl:top-20">
       <div><h3 className="text-[17px] font-bold">This week</h3><p className="text-[12px] text-[var(--mute)]">What moved, against the week before</p></div>
       {!d.feed.length ? <p className="text-[13px] text-[var(--mute)]">A quiet week: no rival changed pace, format or creators.</p> : (
         <ol className="relative grid gap-4 before:absolute before:bottom-2 before:left-[15px] before:top-2 before:w-px before:bg-[var(--line)]">
-          {d.feed.map((f, i) => {
+          {shown.map((f, i) => {
             const I = FEED_ICON[f.kind] || Sparkles; const b = d.brands.find((x) => x.username === f.handle)
             return (
               <li key={i} className="relative grid grid-cols-[32px_minmax(0,1fr)] gap-3 animate-in fade-in slide-in-from-bottom-1 fill-mode-both" style={{ animationDelay: `${i * 90}ms` }}>
@@ -281,6 +284,10 @@ function Feed({ d }: { d: CompetitorsExt }) {
             )
           })}
         </ol>
+      )}
+      {d.feed.length > 6 && (
+        <button type="button" onClick={() => setAll((x) => !x)} className="justify-self-start text-[13px] font-semibold text-[var(--mute)] hover:text-[var(--ink)]">
+          {all ? 'Show fewer' : `See all ${d.feed.length}`}</button>
       )}
     </aside>
   )

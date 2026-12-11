@@ -19,6 +19,7 @@ const CELEBRATORY = (n: ServerNotification): boolean =>
 // notifications, we remember their ids so the modal does NOT re-nag on every
 // subsequent page load. They remain fully reachable via the bell / mark-read.
 const DISMISS_KEY = "whatsnew_dismissed_ids";
+const SESSION_KEY = "whatsnew_shown_session";
 
 // Dismissing by id is not enough on its own for anyone who receives a lot of these.
 // Internal staff get dozens a day, so there was almost always one unread id nobody had
@@ -137,6 +138,9 @@ export function WhatsNewModal() {
     // user marks them read (or "Later"). A per-load guard avoids re-opening if the effect
     // re-runs within the same mounted session, without suppressing it across reloads.
     if (shownThisLoad) return;
+    // At most once per browser session: every route mounts its own copy, so without this the
+    // popup returned on each module and deep-dive page the brand opened (live pass, 11 Dec 2026).
+    try { if (window.sessionStorage.getItem(SESSION_KEY)) return; } catch { /* storage unavailable */ }
 
     (async () => {
       // Before reading anything: a new sign-in wipes the hush and the "Later" list, so the
@@ -154,6 +158,7 @@ export function WhatsNewModal() {
       // Closed earlier today means closed, unless what arrived outranks the hush.
       if (inQuietPeriod() && !outranksQuiet(fresh)) return;
       setShownThisLoad(true);
+      try { window.sessionStorage.setItem(SESSION_KEY, '1'); } catch { /* storage unavailable */ }
       setItems(unread);
       setOpen(true);
     })();

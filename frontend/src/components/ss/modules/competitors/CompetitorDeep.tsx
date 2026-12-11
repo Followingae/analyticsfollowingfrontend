@@ -112,10 +112,20 @@ function ContentTab({ d }: { d: Deep }) {
     { key: 'type', label: 'Format', render: (x) => TYPE[x.type], sort: (x) => x.type },
     { key: 'theme', label: 'Theme', render: (x) => x.theme, sort: (x) => x.theme },
     { key: 'caption', label: 'Caption', render: (x) => <span className="line-clamp-1 max-w-[260px]">{x.caption}</span> },
-    { key: 'likes', label: 'Likes', render: (x) => fmtNum(x.likes), sort: (x) => x.likes, align: 'right' },
+    { key: 'likes', label: 'Likes', render: (x) => (x.likes == null ? '' : fmtNum(x.likes)), sort: (x) => x.likes ?? -1, align: 'right' },
     { key: 'views', label: 'Views', render: (x) => (x.views == null ? '' : fmtNum(x.views)), sort: (x) => x.views ?? -1, align: 'right' },
-    { key: 'er', label: 'Engagement', render: (x) => <b>{fmtPct(x.er_pct)}</b>, sort: (x) => x.er_pct, align: 'right' },
+    { key: 'er', label: 'Engagement', render: (x) => (x.er_pct == null ? '' : <b>{fmtPct(x.er_pct)}</b>), sort: (x) => x.er_pct ?? -1, align: 'right' },
   ]
+  /* A column empty on every row is dropped, never a column of blanks. */
+  const FIELD: Record<string, (x: Post) => unknown> = { posted: (x) => x.posted_at, type: (x) => x.type, theme: (x) => x.theme, caption: (x) => x.caption, likes: (x) => x.likes, views: (x) => x.views, er: (x) => x.er_pct }
+  const shownCols = cols.filter((col) => !FIELD[col.key] || c.posts.some((x) => { const v = FIELD[col.key](x); return v != null && v !== '' }))
+  /* Themes: the six biggest, the rest folded into Other. */
+  const sortedThemes = [...c.themes].sort((a, b) => b.n - a.n)
+  const rest = sortedThemes.slice(6)
+  const restN = rest.reduce((a, t) => a + t.n, 0)
+  const themes = rest.length ? [...sortedThemes.slice(0, 6), { theme: 'Other', n: restN, avg_er: restN ? rest.reduce((a, t) => a + (t.avg_er ?? 0) * t.n, 0) / restN : null }] : sortedThemes
+  const oneFormat = c.formats.filter((f) => f.n > 0).length < 2
+  const f0 = c.formats.find((f) => f.n > 0)
   return (
     <>
       <div className="grid gap-6 lg:grid-cols-2">
@@ -126,18 +136,18 @@ function ContentTab({ d }: { d: Deep }) {
           <div className="grid grid-cols-3 gap-2">{c.worst.map((x) => <PostThumb key={x.shortcode} post={x} href={open(x)} />)}</div>
         </Block>
       </div>
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <Block title="Format mix" line="Share of their posts, and engagement per format">
+      <div className={cn('grid gap-6', !oneFormat && 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]')}>
+        {!oneFormat && <Block title="Format mix" line="Share of their posts, and engagement per format">
           <SplitBar parts={c.formats.map((f) => ({ label: TYPE[f.type], value: f.n, color: p[f.type] }))} />
-          <FormatBars rows={c.formats.map((f) => ({ type: f.type, value: f.avg_er }))} metric="Engagement" fmt={(v) => pct1(v)} />
-        </Block>
-        <Block title="Themes" line="What they post about, and how it does">
+          <FormatBars rows={c.formats.map((f) => ({ type: f.type, value: f.avg_er }))} metric="Engagement" fmt={(v) => pct1(v)} height={150} />
+        </Block>}
+        <Block title="Themes" line={oneFormat && f0 ? `What they post about, and how it does. Every post was a ${TYPE[f0.type]}${f0.avg_er != null ? `, ${pct1(f0.avg_er)} engagement` : ''}.` : 'What they post about, and how it does'}>
           <ul className="grid gap-2">
-            {c.themes.map((t) => {
-              const max = Math.max(...c.themes.map((x) => x.n))
+            {themes.map((t) => {
+              const max = Math.max(...themes.map((x) => x.n))
               return (
                 <li key={t.theme} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 text-[13px]">
-                  <span className="font-semibold">{t.theme}</span><span className="tabular-nums text-[var(--mute)]">{t.n} posts, {pct1(t.avg_er)}</span>
+                  <span className="font-semibold">{t.theme}</span><span className="tabular-nums text-[var(--mute)]">{t.n} posts{t.avg_er != null ? `, ${pct1(t.avg_er)}` : ''}</span>
                   <span className="col-span-2 h-2 rounded-full bg-[var(--stage)]"><span className="block h-full rounded-full bg-[var(--ink)]" style={{ width: `${(t.n / max) * 100}%` }} /></span>
                 </li>
               )
@@ -150,7 +160,7 @@ function ContentTab({ d }: { d: Deep }) {
       </Block>
       <Block title={`Every post, ${c.posts.length}`} right={<Segmented options={['Table', 'Grid']} value={view} onChange={setView} />}>
         {view === 'Grid' ? <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-8">{c.posts.map((x) => <PostThumb key={x.shortcode} post={x} href={open(x)} />)}</div>
-          : <SortTable rows={c.posts} cols={cols} rowKey={(x) => x.shortcode} initial={{ key: 'posted', dir: -1 }} onRow={(x) => window.open(open(x), '_blank')} />}
+          : <SortTable rows={c.posts} cols={shownCols} rowKey={(x) => x.shortcode} initial={{ key: 'posted', dir: -1 }} onRow={(x) => window.open(open(x), '_blank')} />}
       </Block>
     </>
   )
@@ -185,7 +195,7 @@ function CreatorsTab({ d }: { d: Deep }) {
     { key: 'who', label: 'Creator', render: (c) => (
       <span className="flex items-center gap-2.5"><Avatar src={c.avatar} name={c.username} size={36} />
         <span className="min-w-0"><b className="block truncate">@{c.username}</b><span className="text-[11px] text-[var(--mute)]">{c.full_name}</span></span></span>), sort: (c) => c.username },
-    { key: 'followers', label: 'Followers', render: (c) => fmtNum(c.followers), sort: (c) => c.followers ?? 0, align: 'right' },
+    { key: 'followers', label: 'Followers', render: (c) => (c.followers == null ? '' : fmtNum(c.followers)), sort: (c) => c.followers ?? 0, align: 'right' },
     { key: 'posts', label: 'Posts for them', render: (c) => c.posts_for_them, sort: (c) => c.posts_for_them, align: 'right' },
     { key: 'views', label: 'Views', render: (c) => fmtNum(c.views), sort: (c) => c.views ?? 0, align: 'right' },
     { key: 'kind', label: 'Paid or organic', render: (c) => <span className={cn('chip', c.paid_guess === 'paid' && 'l')}>{c.paid_guess === 'paid' ? 'Paid' : 'Organic'}</span>, sort: (c) => c.paid_guess },
