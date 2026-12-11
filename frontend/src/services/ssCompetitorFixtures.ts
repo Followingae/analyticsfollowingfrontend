@@ -23,8 +23,8 @@ const BRANDS = [
 const POOL: [string, string, number, number, string | null][] = [
   ['dxb.slice.diaries', 'Sara M.', 86000, 12, 'cr-1'], ['cheeseful.layla', 'Layla K.', 42000, 32, 'cr-2'], ['omar.on.the.go', 'Omar A.', 64000, 53, 'cr-3'],
   ['friday.feast.fam', 'Noor H.', 15000, 45, 'cr-4'], ['the.kebab.king', 'Khalid R.', 128000, 59, 'cr-5'], ['mo_eats_uae', 'Mohammed S.', 210000, 68, 'cr-6'],
-  ['lina.bites', 'Lina', 38000, 20, null], ['rana.eats.dxb', 'Rana', 52000, 25, null], ['dxb.food.run', 'Faisal', 120000, 14, null],
-  ['hessa.cooks', 'Hessa', 23000, 47, null], ['mira.k.food', 'Mira', 71000, 44, null], ['yasmin.snacks', 'Yasmin', 19000, 41, null],
+  ['lina.bites', 'Lina', 38000, 20, 'cr-7'], ['sharjah.bites', 'Huda', 17000, 25, null], ['dxb.food.run', 'Faisal', 120000, 14, 'cr-12'],
+  ['hessa.cooks', 'Hessa', 23000, 47, 'cr-9'], ['mira.k.food', 'Mira', 71000, 44, 'cr-10'], ['ahmed.eats.auh', 'Ahmed', 9800, 60, null],
 ]
 const THEMES = ['Product close-up', 'Offers', 'Behind the scenes', 'Creator collab', 'Family moments', 'Football nights']
 const CAPS = ['New crust just dropped', 'Two for one Tuesdays', 'Match night box', 'Fresh from the oven', 'Family deal is back', 'Hot honey, try it', 'Our chefs, your order']
@@ -131,7 +131,7 @@ function campaigns(tagged: any[]): Campaign[] {
   }).reverse()
 }
 
-const SELL: Record<string, number> = { 'cr-1': 420000, 'cr-2': 260000, 'cr-3': 340000, 'cr-4': 110000, 'cr-5': 640000, 'cr-6': 900000 }
+const SELL: Record<string, number> = { 'cr-1': 420000, 'cr-2': 260000, 'cr-3': 340000, 'cr-4': 110000, 'cr-5': 640000, 'cr-6': 900000, 'cr-7': 240000, 'cr-9': 160000, 'cr-10': 380000, 'cr-12': 520000 }
 const band = (c: number) => c < 250000 ? { band: 'under_2500', band_label: 'Under 2,500' } : c < 800000 ? { band: '2500_8000', band_label: '2,500 to 8,000' } : { band: '8000_20000', band_label: '8,000 to 20,000' }
 
 function deep(handle: string, range: Range) {

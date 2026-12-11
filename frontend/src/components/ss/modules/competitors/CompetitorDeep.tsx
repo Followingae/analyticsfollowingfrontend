@@ -15,6 +15,7 @@ import { compApi, compHref, type Campaign, type CompetitorDeep as Deep, type Riv
 import type { Post } from '@/services/ssDepth'
 import { selectionApi, TRAY_KEY, dirham } from '@/services/ssSelection'
 import { ActionButton, Segmented, SwitchRow, ssToast } from '../../mf'
+import { ssApi } from '@/services/ssApi'
 import { Block, Crumbs, Delta, ExportMenu, KpiCard, PostThumb, RangeControl, SortTable, useRange, type Col } from '../../depth/kit'
 import { FormatBars, Heatmap, SplitBar, fmtNum, usePalette } from '../../depth/charts'
 import { Avatar, ErrorState, useReadOnly } from '../../ui'
@@ -100,7 +101,7 @@ function Header({ d, handle }: { d: Deep; handle: string }) {
 
 function ContentTab({ d }: { d: Deep }) {
   const p = usePalette()
-  const [view, setView] = React.useState('Grid')
+  const [view, setView] = React.useState('Table')
   const c = d.content
   const open = (x: Post) => x.url && x.url !== '#' ? x.url : `https://www.instagram.com/p/${x.shortcode}/`
   const cols: Col<Post>[] = [
@@ -145,8 +146,8 @@ function ContentTab({ d }: { d: Deep }) {
       <Block title="When they post" line="Engagement by day and hour, Dubai time. Lime marks their best slots.">
         <Heatmap grid={c.heatmap} counts={c.counts} best={c.best_slots} />
       </Block>
-      <Block title={`Every post, ${c.posts.length}`} right={<Segmented options={['Grid', 'Table']} value={view} onChange={setView} />}>
-        {view === 'Grid' ? <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">{c.posts.map((x) => <PostThumb key={x.shortcode} post={x} href={open(x)} />)}</div>
+      <Block title={`Every post, ${c.posts.length}`} right={<Segmented options={['Table', 'Grid']} value={view} onChange={setView} />}>
+        {view === 'Grid' ? <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-8">{c.posts.map((x) => <PostThumb key={x.shortcode} post={x} href={open(x)} />)}</div>
           : <SortTable rows={c.posts} cols={cols} rowKey={(x) => x.shortcode} initial={{ key: 'posted', dir: -1 }} onRow={(x) => window.open(open(x), '_blank')} />}
       </Block>
     </>
@@ -154,9 +155,22 @@ function ContentTab({ d }: { d: Deep }) {
 }
 
 function PriceCell({ c }: { c: RivalCreator }) {
-  if (c.price) return <span className="whitespace-nowrap"><b>From {dirham(c.price.from_label)}</b><span className="block text-[11px] text-[var(--mute)]">{c.price.band_label}</span></span>
+  if (c.price) return <b className="whitespace-nowrap">From {dirham(c.price.from_label)}</b>
   if (c.price_on_request) return <span className="text-[var(--mute)]">On request</span>
-  return <span className="text-[12px] text-[var(--mute)]">Not in our database</span>
+  return <AskToFind username={c.username} />
+}
+
+/** A creator we do not hold yet: one quiet ask, and our team finds and prices them. */
+function AskToFind({ username }: { username: string }) {
+  const readOnly = useReadOnly()
+  const [asked, setAsked] = React.useState(false)
+  if (readOnly) return <span className="text-[12px] text-[var(--mute)]">Not with us yet</span>
+  if (asked) return <span className="text-[12px] font-semibold">Asked, we will price them</span>
+  return (
+    <button type="button" onClick={async (e) => { e.stopPropagation(); setAsked(true)
+      try { await ssApi.upsell('pricing_request', { find_creator: username }); ssToast(`Asked. Our team will find @${username} and send a price.`) } catch { setAsked(false); ssToast('Could not send that. Try again.') } }}
+      className="whitespace-nowrap text-[12px] font-semibold text-[var(--mute)] underline decoration-[var(--line2)] underline-offset-4 hover:text-[var(--ink)]">Ask us to find them</button>
+  )
 }
 
 function CreatorsTab({ d }: { d: Deep }) {
@@ -187,7 +201,7 @@ function CreatorsTab({ d }: { d: Deep }) {
         ))}
       </div>
       <Block title="Everyone who posted for them" line="Prices to book them with us. Tap a row for their profile."
-        action={bookable.length && !readOnly ? <ActionButton label={`Select all ${bookable.length}`} busyLabel="Adding" doneLabel="Added" tone="lime" resetAfter={2}
+        action={bookable.length && !readOnly ? <ActionButton label={`Add ${bookable.length} to selection`} busyLabel="Adding" doneLabel="Added" tone="lime" resetAfter={2}
           onAction={async () => { qc.setQueryData(TRAY_KEY, await selectionApi.add(bookable.map((c) => c.profile_id!), 'competitor')); ssToast(`${bookable.length} creators in your selection`) }} /> : undefined}>
         <SortTable rows={d.creators} cols={cols} rowKey={(c) => c.username} initial={{ key: 'posts', dir: -1 }} onRow={(c) => window.location.assign(`/match/creator/${c.username}?from=competitors`)} />
       </Block>
