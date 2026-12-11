@@ -3,6 +3,7 @@
  * from twelve creators (the same demo creators as Match and the tray).
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { foodPic, LOGO } from './ssFixtureMedia'
 import type { Range } from './ssDepth'
 import type { MentionType, MentionV2, Rights } from './ssMentions'
 
@@ -10,7 +11,7 @@ const DAY = 86_400_000
 const NOW = new Date('2026-12-11T09:00:00Z').getTime()
 const ymd = (t: number) => new Date(t).toISOString().slice(0, 10)
 const av = (i: number) => `https://i.pravatar.cc/240?img=${i}`
-const pic = (s: string) => `https://picsum.photos/seed/${s}/480/600`
+const pic = (s: string, _w?: number, _h?: number) => foodPic(s) // eslint-disable-line @typescript-eslint/no-unused-vars
 const lbl = (c: number) => Math.round(c / 100).toLocaleString('en-US')
 const DAYS: Record<Range, number> = { '7d': 7, '30d': 30, '90d': 90, '12m': 365 }
 const WHO: [string, string, number, number, string, boolean][] = [

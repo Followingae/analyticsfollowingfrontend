@@ -4,6 +4,7 @@
  * per poll; the creator deep dive is built from seeded posts.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { foodPic, LOGO } from './ssFixtureMedia'
 import type { Post, PostType } from './ssDepth'
 import type { MatchItem } from './ssMatch'
 
@@ -11,7 +12,7 @@ const DAY = 86_400_000
 const NOW = new Date('2026-12-11T09:00:00Z').getTime()
 const ymd = (t: number) => new Date(t).toISOString().slice(0, 10)
 const av = (i: number) => `https://i.pravatar.cc/240?img=${i}`
-const pic = (s: string) => `https://picsum.photos/seed/${s}/480/600`
+const pic = (s: string, _w?: number, _h?: number) => foodPic(s) // eslint-disable-line @typescript-eslint/no-unused-vars
 const lbl = (c: number) => Math.round(c / 100).toLocaleString('en-US')
 const band = (c: number) => c < 250000 ? { band: 'under_2500', band_label: 'Under 2,500' } : c < 800000 ? { band: '2500_8000', band_label: '2,500 to 8,000' } : { band: '8000_20000', band_label: '8,000 to 20,000' }
 
@@ -21,7 +22,7 @@ const ROWS: Row[] = [
   ['dxb.slice.diaries', 'Sara M.', 86000, 12, 'cr-1', 'Dubai', 'Food', 4.1, 650000, ['dominos.uae.demo']],
   ['cheeseful.layla', 'Layla K.', 42000, 32, 'cr-2', 'Dubai', 'Food', 5.3, 380000, ['papajohns.uae.demo']],
   ['omar.on.the.go', 'Omar A.', 64000, 53, 'cr-3', 'Abu Dhabi', 'Lifestyle', 3.6, 520000, []],
-  ['friday.feast.fam', 'Noor H.', 15000, 45, 'cr-4', 'Sharjah', 'Family', 6.8, 160000, ['pizzaexpress.uae.demo']],
+  ['friday.feast.fam', 'Noor H.', 15000, 45, 'cr-4', 'Sharjah', 'Family', 6.8, 160000, ['shakeshack.demo']],
   ['the.kebab.king', 'Khalid R.', 128000, 59, 'cr-5', 'Dubai', 'Food', 2.9, 980000, ['dominos.uae.demo', 'papajohns.uae.demo']],
   ['mo_eats_uae', 'Mohammed S.', 210000, 68, 'cr-6', 'Dubai', 'Food', 2.4, 1450000, ['dominos.uae.demo']],
   ['lina.bites', 'Lina', 38000, 20, 'cr-7', 'Dubai', 'Food', 4.8, 300000, []],
@@ -29,7 +30,7 @@ const ROWS: Row[] = [
   ['hessa.cooks', 'Hessa', 23000, 47, 'cr-9', 'Abu Dhabi', 'Home cooking', 5.9, 210000, []],
   ['mira.k.food', 'Mira', 71000, 44, 'cr-10', 'Dubai', 'Food', 3.2, 560000, ['dominos.uae.demo']],
   ['yasmin.snacks', 'Yasmin', 19000, 41, 'cr-11', 'Sharjah', 'Snacks', 6.1, 140000, []],
-  ['dxb.food.run', 'Faisal', 120000, 14, 'cr-12', 'Dubai', 'Food', 2.7, 870000, ['pizzaexpress.uae.demo']],
+  ['dxb.food.run', 'Faisal', 120000, 14, 'cr-12', 'Dubai', 'Food', 2.7, 870000, ['shakeshack.demo']],
 ]
 const BRANDS = [['kfc.uae.demo', 'KFC'], ['shakeshack.uae.demo', 'Shake Shack'], ['talabat.demo', 'talabat'], ['careem.demo', 'Careem'], ['carrefour.demo', 'Carrefour'], ['nandos.uae.demo', "Nando's"]]
 

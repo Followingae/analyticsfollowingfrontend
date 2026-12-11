@@ -4,6 +4,7 @@
  * returns undefined so the v1 fixtures answer it.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { foodPic, LOGO } from './ssFixtureMedia'
 import type { Post, PostType, Range } from './ssDepth'
 import { plannerFixture } from './ssPlannerFixtures'
 import { selectionFixture } from './ssSelectionFixtures'
@@ -15,7 +16,7 @@ import { briefFixture } from './ssBriefFixtures'
 let seed = 7
 const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646 }
 const pick = <T,>(a: T[]) => a[Math.floor(rnd() * a.length)]
-const pic = (s: string, w = 600, h = 750) => `https://picsum.photos/seed/${s}/${w}/${h}`
+const pic = (s: string, _w?: number, _h?: number) => foodPic(s) // eslint-disable-line @typescript-eslint/no-unused-vars
 const av = (i: number) => `https://i.pravatar.cc/240?img=${i}`
 const ymd = (d: Date) => d.toISOString().slice(0, 10)
 const DAY = 86_400_000
@@ -199,11 +200,11 @@ function audience(range: Range) {
 }
 
 function benchmarks(range: Range) {
-  const names = [['dominos_uae', "Domino's UAE"], ['papajohnsuae', "Papa John's UAE"], ['pizzaexpressme', 'PizzaExpress ME'], ['shakeshackme', 'Shake Shack ME'],
+  const names = [['dominos_uae', "Domino's UAE"], ['papajohnsuae', "Papa John's UAE"], ['shakeshackme', 'Shake Shack ME'], ['shakeshackme', 'Shake Shack ME'],
     ['fiveguysuae', 'Five Guys UAE'], ['kfcuae', 'KFC UAE'], ['mcdonaldsuae', "McDonald's UAE"], ['hardeesarabia', "Hardee's Arabia"], ['burgerkingarabia', 'Burger King Arabia']]
-  const peers = names.map(([u, n], i) => ({ username: u, full_name: n, logo: null, followers: 520000 - i * 46000, er_pct: +(2.4 - i * 0.14).toFixed(2),
+  const peers = names.map(([u, n], i) => ({ username: u, full_name: n, logo: LOGO[u] ?? null, followers: 520000 - i * 46000, er_pct: +(2.4 - i * 0.14).toFixed(2),
     growth_pct: +(3.1 - i * 0.4).toFixed(1), posts_per_week: +(4.2 - i * 0.2).toFixed(1) }))
-  peers.splice(3, 0, { username: 'pizzahutuae', full_name: 'Pizza Hut UAE', logo: null, followers: 214000, er_pct: 2.18, growth_pct: 2.4, posts_per_week: 2.6, is_you: true } as any)
+  peers.splice(3, 0, { username: 'pizzahutuae', full_name: 'Pizza Hut UAE', logo: LOGO.pizzahutuae, followers: 214000, er_pct: 2.18, growth_pct: 2.4, posts_per_week: 2.6, is_you: true } as any)
   return {
     window: win(range).window, coverage,
     gauges: [{ key: 'er', label: 'Engagement rate', value: 2.18, percentile: 71, peer_median: 1.74 }, { key: 'growth', label: 'Follower growth', value: 2.4, percentile: 62, peer_median: 1.9 },

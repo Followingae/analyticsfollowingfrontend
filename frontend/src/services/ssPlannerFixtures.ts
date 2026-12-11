@@ -3,12 +3,13 @@
  * ?scene=noplan starts with no plan, so the empty state and the wizard can be seen.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { foodPic, LOGO } from './ssFixtureMedia'
 import type { Format, Health, ItemStatus, KeyDate, PlanItemV2, Setup, Slot } from './ssPlanner'
 import { addDays, parse, weekStart, ymd } from './ssPlanner'
 
 const TODAY = '2026-12-11'
 const NOW_H = 9
-const pic = (s: string, w = 600, h = 750) => `https://picsum.photos/seed/${s}/${w}/${h}`
+const pic = (s: string, _w?: number, _h?: number) => foodPic(s) // eslint-disable-line @typescript-eslint/no-unused-vars
 let seed = 11
 const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646 }
 

@@ -3,21 +3,22 @@
  * three demo rivals; each brand gets a year of its own posts and of creator posts that tag it.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { foodPic, LOGO } from './ssFixtureMedia'
 import type { Post, PostType, Range } from './ssDepth'
 import type { Campaign, RivalCreator } from './ssCompetitors'
 
 const DAY = 86_400_000
 const NOW = new Date('2026-12-11T09:00:00Z').getTime()
 const ymd = (t: number) => new Date(t).toISOString().slice(0, 10)
-const pic = (s: string, w = 480, h = 600) => `https://picsum.photos/seed/${s}/${w}/${h}`
+const pic = (s: string, _w?: number, _h?: number) => foodPic(s) // eslint-disable-line @typescript-eslint/no-unused-vars
 const av = (i: number) => `https://i.pravatar.cc/240?img=${i}`
 const DAYS: Record<Range, number> = { '7d': 7, '30d': 30, '90d': 90, '12m': 365 }
 
 const BRANDS = [
-  { username: 'pizzahutuae', full_name: 'Pizza Hut UAE', logo: av(5), followers: 214000, is_you: true, cadence: 3.2, er: 1.9, reel: 0.5, creators: 0.9 },
-  { username: 'dominos.uae.demo', full_name: "Domino's", logo: av(6), followers: 412000, is_you: false, cadence: 2.1, er: 2.3, reel: 0.68, creators: 1.4 },
-  { username: 'papajohns.uae.demo', full_name: 'Papa Johns', logo: av(7), followers: 168000, is_you: false, cadence: 3.6, er: 1.6, reel: 0.42, creators: 0.8 },
-  { username: 'pizzaexpress.uae.demo', full_name: 'PizzaExpress', logo: av(8), followers: 96000, is_you: false, cadence: 5.0, er: 2.6, reel: 0.3, creators: 0.5 },
+  { username: 'pizzahutuae', full_name: 'Pizza Hut UAE', logo: LOGO.pizzahutuae, followers: 214000, is_you: true, cadence: 3.2, er: 1.9, reel: 0.5, creators: 0.9 },
+  { username: 'dominos.uae.demo', full_name: "Domino's", logo: LOGO.dominosuae, followers: 412000, is_you: false, cadence: 2.1, er: 2.3, reel: 0.68, creators: 1.4 },
+  { username: 'papajohns.uae.demo', full_name: 'Papa Johns', logo: LOGO.papajohnsuae, followers: 168000, is_you: false, cadence: 3.6, er: 1.6, reel: 0.42, creators: 0.8 },
+  { username: 'shakeshack.demo', full_name: 'Shake Shack', logo: LOGO.shakeshackme, followers: 96000, is_you: false, cadence: 5.0, er: 2.6, reel: 0.3, creators: 0.5 },
 ]
 const POOL: [string, string, number, number, string | null][] = [
   ['dxb.slice.diaries', 'Sara M.', 86000, 12, 'cr-1'], ['cheeseful.layla', 'Layla K.', 42000, 32, 'cr-2'], ['omar.on.the.go', 'Omar A.', 64000, 53, 'cr-3'],
@@ -109,7 +110,7 @@ function ext(range: Range) {
     prev_id: i > 0 ? BRANDS[i - 1].username : null, next_id: i < BRANDS.length - 1 ? BRANDS[i + 1].username : null }))
   const feed = [
     { at: '2026-12-10T18:00:00Z', handle: 'dominos.uae.demo', kind: 'new_creators', value: 3, creators: ['mo_eats_uae', 'the.kebab.king', 'lina.bites'], text: "Domino's worked with 3 new creators this week" },
-    { at: '2026-12-09T12:00:00Z', handle: 'pizzaexpress.uae.demo', kind: 'cadence', value: 40, text: 'PizzaExpress posted 7 times this week, up 40%' },
+    { at: '2026-12-09T12:00:00Z', handle: 'shakeshack.demo', kind: 'cadence', value: 40, text: 'Shake Shack posted 7 times this week, up 40%' },
     { at: '2026-12-08T20:00:00Z', handle: 'papajohns.uae.demo', kind: 'viral_post', value: 3.4, shortcode: 'PAP2', text: 'A Reel from Papa Johns did 3.4 times their usual engagement' },
     { at: '2026-12-05T10:00:00Z', handle: 'dominos.uae.demo', kind: 'campaign', value: 6, text: "Domino's ran a creator push: 6 creators between 2026-11-27 and 2026-12-05" },
     { at: '2026-12-03T09:00:00Z', handle: 'papajohns.uae.demo', kind: 'format', value: 28, text: 'Papa Johns moved towards Reels: 64% of the last two weeks' },

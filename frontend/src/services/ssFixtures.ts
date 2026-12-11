@@ -1,3 +1,4 @@
+import { foodPic, LOGO } from './ssFixtureMedia'
 /**
  * Development fixtures for the self-serve modules, behind fixturesOn() only (off by default).
  *
@@ -11,7 +12,7 @@
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const day = (d: Date) => d.toISOString().slice(0, 10)
 const av = (i: number) => `https://i.pravatar.cc/240?img=${i}`
-const pic = (seed: string, w = 600, h = 750) => `https://picsum.photos/seed/${seed}/${w}/${h}`
+const pic = (s: string, _w?: number, _h?: number) => foodPic(s) // eslint-disable-line @typescript-eslint/no-unused-vars
 
 const COSTS = { ai_monthly: 80, mentions_monthly: 80, competitors_monthly: 100 }
 const LABELS: Record<string, string> = { account: 'Account Intelligence', mentions: 'Free mentions', competitors: 'Competitors',
@@ -55,7 +56,7 @@ if (SCENE === 'connecting') {
 }
 const report = {
   handle: 'pizzahutuae', generated_at: '2026-12-09T08:00:00+00:00', version: 1,
-  profile: { full_name: 'Pizza Hut UAE', followers: 214000, following: 180, posts_count: 2140, avatar_url: av(5) },
+  profile: { full_name: 'Pizza Hut UAE', followers: 214000, following: 180, posts_count: 2140, avatar_url: LOGO.pizzahutuae },
   summary: { followers: 214000, posts: 60, engagement_rate: 1.84, posts_per_week: 3.5, median_views: 18200 },
   headline_insights: [
     { key: 'best_format', title: 'Reels work best for you', line: 'Reels average 2.6% engagement.', value: 2.6, unit: '%' },
@@ -101,7 +102,7 @@ const mentionItems = MENTIONERS.map((u, i) => ({
 
 /* ── Competitors ──────────────────────────────────────────────────────── */
 
-const RIVALS = [['dominos.uae.demo', "Domino's"], ['papajohns.uae.demo', 'Papa Johns'], ['pizzaexpress.uae.demo', 'PizzaExpress']]
+const RIVALS = [['dominos.uae.demo', "Domino's"], ['papajohns.uae.demo', 'Papa Johns'], ['shakeshack.demo', 'Shake Shack']]
 let compSet: any = SCENE === 'compnone' || SCENE === 'firstrun' ? null : { id: 'cs1', status: 'ready', built_at: '2026-12-04T08:00:00Z', next_refresh_at: '2026-12-17T00:00:00+00:00', steps: [], error: null }
 if (compSet) subs.competitors.status = 'on'
 const steps = (active: string | null) => [['profiles', 'Reading rival profiles'], ['posts', 'Reading their posts'],
@@ -115,12 +116,12 @@ function competitorsData(): any {
   return {
     set: compSet,
     share_of_voice: [
-      { username: RIVALS[0][0], logo_url: av(6), is_you: false, creator_posts: 31, creators: 18, share: 0.31 },
-      { username: 'pizzahutuae', logo_url: av(5), is_you: true, creator_posts: 22, creators: 14, share: 0.22 },
-      { username: RIVALS[1][0], logo_url: av(7), is_you: false, creator_posts: 18, creators: 11, share: 0.18 },
-      { username: RIVALS[2][0], logo_url: av(8), is_you: false, creator_posts: 14, creators: 9, share: 0.14 },
+      { username: RIVALS[0][0], logo_url: LOGO.dominosuae, is_you: false, creator_posts: 31, creators: 18, share: 0.31 },
+      { username: 'pizzahutuae', logo_url: LOGO.pizzahutuae, is_you: true, creator_posts: 22, creators: 14, share: 0.22 },
+      { username: RIVALS[1][0], logo_url: LOGO.papajohnsuae, is_you: false, creator_posts: 18, creators: 11, share: 0.18 },
+      { username: RIVALS[2][0], logo_url: LOGO.shakeshackme, is_you: false, creator_posts: 14, creators: 9, share: 0.14 },
     ],
-    rivals: RIVALS.map(([u, n], i) => ({ username: u, full_name: n, logo_url: av(6 + i), followers: [412000, 168000, 96000][i],
+    rivals: RIVALS.map(([u, n], i) => ({ username: u, full_name: n, logo_url: [LOGO.dominosuae, LOGO.papajohnsuae, LOGO.shakeshackme][i], followers: [412000, 168000, 96000][i],
       posts_per_week: [9, 6, 4][i], creators_count: [18, 11, 9][i], creators_per_month: [9, 5, 3][i], rehire_rate: [0.42, 0.3, 0.25][i],
       format_mix: [{ type: 'reel', share: 0.6 }, { type: 'post', share: 0.4 }],
       top_posts: Array.from({ length: 3 }, (_, k) => ({ shortcode: `R${i}${k}`, url: '#', type: 'reel', thumbnail_url: pic(`r${i}${k}`, 300, 375), likes: 4000 - k * 500, views: 120000 - k * 20000 })) })),
@@ -241,7 +242,7 @@ export async function fixtureRaw(path: string, init: RequestInit = {}): Promise<
   }
 
   if (p === '/ss/account/status') return { connected: link.state !== 'idle', handle: link.handle || null, state: link.state, posts_read: link.posts_read, posts_target: link.posts_target,
-    message: link.state === 'ready' ? 'Your report is ready.' : 'Reading your posts.', last_report_at: report.generated_at, avatar_url: av(5), oauth_available: false }
+    message: link.state === 'ready' ? 'Your report is ready.' : 'Reading your posts.', last_report_at: report.generated_at, avatar_url: LOGO.pizzahutuae, oauth_available: false }
   if (p === '/ss/account/connect') {
     link = { state: 'reading', handle: String(body.username || '').replace(/^@/, '').toLowerCase(), posts_read: 0, posts_target: 60 }
     setTimeout(() => { link = { ...link, posts_read: 30 } }, 2000)
