@@ -5,8 +5,8 @@
  * Every call is team-scoped on the server. A 402 means credits are short and arrives as
  * SsCreditsError (required, balance) so the page can offer a top-up instead of an error.
  *
- * Fixtures: with NEXT_PUBLIC_SS_FIXTURES=1, or ?fixtures=1 once in the URL (kept in
- * localStorage until ?fixtures=0), reads come from ./ssFixtures instead of the server.
+ * Fixtures: with NEXT_PUBLIC_SS_FIXTURES=1, or ?fixtures=1 in the URL (kept for that tab
+ * only, until ?fixtures=0), reads come from ./ssFixtures instead of the server.
  * Off by default; the product always talks to the real API.
  */
 import { API_CONFIG } from '@/config/api'
@@ -226,10 +226,14 @@ const V1 = `${API_CONFIG.BASE_URL}/api/v1`
 export function fixturesOn(): boolean {
   if (process.env.NEXT_PUBLIC_SS_FIXTURES === '1') return true
   if (typeof window === 'undefined') return false
+  /* Live by default. Fixtures only when this tab was opened with ?fixtures=1 (kept for the tab
+     until ?fixtures=0), or inside the local preview harness. Never sticky across tabs, so a
+     real page cannot silently read fixtures. */
   const q = new URLSearchParams(window.location.search).get('fixtures')
-  if (q === '1') localStorage.setItem('ss-fixtures', '1')
-  if (q === '0') localStorage.removeItem('ss-fixtures')
-  return localStorage.getItem('ss-fixtures') === '1'
+  if (q === '1') sessionStorage.setItem('ss-fixtures', '1')
+  if (q === '0') { sessionStorage.removeItem('ss-fixtures'); localStorage.removeItem('ss-fixtures') }
+  if (window.location.pathname.startsWith('/ss-preview')) return localStorage.getItem('ss-fixtures') === '1'
+  return sessionStorage.getItem('ss-fixtures') === '1'
 }
 
 async function raw(path: string, init: RequestInit = {}): Promise<any> { // eslint-disable-line @typescript-eslint/no-explicit-any

@@ -11,7 +11,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Bookmark, ChevronLeft, ChevronRight, Heart, MessageCircle, PanelRightClose, PanelRightOpen, Plus, RefreshCw, Send, Sparkles, UserPlus } from 'lucide-react'
-import { ssApi } from '@/services/ssApi'
+import { fixturesOn, ssApi } from '@/services/ssApi'
 import { cn } from '@/lib/utils'
 import {
   plannerApi, addDays, fmtShort, parse, weekStart, ymd, DAYS, MONTHS, FORMAT_LABEL, FORMAT_PLURAL, STATUSES, STATUS_LABEL,
@@ -28,8 +28,8 @@ const VIEWS = ['Week', 'Month', 'Quarter', 'Year', 'Preview'] as const
 type View = typeof VIEWS[number]
 const FORMATS: Format[] = ['reel', 'carousel', 'post', 'story']
 export const TODAY = '2026-12-11'
-const todayStr = () => (typeof window !== 'undefined' && localStorage.getItem('ss-fixtures') === '1' ? TODAY : ymd(new Date()))
-const nowHM = () => (typeof window !== 'undefined' && localStorage.getItem('ss-fixtures') === '1' ? '09:00' : new Date().toTimeString().slice(0, 5))
+const todayStr = () => (typeof window !== 'undefined' && fixturesOn() ? TODAY : ymd(new Date()))
+const nowHM = () => (typeof window !== 'undefined' && fixturesOn() ? '09:00' : new Date().toTimeString().slice(0, 5))
 export const STATUS_TONE: Record<ItemStatus, string> = {
   draft: 'bg-[var(--stage)] text-[var(--mute)]', approved: 'bg-[var(--lime)] text-[#111]', in_brief: 'bg-[var(--reel-t)] text-[var(--reel)]',
   produced: 'bg-[var(--ink)] text-[var(--bg)]', posted: 'bg-[var(--car-t)] text-[var(--car)]',
