@@ -1,5 +1,6 @@
 'use client'
 
+import { useNewBrief } from '@/components/brand/review/MyBriefs'
 /**
  * /briefs: the status board (Draft, Sent, Quote ready, Approved, Live, Done) and the AI draft,
  * seen working: waypoints from the job's steps and each section landing as it is written.
@@ -29,6 +30,11 @@ export function BriefsDepth() {
   const tray = useTray()
   const readOnly = useReadOnly()
   const q = useQuery({ queryKey: ['ss', 'v2', 'briefs', 'board'], queryFn: briefsApi.board })
+  const form = useNewBrief()
+  /* ?new=1 (Submit a brief to our team, the home card): open a blank brief form straight away. */
+  React.useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('new') === '1' && !readOnly) { window.history.replaceState(null, '', '/briefs'); void form.start() }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   if (job) return <Drafting jobId={job} onBack={() => setJob(null)} />
   if (q.isError) return <ErrorState error={q.error} onRetry={() => q.refetch()} />
   const picked = tray.data?.items.length || 0
@@ -47,7 +53,11 @@ export function BriefsDepth() {
             <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Anything we should know, like a launch date or a product name"
               className="h-11 w-full max-w-[560px] rounded-full border border-[var(--line)] bg-[var(--bg)] px-4 text-[14px] outline-none focus:border-[var(--ink)]" />
           </div>
-          <ActionButton label="Draft a brief, 20 credits" busyLabel="Starting" doneLabel="Writing" tone="lime" resetAfter={2} onAction={start} />
+          <div className="grid justify-items-start gap-2 lg:justify-items-end">
+            <ActionButton label="Draft a brief, 20 credits" busyLabel="Starting" doneLabel="Writing" tone="lime" resetAfter={2} onAction={start} />
+            <button type="button" disabled={form.busy} onClick={() => void form.start()} className="text-[13px] font-semibold text-[var(--mute)] hover:text-[var(--ink)]">
+              {form.busy ? 'Opening the form' : 'Or fill in the brief form yourself, free'}</button>
+          </div>
         </section>
       )}
       {short && <CreditsShort error={short} onDismiss={() => setShort(null)} />}

@@ -212,8 +212,10 @@ export function LockedModule({ info, module, balance }: { info: ModuleInfo; modu
 
 /* ── gate: loading / error / locked / paused around a module page ─────── */
 
-export function ModuleGate({ moduleKey, children }: {
+export function ModuleGate({ moduleKey, children, alwaysOpen }: {
   moduleKey: ModuleKey
+  /** The page also holds records the brand owns (briefs): never lock it, only the paid actions. */
+  alwaysOpen?: boolean
   children: (ctx: { module: SsModule; overview: SsOverview }) => React.ReactNode
 }) {
   const info = moduleInfo(moduleKey)
@@ -225,7 +227,7 @@ export function ModuleGate({ moduleKey, children }: {
   if (ov.isLoading) return <><ModuleHeader info={info} /><PageSkeleton /></>
   if (ov.isError || !ov.data) return <><ModuleHeader info={info} /><ErrorState error={ov.error} onRetry={() => ov.refetch()} /></>
   const m = ov.data.modules.find((x) => x.key === moduleKey) || { key: moduleKey, status: 'off', monthly_credits: 0 } as SsModule
-  if (m.status === 'off' && !ov.data.is_superadmin) {
+  if (m.status === 'off' && !ov.data.is_superadmin && !alwaysOpen) {
     return <><ModuleHeader info={info} onWhat={what} /><LockedModule info={info} module={m} balance={ov.data.credits.balance} />{dialog}</>
   }
   return (

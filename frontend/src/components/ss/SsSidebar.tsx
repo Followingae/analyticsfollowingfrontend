@@ -22,7 +22,8 @@ const ICON = { account: BarChart3, mentions: AtSign, competitors: Target, planne
 
 export function SsSidebarGroup() {
   const ov = useOverview()
-  const items = MODULES.map((info) => ({
+  /* Briefs live once, under Management (one place per entity): not repeated here. */
+  const items = MODULES.filter((info) => info.key !== 'briefs').map((info) => ({
     title: info.short, url: info.href, icon: ICON[info.key],
     badge: ov.data?.modules.find((m) => m.key === info.key)?.badge || undefined,
   }))

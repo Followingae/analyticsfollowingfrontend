@@ -130,7 +130,7 @@ export function BrandHome() {
   /* Everything waiting, most urgent first; the top shows up to three. */
   const QUIET: Hero = briefsOn ? {
     icon: Sparkles, title: "You're all caught up", line: 'Tell us about your next campaign. We come back with a proposal.',
-    cta: 'New brief', href: '/my-briefs', soon: 'Discover, coming soon',
+    cta: 'New brief', href: '/briefs?new=1', soon: 'Discover, coming soon',
   } : {
     icon: Sparkles, title: "You're all caught up", line: 'Post a brief and UAE creators send you their quotes.',
     cta: 'Post a brief', href: '/inflink/new', soon: 'Discover, coming soon',

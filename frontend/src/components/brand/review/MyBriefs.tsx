@@ -45,7 +45,7 @@ export function MyBriefs() {
   // ?new=1 (the "Submit a brief to our team" card) opens a new brief straight away.
   useEffect(() => {
     if (data?.enabled && new URLSearchParams(window.location.search).get('new') === '1') {
-      window.history.replaceState(null, '', '/my-briefs')
+      window.history.replaceState(null, '', '/briefs')
       start()
     }
   }, [data?.enabled]) // eslint-disable-line react-hooks/exhaustive-deps

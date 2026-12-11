@@ -25,7 +25,7 @@ const FLOW = [
 ]
 
 export function BriefsModule() {
-  return <ModuleGate moduleKey="briefs">{() => <BriefsBody />}</ModuleGate>
+  return <ModuleGate moduleKey="briefs" alwaysOpen>{() => <BriefsBody />}</ModuleGate>
 }
 
 function Flow({ step }: { step: number }) {
@@ -109,7 +109,7 @@ export function BriefsListV1() {
 export function SidebarBriefCard({ compact }: { compact?: boolean }) {
   return (
     <UpsellCard moment="sidebar_brief" eyebrow="Always here" icon="doc" title="Submit a brief to our team"
-      line="The same brief form as our website. We reply with a proposal." cta="Open the brief" doneLabel="Opening" href="/my-briefs?new=1"
+      line="The same brief form as our website. We reply with a proposal." cta="Open the brief" doneLabel="Opening" href="/briefs?new=1"
       className={compact ? 'p-4' : undefined} />
   )
 }

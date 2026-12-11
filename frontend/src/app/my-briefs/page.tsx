@@ -1,14 +1,7 @@
-'use client'
+import { redirect } from 'next/navigation'
 
-import { AuthGuard } from '@/components/AuthGuard'
-import { BrandUserInterface } from '@/components/brand/BrandUserInterface'
-import { MyBriefs } from '@/components/brand/review/MyBriefs'
-
-/** /my-briefs: a brand's own campaign briefs, and a new one. */
-export default function MyBriefsPage() {
-  return (
-    <AuthGuard>
-      <BrandUserInterface><MyBriefs /></BrandUserInterface>
-    </AuthGuard>
-  )
+/** /my-briefs is now /briefs: one page for a brand's briefs (board, AI drafting, the form). */
+export default async function MyBriefsPage({ searchParams }: { searchParams: Promise<{ new?: string }> }) {
+  const q = await searchParams
+  redirect(q.new === '1' ? '/briefs?new=1' : '/briefs')
 }
