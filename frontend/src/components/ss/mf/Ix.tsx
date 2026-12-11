@@ -92,14 +92,38 @@ export function StatusPill({ state, total, left, idleLabel = 'Instagram connecte
 
 /* ── segmented-control ─────────────────────────────────────────────────── */
 
+/** Rough rendered width of a segmented control: about 7.5px a character plus each segment's padding. */
+const segWidth = (o: string[]) => o.reduce((w, x) => w + x.length * 7.5 + 30, 8)
+function useUnder480() {
+  const [n, setN] = React.useState(false)
+  React.useEffect(() => {
+    const m = window.matchMedia('(max-width: 479px)'); const f = () => setN(m.matches); f()
+    m.addEventListener('change', f); return () => m.removeEventListener('change', f)
+  }, [])
+  return n
+}
+
 export function Segmented({ options, value, onChange, className }: {
   options: string[]; value: string; onChange: (v: string) => void; className?: string
 }) {
   const el = React.useRef<any>(null)
+  const narrow = useUnder480()
   React.useEffect(() => {
     const s = el.current
     if (s && s.value !== undefined && s.value !== value) { try { s.value = value } catch { /* not yet defined */ } }
   }, [value])
+  /* On a phone, a control wider than the screen becomes a compact select, never a clipped row. */
+  if (narrow && segWidth(options) > 330) {
+    return (
+      <label className={'relative inline-flex h-10 min-w-[160px] max-w-full items-center rounded-full border border-[var(--line)] bg-[var(--bg)] ' + (className || '')}>
+        <select value={value} onChange={(e) => onChange(e.target.value)} aria-label="Choose one"
+          className="h-full w-full cursor-pointer appearance-none rounded-full bg-transparent pl-4 pr-9 text-[14px] font-semibold text-[var(--ink)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)]">
+          {options.map((o) => <option key={o} value={o}>{o}</option>)}
+        </select>
+        <svg aria-hidden="true" viewBox="0 0 16 16" className="pointer-events-none absolute right-3.5 size-3.5 text-[var(--mute)]"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+      </label>
+    )
+  }
   return (
     <MfElement ref={el} tag="segmented-control" lib="ix" className={className}
       attrs={{ ...BASE, options: options.join(', '), selected: value, indicator: '#ffffff', fill: '#f3f3f1' }}
