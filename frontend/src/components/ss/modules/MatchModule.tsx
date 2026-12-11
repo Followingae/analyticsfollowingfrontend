@@ -51,7 +51,7 @@ function MatchBody() {
   // Open the search asked for, else the newest one, else the brief.
   React.useEffect(() => {
     if (phase || !saved.data) return
-    const want = params?.get('search') || (params?.get('new') || params?.get('competitor') || params?.get('from') || params?.get('slot') ? null : saved.data.items[0]?.id)
+    const want = params?.get('search') || (params?.get('new') || params?.get('competitor') || params?.get('from') || params?.get('slot') || params?.get('driver') || params?.get('like') ? null : saved.data.items[0]?.id)
     setPhase(want ? { k: 'results', id: want } : { k: 'brief' })
   }, [saved.data]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -63,7 +63,7 @@ function MatchBody() {
         <Link href="/match/requests" className="ml-auto inline-flex h-10 items-center gap-1.5 rounded-full border border-[var(--line)] px-4 text-[13px] font-semibold">Pricing requests<ArrowRight className="size-4" /></Link>
       </div>
       {!phase ? <Skeleton className="h-[420px] rounded-[28px]" />
-        : phase.k === 'brief' ? <BriefForm brief={brief} setBrief={setBrief} slot={params?.get('slot')} format={params?.get('format')} onStarted={(job) => setPhase({ k: 'running', job })} />
+        : phase.k === 'brief' ? <BriefForm brief={brief} setBrief={setBrief} slot={params?.get('slot')} format={params?.get('format')} why={params?.get('why')} like={params?.get('like')} onStarted={(job) => setPhase({ k: 'running', job })} />
           : phase.k === 'running' ? <Running jobId={phase.job} brief={brief} onDone={(id) => { saved.refetch(); setPhase({ k: 'results', id }) }} onBack={() => setPhase({ k: 'brief' })} />
             : <Results id={phase.id} />}
     </div>
@@ -104,7 +104,7 @@ function Chips<T extends string>({ value, options, onChange }: { value: T; optio
   )
 }
 
-function BriefForm({ brief, setBrief, slot, format, onStarted }: { brief: Brief; setBrief: (b: Brief) => void; slot?: string | null; format?: string | null; onStarted: (job: string) => void }) {
+function BriefForm({ brief, setBrief, slot, format, why, like, onStarted }: { brief: Brief; setBrief: (b: Brief) => void; slot?: string | null; format?: string | null; why?: string | null; like?: string | null; onStarted: (job: string) => void }) {
   const [more, setMore] = React.useState(false)
   const [short, setShort] = React.useState<SsCreditsError | null>(null)
   const invalidate = useSsInvalidate()
@@ -124,6 +124,9 @@ function BriefForm({ brief, setBrief, slot, format, onStarted }: { brief: Brief;
           {brief.from_competitor && <span className="chip l">Starting from @{brief.from_competitor}&rsquo;s creators</span>}
           {brief.from_mentions && <span className="chip l">Starting from your mentions</span>}
           {slot && <span className="chip l">For a planned {format || 'post'}</span>}
+          {why && <span className="chip l">Creators who do this: {why}</span>}
+          {like === 'tagged' && <span className="chip l">Like the creators who already tag you</span>}
+          {like && like !== 'tagged' && <span className="chip l">To boost your post</span>}
         </span>
       </div>
       <div className="grid gap-2"><span className="text-[13px] font-semibold text-[var(--mute)]">Goal</span><Chips value={brief.goal} options={GOAL_LABEL} onChange={(goal) => set({ goal })} /></div>

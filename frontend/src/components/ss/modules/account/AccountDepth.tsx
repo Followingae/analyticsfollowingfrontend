@@ -134,8 +134,8 @@ function Overview({ range, q, go }: { range: Range; q: UseQueryResult<AccountOve
         <Block title="What lifts your reach" line="Engagement on posts with each trait vs without. Tap one for the posts."
           action={<>
             <ActionButton label="Make more like this" busyLabel="Opening" doneLabel="Opening" resetAfter={1}
-              onAction={() => router.push(`/planner/new?driver=${d.drivers[0]?.key ?? ''}`)} />
-            <button type="button" onClick={() => router.push(`/match?driver=${d.drivers[0]?.key ?? ''}`)}
+              onAction={() => router.push(`/planner/new?driver=${d.drivers[0]?.key ?? ''}&why=${encodeURIComponent(d.drivers[0] ? `${d.drivers[0].label}, +${Math.round(d.drivers[0].lift_pct)}% engagement` : '')}`)} />
+            <button type="button" onClick={() => router.push(`/match?driver=${d.drivers[0]?.key ?? ''}&why=${encodeURIComponent(d.drivers[0]?.label ?? '')}`)}
               className="text-[14px] font-semibold text-[var(--mute)] hover:text-[var(--ink)]">Find creators who do this</button>
           </>}>
           <RankBars rows={d.drivers.map((x) => ({ key: x.key, label: x.label, value: x.lift_pct, sub: `${x.n_with} posts with, ${x.n_without} without` }))}

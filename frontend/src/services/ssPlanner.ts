@@ -20,7 +20,7 @@ export interface SetupDefaults {
 export interface Setup {
   period: Period; start: string; goals: Goal[]; key_dates: { date: string; name: string; own?: boolean }[]
   cadence: Partial<Record<Format, number>>
-  voice: { tones: string[]; languages: string; must_say: string; never_say: string; products: string }
+  voice: { tones: string[]; languages: string; must_say: string; never_say: string; products: string; inspiration?: string }
   collab_slots: number; creator_ids: string[]
 }
 export interface Predicted { metric: 'views' | 'engagement'; value: number; low: number; high: number; basis?: string }
@@ -62,7 +62,10 @@ const json = (method: string, body?: unknown) => ({ method, headers: { 'Content-
 
 export const plannerApi = {
   defaults: (period: Period, start?: string) => ssRaw(`/ss/planner/setup-defaults${qs({ period, start })}`) as Promise<SetupDefaults>,
-  start: (s: Setup) => ssRaw('/ss/planner/jobs', json('POST', s)) as Promise<{ job_id: string; cost: number }>,
+  /* The server joins languages and products as lists, so send lists, never the typed strings. */
+  start: (s: Setup) => ssRaw('/ss/planner/jobs', json('POST', { ...s, voice: { ...s.voice,
+    languages: s.voice.languages === 'Both' ? ['English', 'Arabic'] : [s.voice.languages].filter(Boolean),
+    products: s.voice.products.split(',').map((x) => x.trim()).filter(Boolean) } })) as Promise<{ job_id: string; cost: number }>,
   items: (p: { from?: string; to?: string; plan_id?: string } = {}) => ssRaw(`/ss/planner/items${qs(p)}`) as Promise<ItemsResponse>,
   health: (plan_id?: string) => ssRaw(`/ss/planner/health${qs({ plan_id })}`) as Promise<Health>,
   slots: (from: string, to: string) => ssRaw(`/ss/planner/slots${qs({ from, to })}`) as Promise<{ items: Slot[]; basis: string }>,

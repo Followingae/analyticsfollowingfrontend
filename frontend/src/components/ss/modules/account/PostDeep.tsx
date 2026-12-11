@@ -77,7 +77,7 @@ export function PostDeep({ shortcode }: { shortcode: string }) {
             <Icon name="spark" /><p className="text-[16px] font-semibold">{d.why}</p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <ActionButton label="Make more like this" busyLabel="Opening" doneLabel="Opening" resetAfter={1} onAction={() => router.push(`/planner/new?like=${shortcode}`)} />
+            <ActionButton label="Make more like this" busyLabel="Opening" doneLabel="Opening" resetAfter={1} onAction={() => router.push(`/planner/new?like=${shortcode}&why=${encodeURIComponent(d.why || '')}`)} />
             <button type="button" onClick={() => router.push(`/match?like=${shortcode}`)} className="text-[14px] font-semibold text-[var(--mute)] hover:text-[var(--ink)]">Boost with creators</button>
           </div>
         </div>

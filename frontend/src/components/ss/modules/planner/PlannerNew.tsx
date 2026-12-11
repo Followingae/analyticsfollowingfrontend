@@ -49,6 +49,9 @@ export function PlannerNew() {
     voice: { tones: ['Playful', 'Warm'], languages: 'Both', must_say: 'Order on the app', never_say: '', products: 'Stuffed crust, Hot honey pepperoni' },
     collab_slots: 2, creator_ids: [],
   }))
+  /* Arrived from a report driver or a post: the plan is built around it. */
+  const [why, setWhy] = React.useState(() => q.get('why') || (q.get('like') ? 'Your post that did best' : ''))
+  React.useEffect(() => { setS((x) => ({ ...x, voice: { ...x.voice, inspiration: why ? (q.get('like') ? `More posts like ${q.get('like')}: ${why}` : why) : undefined } })) }, [why]) // eslint-disable-line react-hooks/exhaustive-deps
   const [jobId, setJobId] = React.useState<string | null>(null)
   const defaults = useQuery({ queryKey: ['ss', 'planner', 'defaults', s.period, s.start], queryFn: () => plannerApi.defaults(s.period, s.start), staleTime: 300_000 })
   /* Key dates start ticked once they load for the chosen window. */
@@ -74,6 +77,13 @@ export function PlannerNew() {
   return (
     <div className="mx-auto grid w-full max-w-[920px] gap-6">
       <Crumbs items={[{ label: 'Content Planner', href: '/planner' }, { label: 'New plan' }]} />
+      {(why || q.get('slots') === 'best') && (
+        <div className="flex flex-wrap items-center gap-2 rounded-[22px] bg-[var(--lime)] p-4 text-[#111]">
+          <span className="text-[13px] font-semibold">Built around</span>
+          {why && <span className="inline-flex items-center gap-1.5 rounded-full bg-white/70 py-1 pl-3 pr-1 text-[13px] font-semibold">{why}<button type="button" aria-label="Drop this" onClick={() => setWhy('')} className="grid size-6 place-items-center rounded-full hover:bg-black/10">&times;</button></span>}
+          {q.get('slots') === 'best' && <span className="rounded-full bg-white/70 px-3 py-1 text-[13px] font-semibold">Your best times to post</span>}
+        </div>
+      )}
       <header className="grid gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <span className="text-[13px] font-semibold text-[var(--mute)]">Step {step + 1} of {STEPS.length}</span>
