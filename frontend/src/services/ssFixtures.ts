@@ -215,6 +215,8 @@ const short = (required: number) => Object.assign(new Error('insufficient'), { s
 function spend(n: number) { if (balance < n) throw short(n); balance -= n }
 
 /** Returns the `data` of the real response for a /ss/* path under /api/v1. */
+const introSeen = new Set<string>()
+
 export async function fixtureRaw(path: string, init: RequestInit = {}): Promise<any> {
   await wait(350)
   const method = (init.method || 'GET').toUpperCase()
@@ -225,6 +227,9 @@ export async function fixtureRaw(path: string, init: RequestInit = {}): Promise<
   const deep = depthFixture(p, q, method, body)
   if (deep !== undefined) return deep
 
+  if (p === '/ss/intros') return { modules: Object.fromEntries(['account', 'mentions', 'competitors', 'planner', 'match', 'briefs'].map((m) => [m, { seen: introSeen.has(m), seen_by: null, seen_at: null }])) }
+  const im = p.match(/^\/ss\/intros\/(\w+)$/)
+  if (im && method === 'POST') { if (body.seen === false) introSeen.delete(im[1]); else introSeen.add(im[1]); return {} }
   if (p === '/ss/overview') {
     return { plan: { tier: 'growth', name: 'Growth' }, credits: { balance, next_monthly_charge: nextCharge(), low: balance < nextCharge() },
       modules: modulesState(), checklist: { connected: link.state !== 'idle', first_report: link.state === 'ready', tried_module: link.state === 'ready' },

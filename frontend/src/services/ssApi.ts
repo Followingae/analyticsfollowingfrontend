@@ -284,6 +284,10 @@ export const ssApi = {
   setModule: (key: ModuleKey, on: boolean) => ep<SsModule>(`/ss/modules/${key}`,
     async () => ad.ssModule((await post(`/ss/modules/${key}/toggle`, { on })).module), P),
 
+  intros: {
+    get: () => raw('/ss/intros') as Promise<{ modules: Partial<Record<ModuleKey, { seen: boolean; seen_by: string | null; seen_at: string | null }>> }>,
+    mark: (module: ModuleKey, seen = true) => raw(`/ss/intros/${module}`, { method: 'POST', body: JSON.stringify({ seen }) }),
+  },
   account: {
     connect: (username: string) => ep<AccountStatus>('/ss/account/connect', async () => ad.accountStatus(await post('/ss/account/connect', { username })), P),
     status: () => ep<AccountStatus>('/ss/account/status', async () => ad.accountStatus(await get('/ss/account/status'))),
