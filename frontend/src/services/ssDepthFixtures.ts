@@ -5,6 +5,7 @@
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { Post, PostType, Range } from './ssDepth'
+import { plannerFixture } from './ssPlannerFixtures'
 
 let seed = 7
 const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646 }
@@ -208,6 +209,8 @@ function benchmarks(range: Range) {
 }
 
 export function depthFixture(p: string, q: URLSearchParams, method: string, _body: any): any {
+  const pl = plannerFixture(p, q, method, _body)
+  if (pl !== undefined) return pl
   const range = (q.get('range') || '30d') as Range
   if (p === '/ss/account/overview') return overview(range)
   if (p === '/ss/account/posts') return posts(q)

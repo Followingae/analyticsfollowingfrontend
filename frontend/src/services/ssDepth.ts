@@ -32,9 +32,9 @@ export interface Driver { key: string; label: string; lift_pct: number; n_with: 
 export interface AccountOverview {
   window: Window; coverage: Coverage
   kpis: Kpi[]; oauth: OAuthTile[]
-  follower_history: { points: Point[]; tracking_since: string | null }
+  follower_history: { points: Point[]; tracking_since: string | null; points_needed_for_line?: number }
   drivers: Driver[]
-  sync: { state: 'idle' | 'reading' | 'ready' | 'failed'; last_report_at: string | null; next_refresh_at: string | null; job_id?: string | null }
+  sync: { state: 'idle' | 'reading' | 'ready' | 'failed'; last_report_at: string | null; next_refresh_at: string | null; job_id?: string | null; posts_read?: number; posts_target?: number }
 }
 export interface AccountPosts {
   window: Window; coverage: Coverage

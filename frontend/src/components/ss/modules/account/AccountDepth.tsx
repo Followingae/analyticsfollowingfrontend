@@ -61,14 +61,16 @@ export function AccountDepth() {
 /* ── sync + refresh (a live run, seen working) ─────────────────────────── */
 
 function SyncLine({ sync, coverage, window: w, onRefreshed }: {
-  sync: { state: string; last_report_at: string | null; next_refresh_at: string | null }
+  sync: { state: string; last_report_at: string | null; next_refresh_at: string | null; job_id?: string | null }
   coverage: { from: string; posts: number }; window: { from: string }; onRefreshed: () => void
 }) {
   const [run, setRun] = React.useState(false)
   const api = React.useRef<WaypointsApi | null>(null)
   const start = async () => {
     setRun(true)
-    const { job_id } = await depthApi.account.refresh()
+    /* 409: a read is already running, so follow that one instead of starting another. */
+    const job_id = await depthApi.account.refresh().then((r) => r.job_id).catch(() => sync.job_id || null)
+    if (!job_id) { setRun(false); return }
     const seen = new Set<string>()
     let begun = false
     await followJob(job_id, (j) => {
