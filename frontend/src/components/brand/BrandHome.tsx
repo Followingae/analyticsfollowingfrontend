@@ -55,7 +55,7 @@ export function BrandHome() {
   const { user } = useUserStore()
   const team = useTeamData()
   const subscription = useSubscriptionData()
-  const { unlockedProfilesCount, profilesError, profilesLoading, activeCampaignsCount, campaignsError, campaignsLoading,
+  const { unlockedProfilesCount, profilesError, profilesLoading, refetchProfiles, activeCampaignsCount, campaignsError, campaignsLoading,
           teamsOverview } = useDashboardData()
 
   const [waiting, setWaiting] = useState<Waiting | null>(null)
@@ -225,7 +225,7 @@ export function BrandHome() {
                   icon={PlayCircle} tone="forest" label="content to approve"
                   value={!loaded.content && reviewCount == null ? null : String(awaiting ?? 0)} />
             <Fact href="/creators" icon={Users} tone="paper" label="creators unlocked"
-                  value={profilesLoading ? null : profilesError ? DASH : String(unlockedProfilesCount ?? DASH)} />
+                  value={profilesLoading ? null : profilesError || unlockedProfilesCount == null ? 'failed' : String(unlockedProfilesCount)} onRetry={refetchProfiles} />
             </>} />
         </div>
 
@@ -311,7 +311,7 @@ function HeroCard({ hero, size, className }: { hero: Hero; size: 'lg' | 'md' | '
         </div>
         {hero.stats && !sm && (
           <div className="flex items-center gap-8">
-            {hero.stats.map(st => (
+            {hero.stats.filter(st => st.value && st.value !== DASH).map(st => (
               <div key={st.label} className="flex flex-col items-center">
                 <span className="text-[26px] font-medium leading-none tracking-[-0.03em] tabular-nums">{st.value}</span>
                 <span className="mt-1 text-[11px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">{st.label}</span>
@@ -341,8 +341,9 @@ const TONE: Record<'lime' | 'mist' | 'paper' | 'forest', { tile: string; disc: s
   forest: { tile: cn(FOREST, 'border-0'), disc: 'bg-white/10', label: 'opacity-70' },
 }
 
-function Fact({ href, icon: Icon, value, label, tone }: {
-  href: string; icon: typeof Users; value: string | null; label: string; tone: keyof typeof TONE
+/** A home number. null while loading; 'failed' when it could not be read: a retry, never a dash. */
+function Fact({ href, icon: Icon, value, label, tone, onRetry }: {
+  href: string; icon: typeof Users; value: string | null; label: string; tone: keyof typeof TONE; onRetry?: () => void
 }) {
   const t = TONE[tone]
   return (
@@ -357,7 +358,10 @@ function Fact({ href, icon: Icon, value, label, tone }: {
         <div className="flex flex-col gap-1">
           {value == null
             ? <span className="h-[52px] w-16 animate-pulse rounded-xl bg-current/10" />
-            : <span className="text-[52px] font-medium leading-none tracking-[-0.04em] tabular-nums sm:text-[56px]">{value}</span>}
+            : value === 'failed'
+              ? <span className="flex min-h-[52px] items-end gap-2 text-[14px] font-semibold">Could not load
+                  {onRetry && <button type="button" onClick={(e) => { e.preventDefault(); e.stopPropagation(); onRetry() }} className="rounded-full border border-current/30 px-3 py-1 text-[13px] hover:bg-current/10">Try again</button>}</span>
+              : <span className="text-[52px] font-medium leading-none tracking-[-0.04em] tabular-nums sm:text-[56px]">{value}</span>}
           <span className={cn('text-[12px] font-semibold uppercase tracking-[0.1em]', t.label)}>{label}</span>
         </div>
       </Tile>

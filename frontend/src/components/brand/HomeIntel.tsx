@@ -76,7 +76,7 @@ export function intelHeroes(i: Intel): IntelHero[] {
     icon: AtSign, title: `${newMentions} new mention${newMentions === 1 ? '' : 's'}`, line: 'Creators posted about you, unpaid.',
     cta: 'See them', href: '/mentions',
     stats: i.mentions ? [{ value: String(i.mentions.summary.count_month), label: 'this month' },
-                        { value: i.mentions.summary.creators == null ? DASH : String(i.mentions.summary.creators), label: 'creators' }] : undefined })
+                        ...(i.mentions.summary.creators == null ? [] : [{ value: String(i.mentions.summary.creators), label: 'creators' }])] : undefined })
   const drafts = i.upcoming.filter((p) => p.status === 'draft')
   if (drafts.length) out.push({
     icon: CalendarDays, title: `Your ${monthName(drafts[0].date)} plan is ready`, line: `${drafts.length} posts drafted from what works for you.`,
@@ -135,7 +135,7 @@ function tiles(i: Intel): TileState[] {
   {
     const k = 'account'; const s = i.status?.state
     const word = off(k) ? 'Off' : paused(k) ? 'Paused'
-      : s === 'ready' ? 'Report ready' : s === 'reading' ? 'Reading your posts' : s === 'failed' ? 'Read failed' : s === 'none' ? 'Connect Instagram' : DASH
+      : s === 'ready' ? 'Report ready' : s === 'reading' ? 'Reading your posts' : s === 'failed' ? 'Read failed' : s === 'none' ? 'Connect Instagram' : ''
     out.push({ key: k, value: word, sub: i.status?.username ? `@${i.status.username}` : undefined,
       action: off(k) ? turnOnLabel(mod(k), k) : s === 'ready' ? 'Open report' : s === 'none' ? 'Connect' : 'Open',
       href: '/intelligence', off: off(k),
@@ -144,21 +144,21 @@ function tiles(i: Intel): TileState[] {
   // Content Planner
   {
     const k = 'planner'; const n = i.upcoming.length; const drafts = i.upcoming.filter((p) => p.status === 'draft').length
-    out.push({ key: k, value: off(k) ? 'Off' : !i.planLoaded ? DASH : n ? `Plan: ${n} posts` : 'No plan yet',
+    out.push({ key: k, value: off(k) ? 'Off' : !i.planLoaded ? '' : n ? `Plan: ${n} posts` : 'No plan yet',
       sub: drafts ? `${drafts} to approve` : undefined,
       action: off(k) ? turnOnLabel(mod(k), k) : n ? 'Open planner' : 'Make a plan', href: '/planner', off: off(k), urgency: drafts ? 4 : 1 })
   }
   // Free mentions
   {
     const k = 'mentions'; const badge = mod(k)?.badge || 0; const c = i.mentions?.summary.count_month
-    out.push({ key: k, value: off(k) ? 'Off' : c == null ? DASH : `${c} this month`, sub: badge ? `${badge} new` : undefined,
+    out.push({ key: k, value: off(k) ? 'Off' : c == null ? '' : `${c} this month`, sub: badge ? `${badge} new` : undefined,
       action: off(k) ? turnOnLabel(mod(k), k) : 'See them', href: '/mentions', off: off(k), urgency: badge ? 5 : 1 })
   }
   // Competitors
   {
     const k = 'competitors'; const c = i.competitors
     const n = c?.share_of_voice.filter((s) => !s.is_you).length ?? 0
-    out.push({ key: k, value: off(k) ? 'Off' : !c ? DASH : c.state === 'ready' ? `${n} tracked` : c.state === 'building' ? 'Building' : 'Pick your rivals',
+    out.push({ key: k, value: off(k) ? 'Off' : !c ? '' : c.state === 'ready' ? `${n} tracked` : c.state === 'building' ? 'Building' : 'Pick your rivals',
       sub: c?.month_label || undefined,
       action: off(k) ? turnOnLabel(mod(k), k) : 'Open', href: '/competitors', off: off(k), urgency: c?.state === 'building' ? 2 : 1 })
   }
@@ -174,7 +174,7 @@ function tiles(i: Intel): TileState[] {
   {
     const k = 'briefs'; const b = i.briefs
     const drafts = (b || []).filter((x) => x.status === 'draft').length
-    out.push({ key: k, value: off(k) ? 'Off' : b == null ? DASH : drafts ? `${drafts} draft${drafts === 1 ? '' : 's'}` : b.length ? `${b.length} brief${b.length === 1 ? '' : 's'}` : 'None yet',
+    out.push({ key: k, value: off(k) ? 'Off' : b == null ? '' : drafts ? `${drafts} draft${drafts === 1 ? '' : 's'}` : b.length ? `${b.length} brief${b.length === 1 ? '' : 's'}` : 'None yet',
       action: off(k) ? turnOnLabel(mod(k), k) : b?.length ? 'Open briefs' : 'Write a brief', href: '/briefs', off: off(k), urgency: drafts ? 2 : 0 })
   }
   for (const t of out) if (t.off) t.urgency = -1
@@ -253,8 +253,8 @@ function ModuleTile({ t, i, readOnly, className, style }: { t: TileState; i: Int
         </div>
 
         <div className="flex flex-col gap-1">
-          <span className={cn('font-medium leading-none tracking-[-0.03em] tabular-nums',
-                              big ? 'text-[34px] sm:text-[40px]' : 'text-[26px]', t.off && 'text-muted-foreground')}>{t.value}</span>
+          {t.value && <span className={cn('font-medium leading-none tracking-[-0.03em] tabular-nums',
+                              big ? 'text-[34px] sm:text-[40px]' : 'text-[26px]', t.off && 'text-muted-foreground')}>{t.value}</span>}
           {t.sub && <span className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">{t.sub}</span>}
         </div>
 
