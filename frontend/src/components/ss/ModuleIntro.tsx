@@ -63,19 +63,20 @@ const COPY: Record<ModuleKey, Copy> = {
 const seenKey = (k: ModuleKey) => `ss-intro-seen:${k}`
 
 /** Open until anyone on the team has seen it (GET /ss/intros), or with ?intro=1; "What is this?"
- *  opens it again. Closing marks it seen for the whole team. */
+ *  opens it again. Closing marks it seen for the whole team, and for this tab session too, since a
+ *  view-only login gets a 200 that stores nothing. */
 export function useModuleIntro(k: ModuleKey, ready: boolean) {
   const [open, setOpen] = React.useState(false)
   const intros = useQuery({ queryKey: ['ss', 'intros'], queryFn: ssApi.intros.get, staleTime: 300_000, enabled: ready })
   React.useEffect(() => {
     if (!ready || intros.isLoading) return
     const force = new URLSearchParams(window.location.search).get('intro') === '1'
-    const seen = intros.data?.modules?.[k]?.seen || !!localStorage.getItem(seenKey(k))
+    const seen = intros.data?.modules?.[k]?.seen || !!sessionStorage.getItem(seenKey(k))
     if (force || !seen) setOpen(true)
   }, [k, ready, intros.isLoading]) // eslint-disable-line react-hooks/exhaustive-deps
   const close = React.useCallback((v: boolean) => {
     setOpen(v)
-    if (!v) { localStorage.setItem(seenKey(k), '1'); ssApi.intros.mark(k).catch(() => null) }
+    if (!v) { sessionStorage.setItem(seenKey(k), "1"); ssApi.intros.mark(k).catch(() => null) }
   }, [k])
   return { open, setOpen: close }
 }
