@@ -67,7 +67,7 @@ function Body({ b, refetch, onSeeInvoices }: { b: Billing; refetch: () => void; 
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
-            <span className={cn('chip', b.plan.status === 'past_due' ? 'bg-[#fce9e8]' : 'l')}>
+            <span className={cn('chip', b.plan.status === 'past_due' ? 'bg-[var(--warn-t)]' : 'l')}>
               {({ active: 'Active', trialing: 'Free trial', past_due: 'Payment due', canceled: 'Cancelled', free: 'Free trial' } as const)[b.plan.status]}
             </span>
             {ends && <span className="chip">{b.plan.cancel_at_period_end ? `Ends ${ends}` : `Renews ${ends}`}</span>}
@@ -106,7 +106,7 @@ function Body({ b, refetch, onSeeInvoices }: { b: Billing; refetch: () => void; 
                 {b.ledger.map((l) => (
                   <li key={l.id} className="flex items-center justify-between gap-3 border-b border-[var(--line)] pb-1.5 text-[13px]">
                     <span>{l.label}<span className="ml-2 text-[var(--mute)]">{new Date(l.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span></span>
-                    <span className={cn('tabular-nums font-semibold', l.credits > 0 && 'text-[#12924a]')}>{l.credits > 0 ? `+${l.credits}` : l.credits}</span>
+                    <span className={cn('tabular-nums font-semibold', l.credits > 0 && 'text-[var(--good)]')}>{l.credits > 0 ? `+${l.credits}` : l.credits}</span>
                   </li>
                 ))}
               </ul>
@@ -124,7 +124,7 @@ function Body({ b, refetch, onSeeInvoices }: { b: Billing; refetch: () => void; 
           {b.plans.map((p) => {
             const current = p.current || p.key === b.plan.key
             return (
-              <div key={p.key} className={cn('card grid content-start gap-4 p-6', current && 'shadow-[0_0_0_2px_#0d0f12]')}>
+              <div key={p.key} className={cn('card grid content-start gap-4 p-6', current && 'shadow-[0_0_0_2px_var(--ink)]')}>
                 <div className="flex items-center justify-between gap-2">
                   <b className="disp text-[24px] font-extrabold">{p.label}</b>
                   {current && <span className="chip l">Your plan</span>}

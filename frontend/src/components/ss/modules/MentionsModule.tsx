@@ -79,7 +79,7 @@ function MentionsBody() {
               <article key={m.id} className={cn('card grid gap-3 p-4', picked.has(m.id) && 'ring-2 ring-[var(--ink)]')}>
                 <div className="flex items-center gap-3">
                   <Write><input type="checkbox" aria-label={`Select @${m.username}`} checked={picked.has(m.id)} onChange={() => toggle(m.id)}
-                    className="size-4 accent-[#0d0f12]" disabled={status(m) === 'invited'} /></Write>
+                    className="size-4 accent-[var(--ink)]" disabled={status(m) === 'invited'} /></Write>
                   <Avatar src={m.avatar} name={m.username} size={40} />
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-[15px] font-semibold">@{m.username}</div>
@@ -128,7 +128,7 @@ function MentionsBody() {
 
 function Big({ value, label, small, lime }: { value: string; label: string; small: string; lime?: boolean }) {
   return (
-    <div className={cn('grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-0.5 rounded-[22px] px-5 py-4', lime ? 'bg-[var(--lime)]' : 'bg-white')}>
+    <div className={cn('grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-0.5 rounded-[22px] px-5 py-4', lime ? 'bg-[var(--lime)]' : 'bg-[var(--bg)]')}>
       <b className="disp row-span-2 min-w-[84px] text-[40px] font-extrabold leading-none tracking-[-0.03em]">{value}</b>
       <span className="text-[15px] font-semibold">{label}</span>
       <small className={cn('text-[13px]', lime ? 'text-[var(--ink2)]' : 'text-[var(--mute)]')}>{small}</small>

@@ -15,7 +15,7 @@ const STATUS: Record<BriefStatus, { label: string; cls: string; step: number }> 
   draft: { label: 'Draft', cls: 'bg-[var(--stage)]', step: 3 },
   sent: { label: 'Sent', cls: 'bg-[var(--lime2)]', step: 5 },
   quote_ready: { label: 'Quote ready', cls: 'bg-[var(--lime)]', step: 5 },
-  booked: { label: 'Booked', cls: 'bg-[var(--ink)] text-white', step: 6 },
+  booked: { label: 'Booked', cls: 'bg-[var(--ink)] text-[var(--on-ink)]', step: 6 },
 }
 
 const FLOW = [
@@ -31,7 +31,7 @@ function Flow({ step }: { step: number }) {
   return (
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
       {FLOW.map(([b, s], i) => (
-        <div key={b} className={cn('grid gap-1.5 rounded-[18px] p-3.5', i + 1 === step || (step === 3 && i === 3) ? 'bg-[var(--lime)]' : 'bg-white')}>
+        <div key={b} className={cn('grid gap-1.5 rounded-[18px] p-3.5', i + 1 === step || (step === 3 && i === 3) ? 'bg-[var(--lime)]' : 'bg-[var(--bg)]')}>
           <em className="text-[11px] font-bold not-italic text-[var(--mute)]">Step {i + 1}</em>
           <b className="disp text-[15px] font-bold leading-[1.2]">{b}</b>
           <small className="text-[12px] text-[var(--mute)]">{s}</small>
@@ -80,7 +80,7 @@ function List() {
                 {q.data!.items.map((b) => (
                   <li key={b.id}>
                     <button type="button" onClick={() => router.push(`/briefs?id=${encodeURIComponent(b.id)}`)}
-                      className="card flex w-full flex-wrap items-center gap-4 p-4 text-left transition-shadow hover:shadow-[0_0_0_1.5px_#0d0f12]">
+                      className="card flex w-full flex-wrap items-center gap-4 p-4 text-left transition-shadow hover:shadow-[0_0_0_1.5px_var(--ink)]">
                       <span className="grid size-11 place-items-center rounded-xl bg-[var(--stage)]"><Icon name="doc" /></span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[16px] font-semibold">{b.title}</span>
@@ -161,7 +161,7 @@ function Editor({ id }: { id: string }) {
             <div className="grid gap-2">
               <span className="text-[13px] font-semibold text-[var(--mute)]">Creators</span>
               <div className="flex flex-wrap gap-2">{form.creators_list.map((c) => (
-                <span key={c.id} className="chip bg-white shadow-[0_0_0_1px_#e8e8e4]"><Avatar src={c.avatar} name={c.username} size={22} />@{c.username}</span>
+                <span key={c.id} className="chip bg-[var(--bg)] shadow-[0_0_0_1px_var(--line)]"><Avatar src={c.avatar} name={c.username} size={22} />@{c.username}</span>
               ))}</div>
             </div>
           )}
@@ -174,7 +174,7 @@ function Editor({ id }: { id: string }) {
         </div>
 
         <div className="grid gap-4">
-          <div className="h-[600px] w-full overflow-hidden rounded-[28px] bg-white sm:h-[680px]">
+          <div className="h-[600px] w-full overflow-hidden rounded-[28px] bg-[var(--bg)] sm:h-[680px]">
             {image && <StampPage src={image} onDecision={(d: 'approve' | 'reject') => { setApproved(d === 'approve'); ssToast(d === 'approve' ? 'Approved. Hold the button to send it.' : 'Not approved. Edit it and stamp again.') }} />}
           </div>
           <div className="flex flex-wrap items-center justify-center gap-3">
@@ -205,7 +205,7 @@ function Editor({ id }: { id: string }) {
 }
 
 function TextField({ label, value, onChange, disabled, area }: { label: string; value: string; onChange: (v: string) => void; disabled?: boolean; area?: boolean }) {
-  const cls = 'w-full rounded-2xl border border-[var(--line)] bg-white px-4 py-2.5 text-[15px] outline-none focus:border-[var(--ink)] disabled:bg-[var(--stage)] disabled:text-[var(--ink2)]'
+  const cls = 'w-full rounded-2xl border border-[var(--line)] bg-[var(--bg)] px-4 py-2.5 text-[15px] outline-none focus:border-[var(--ink)] disabled:bg-[var(--stage)] disabled:text-[var(--ink2)]'
   return (
     <label className="grid gap-1.5">
       <span className="text-[13px] font-semibold text-[var(--mute)]">{label}</span>

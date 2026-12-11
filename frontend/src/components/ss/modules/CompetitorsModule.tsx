@@ -130,7 +130,7 @@ function Build({ data, onBuilding, onDone }: { data: CompetitorsResponse; onBuil
                       return (
                         <li key={s.username}>
                           <label className={cn('flex cursor-pointer items-center gap-3 rounded-2xl border p-3 transition-colors', on ? 'border-[var(--ink)] bg-[var(--lime2)]' : 'border-[var(--line)]')}>
-                            <input type="checkbox" className="size-4 accent-[#0d0f12]" checked={on} onChange={() => toggle(s.username)} />
+                            <input type="checkbox" className="size-4 accent-[var(--ink)]" checked={on} onChange={() => toggle(s.username)} />
                             <Avatar src={s.avatar} name={s.username} size={40} />
                             <span className="min-w-0 flex-1">
                               <span className="block truncate text-[15px] font-semibold">{s.full_name || `@${s.username}`}</span>
@@ -189,8 +189,8 @@ function Ready({ data }: { data: CompetitorsResponse }) {
               <div key={s.username} className="grid justify-items-center gap-2 self-end" title={`${s.label} ${s.share_pct}%`}>
                 <small className="text-[13px] font-bold">{s.share_pct}%</small>
                 <i className="block w-full rounded-[10px_10px_4px_4px] transition-[height] duration-[1200ms] ease-[cubic-bezier(.2,.8,.2,1)]"
-                  style={{ height: grown ? `${(s.share_pct / max) * 170}px` : 0, background: s.is_you ? '#d7f25c' : s === data.share_of_voice.filter((x) => !x.is_you)[0] ? '#0d0f12' : '#d9dad5' }} />
-                <Avatar src={s.logo} name={s.label} size={40} className="shadow-[0_0_0_1px_#e8e8e4]" />
+                  style={{ height: grown ? `${(s.share_pct / max) * 170}px` : 0, background: s.is_you ? 'var(--lime)' : s === data.share_of_voice.filter((x) => !x.is_you)[0] ? 'var(--ink)' : 'var(--bar)' }} />
+                <Avatar src={s.logo} name={s.label} size={40} className="shadow-[0_0_0_1px_var(--line)]" />
                 <span className="max-w-full truncate text-[11px] font-semibold text-[var(--mute)]">{s.label}</span>
               </div>
             ))}
@@ -217,7 +217,7 @@ function Ready({ data }: { data: CompetitorsResponse }) {
           {data.rivals.map((r) => (
             <article key={r.username} className="card grid gap-4 p-5">
               <div className="flex items-center gap-3">
-                <Avatar src={r.logo} name={r.username} size={48} className="shadow-[0_0_0_1px_#e8e8e4]" />
+                <Avatar src={r.logo} name={r.username} size={48} className="shadow-[0_0_0_1px_var(--line)]" />
                 <div className="min-w-0">
                   <div className="truncate text-[17px] font-bold">{r.full_name || r.username}</div>
                   <div className="text-[13px] text-[var(--mute)]">@{r.username} · {compactNum(r.followers)} followers</div>

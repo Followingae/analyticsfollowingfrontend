@@ -9,6 +9,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { ActionButton, CardCarousel, CopyButton, ProgressButton, Segmented, ssToast } from '../mf'
 import { CONTENT_TYPES, TONE } from '../catalogue'
 import { planCardImage } from '../canvasCards'
+import { useIsDark } from '../mf/theme'
 import { CreditsShort, EmptyState, ErrorState, Icon, ModuleGate, UpsellCard, handleSsError, useSsInvalidate, Write, useReadOnly } from '../ui'
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
@@ -86,8 +87,9 @@ function Calendar({ data }: { data: PlannerResponse }) {
       : String(minM.getFullYear())
 
   const monthItems = vis.filter((p) => p.date.startsWith(ymd(anchor).slice(0, 7)))
-  const images = React.useMemo(() => (typeof document === 'undefined' ? [] : monthItems.slice(0, 12).map(planCardImage)),
-    [monthItems.map((m) => `${m.id}${m.date}${m.title}`).join('|')]) // eslint-disable-line react-hooks/exhaustive-deps
+  const dark = useIsDark()
+  const images = React.useMemo(() => (typeof document === 'undefined' ? [] : monthItems.slice(0, 12).map((p) => planCardImage(p, dark))),
+    [monthItems.map((m) => `${m.id}${m.date}${m.title}`).join('|'), dark]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="grid gap-8">
@@ -95,10 +97,10 @@ function Calendar({ data }: { data: PlannerResponse }) {
         <div className="card grid gap-4 p-4 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <button type="button" aria-label="Previous month" className="grid size-10 place-items-center rounded-full border border-[var(--line)] bg-white disabled:opacity-35"
+              <button type="button" aria-label="Previous month" className="grid size-10 place-items-center rounded-full border border-[var(--line)] bg-[var(--bg)] disabled:opacity-35"
                 disabled={view !== 'Month' || anchor <= minM} onClick={() => setAnchor((a) => new Date(a.getFullYear(), a.getMonth() - 1, 1))}><Icon name="left" /></button>
               <h2 className="min-w-[8.5ch] text-[22px] font-bold sm:text-[26px]">{title}</h2>
-              <button type="button" aria-label="Next month" className="grid size-10 place-items-center rounded-full border border-[var(--line)] bg-white disabled:opacity-35"
+              <button type="button" aria-label="Next month" className="grid size-10 place-items-center rounded-full border border-[var(--line)] bg-[var(--bg)] disabled:opacity-35"
                 disabled={view !== 'Month' || anchor >= maxM} onClick={() => setAnchor((a) => new Date(a.getFullYear(), a.getMonth() + 1, 1))}><Icon name="right" /></button>
             </div>
             <Segmented options={[...VIEWS]} value={view} onChange={(v: string) => setView(v as View)} />
@@ -248,7 +250,7 @@ function Detail({ item }: { item: PlanItem | null }) {
   const [c, t] = TONE[item.type]
   const dt = new Date(`${item.date}T12:00:00`)
   return (
-    <aside className="sticky top-20 grid gap-3.5 rounded-[20px] border border-[var(--line)] bg-white p-[18px]" aria-live="polite">
+    <aside className="sticky top-20 grid gap-3.5 rounded-[20px] border border-[var(--line)] bg-[var(--bg)] p-[18px]" aria-live="polite">
       <span className="inline-flex items-center gap-2 justify-self-start rounded-full py-1.5 pl-2 pr-3 text-[13px] font-semibold" style={{ background: t, color: c }}><Icon name={item.type} />{item.type}</span>
       <div className="grid aspect-[4/3] place-items-center rounded-2xl" style={{ background: t, color: c }}><Icon name={item.type} className="!size-16 [stroke-width:1.2]" /></div>
       <div>

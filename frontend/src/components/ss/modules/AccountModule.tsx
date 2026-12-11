@@ -37,7 +37,7 @@ function Welcome() {
     <div className="mb-6 grid gap-3 md:grid-cols-[1.4fr_1fr]">
       {w.welcome && (
         <div className="flex items-center gap-4 rounded-[22px] bg-[var(--lime)] p-5">
-          <span className="grid size-11 flex-none place-items-center rounded-xl bg-white"><Icon name="spark" /></span>
+          <span className="grid size-11 flex-none place-items-center rounded-xl bg-[var(--bg)]"><Icon name="spark" /></span>
           <div>
             <div className="text-[16px] font-semibold">Welcome. Connect your Instagram for your free first report.</div>
             <div className="text-[14px] text-[var(--ink2)]">It takes about 30 seconds to start and a few minutes to read your posts.</div>
@@ -87,7 +87,7 @@ function AccountBody() {
         ) : (
           <div className="grid gap-3 opacity-60" aria-hidden="true">
             {['What lifts your reach', 'Your best hour and day', 'Your strongest format'].map((t, i) => (
-              <div key={t} className={cn('flex h-[120px] flex-col justify-end rounded-[26px] border border-dashed border-[#d9dcd2] p-6', i === 0 && 'bg-[var(--lime2)]')}>
+              <div key={t} className={cn('flex h-[120px] flex-col justify-end rounded-[26px] border border-dashed border-[var(--line2)] p-6', i === 0 && 'bg-[var(--lime2)]')}>
                 <b className="disp text-[26px] font-extrabold">{s.state === 'reading' ? 'Reading' : 'Waiting'}</b>
                 <span className="text-[14px] font-semibold text-[var(--ink2)]">{t}</span>
               </div>
@@ -113,7 +113,7 @@ function ConnectCard({ status, onChanged }: { status: AccountStatus; onChanged: 
 
   return (
     <AuroraBorder className="w-full">
-      <div className="grid justify-items-start gap-4 rounded-[28px] bg-white p-7 sm:p-8">
+      <div className="grid justify-items-start gap-4 rounded-[28px] bg-[var(--bg)] p-7 sm:p-8">
         <span className="grid size-14 place-items-center rounded-2xl border border-[var(--line)]" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="30" height="30"><defs><radialGradient id="igg" cx="30%" cy="107%" r="150%"><stop offset="0" stopColor="#fdf497" /><stop offset=".05" stopColor="#fdf497" /><stop offset=".45" stopColor="#fd5949" /><stop offset=".6" stopColor="#d6249f" /><stop offset=".9" stopColor="#285AEB" /></radialGradient></defs><rect x="2" y="2" width="20" height="20" rx="6" fill="none" stroke="url(#igg)" strokeWidth="2" /><circle cx="12" cy="12" r="4.4" fill="none" stroke="url(#igg)" strokeWidth="2" /><circle cx="17.5" cy="6.5" r="1.3" fill="#d6249f" /></svg>
         </span>
@@ -211,7 +211,7 @@ function ReportBody({ report }: { report: AccountReport }) {
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   {p.thumb ? <img src={p.thumb} alt="" className="aspect-[4/5] w-full object-cover transition-transform group-hover:scale-[1.03]" /> : <div className="aspect-[4/5]" />}
                   <span className="absolute left-2 top-2"><TypeBadge type={p.type} /></span>
-                  {p.reach != null && <span className="absolute bottom-2 left-2 rounded-full bg-white px-2.5 py-1 text-[12px] font-bold">{compactNum(p.reach)} reach</span>}
+                  {p.reach != null && <span className="absolute bottom-2 left-2 rounded-full bg-[var(--bg)] px-2.5 py-1 text-[12px] font-bold">{compactNum(p.reach)} reach</span>}
                 </a>
               ))}
             </div>
@@ -255,7 +255,7 @@ function Heatmap({ grid }: { grid?: number[][] | null }) {
             <span className="self-center text-[12px] font-semibold text-[var(--mute)]">{DAYS[d]}</span>
             {row.map((v, h) => (
               <span key={h} title={`${DAYS[d]} ${h}:00`} className="aspect-square rounded-[4px]"
-                style={{ background: v > 0.85 ? '#d7f25c' : `rgba(13,15,18,${(0.05 + v * 0.75).toFixed(2)})` }} />
+                style={{ background: v > 0.85 ? 'var(--lime)' : `color-mix(in oklab, var(--ink) ${Math.round((0.05 + v * 0.75) * 100)}%, transparent)` }} />
             ))}
           </React.Fragment>
         ))}

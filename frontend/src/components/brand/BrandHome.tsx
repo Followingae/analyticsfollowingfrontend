@@ -14,9 +14,9 @@
  *
  * `?scene=quote|content|report|live|quiet|multi` renders the cloud with sample values, so each
  * state can be reviewed on one account. The self-serve modules add `mentions|plan|insight|intel`
- * (HomeIntel.tsx): their cards rank after the four above, their doors sit under the four
- * numbers, the next posts and mentions are compact rows, and one quiet strip carries the
- * managed upsell.
+ * (HomeIntel.tsx): their cards rank after the four above. Under the cloud, one bento grid
+ * (founder, 11 Dec 2026): the four numbers, then a tile per module on a MetalForge card effect
+ * and one quiet tile for the managed pitch. At phone width it is one column in urgency order.
  */
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
@@ -38,7 +38,7 @@ import { OpenQuotesCard } from '@/components/brand/OpenQuotesCard'
 import { useViewOnly } from '@/lib/viewOnly'
 import { useReviewCount } from '@/components/brand/review/ReviewQueue'
 import { brandReviewApi } from '@/services/brandReviewApi'
-import { useIntel, intelHeroes, INTEL_SAMPLE, IntelDoors, IntelRows, IntelStrip } from '@/components/brand/HomeIntel'
+import { useIntel, intelHeroes, INTEL_SAMPLE, IntelBento } from '@/components/brand/HomeIntel'
 
 type Waiting = { id: string; title: string; cover?: string | null; quote: boolean; creators?: number | null }
 type Hero = { icon: typeof Users; title: string; line: string; cta: string; href: string; cover?: string | null
@@ -211,9 +211,9 @@ export function BrandHome() {
           </div>
         )}
 
-        {/* Four bold numbers, each a door */}
+        {/* The bento: four bold numbers, each a door, then the modules. */}
         {!viewer && <>
-        <div className="grid flex-[2] grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-flow-row-dense grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
           <Fact href="/proposals" icon={FileText} tone="lime" label="waiting on you"
                 value={!loaded.proposals ? null : pending == null ? DASH : String(pending)} />
           <Fact href="/campaigns" icon={Megaphone} tone="mist" label="live campaigns"
@@ -223,12 +223,8 @@ export function BrandHome() {
                 value={!loaded.content && reviewCount == null ? null : awaiting == null ? DASH : String(awaiting)} />
           <Fact href="/creators" icon={Users} tone="paper" label="creators unlocked"
                 value={profilesLoading ? null : profilesError ? DASH : String(unlockedProfilesCount ?? DASH)} />
+          <IntelBento i={intel} />
         </div>
-
-        {/* The self-serve modules: six doors in the same tile language, then the next posts
-            and the latest mentions as compact rows. */}
-        <IntelDoors i={intel} />
-        <IntelRows i={intel} />
 
         {/* Inflink: post a brief, creators quote you. Not repeated when the cloud already says it. */}
         {!(quietOnly && !liveRfps.length) && <Link href={liveRfps.length ? '/inflink' : '/inflink/new'}
@@ -248,7 +244,6 @@ export function BrandHome() {
             {liveRfps.length ? 'See quotes' : briefsOn ? 'Get creator quotes' : 'Post a brief'}<ArrowRight className="size-4" strokeWidth={2} />
           </span>
         </Link>}
-        <IntelStrip i={intel} />
         <OpenQuotesCard />
         </>}
       </section>

@@ -36,11 +36,18 @@ export const ICONS: Record<string, string> = {
   Post: '<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="2"/><path d="m21 16-5-5L5 21"/>',
 }
 
+/** [icon, tint] per content type, as ss.css variables so dark mode swaps them (deep tint, same-hue icon). */
 export const TONE: Record<ContentType, [string, string]> = {
-  Reel: ['#3e63dd', '#edf2fe'],
-  Carousel: ['#12a594', '#e7f9f5'],
-  Story: ['#d6409f', '#fcf0f7'],
-  Post: ['#e5701a', '#fff1e7'],
+  Reel: ['var(--reel)', 'var(--reel-t)'],
+  Carousel: ['var(--car)', 'var(--car-t)'],
+  Story: ['var(--story)', 'var(--story-t)'],
+  Post: ['var(--post)', 'var(--post-t)'],
+}
+
+/** The same tones as hex, for canvas drawing (which cannot read CSS variables). Kept in step with ss.css. */
+export const TONE_HEX: Record<'light' | 'dark', Record<ContentType, [string, string]>> = {
+  light: { Reel: ['#3e63dd', '#edf2fe'], Carousel: ['#12a594', '#e7f9f5'], Story: ['#d6409f', '#fcf0f7'], Post: ['#e5701a', '#fff1e7'] },
+  dark: { Reel: ['#7d9bf5', '#1b2547'], Carousel: ['#3fd0b8', '#0f2e2a'], Story: ['#ec7cc2', '#36152b'], Post: ['#f39a55', '#3a2412'] },
 }
 
 export const CONTENT_TYPES: ContentType[] = ['Reel', 'Carousel', 'Story', 'Post']

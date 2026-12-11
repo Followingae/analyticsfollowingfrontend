@@ -1,26 +1,34 @@
 'use client'
 
 /**
- * The self-serve modules folded into the brand home (founder, 11 Dec 2026: one home, not a
- * block stamped on top). Everything here speaks BrandHome's language:
+ * The self-serve modules on the brand home, as bento tiles (founder, 11 Dec 2026: "its unclear
+ * what these modules are ... a new bento grid style brand dashboard").
  *
- * - cloud-card candidates (new mentions, a plan ready, a fresh report), ranked AFTER the
- *   home's own order (proposal or quote > content to approve > results > campaign live);
- * - module doors in the same Fact tile style;
- * - the next planned posts and the latest mentions as compact rows;
- * - one quiet strip for the managed upsell, in the Inflink strip's style.
+ * - Cloud-card candidates (new mentions, a plan ready, a fresh report) still rank AFTER the
+ *   home's own order (proposal or quote > content to approve > results > campaign live).
+ * - Each module is one tile on a MetalForge card effect (CardEffect): icon, name, one plain
+ *   line, one live number or state, one action. Account is 2x2 with its three insights inside,
+ *   the Planner 2x1 with the next week as a strip, the managed pitch one quiet 2x1 tile.
+ * - An off module says what it unlocks, and its action reads "Turn on, N credits"; the module
+ *   page asks before anything is charged.
+ * - At phone width the bento is one column, the modules in urgency order (news first, off last).
  *
- * A number that did not load is a dash, never 0. View-only logins see everything but the
- * strip (it raises a lead, which is a write).
+ * A number that did not load is a dash, never 0. View-only logins see every tile with an
+ * "Open" action and no pitch (the pitch raises a lead, which is a write).
  */
+import * as React from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowRight, AtSign, BarChart3, CalendarDays, FileText, Sparkles, Target, UserSearch, Headset } from 'lucide-react'
+import { ArrowRight, AtSign, BarChart3, CalendarDays, FileText, Headset, Sparkles, Target, UserSearch } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { LIME } from '@/components/merchant/bits'
-import { ssApi, type Mention, type PlanItem, type SsOverview } from '@/services/ssApi'
+import { ssApi, type ModuleKey, type PlanItem, type SsModule } from '@/services/ssApi'
 import { useViewOnly } from '@/lib/viewOnly'
-import { useState } from 'react'
+import { moduleInfo, TONE, ICONS } from '@/components/ss/catalogue'
+import { CardEffect } from '@/components/ss/mf/CardEffect'
+import { ActionButton } from '@/components/ss/mf'
+import '@/components/ss/ss.css'
 
 export type IntelHero = { icon: typeof Sparkles; title: string; line: string; cta: string; href: string
                           stats?: { value: string; label: string }[] }
@@ -30,22 +38,34 @@ const DAY = 86_400_000
 const compact = (n?: number | null) =>
   n == null ? DASH : Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(n)
 const monthName = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString('en-GB', { month: 'long' })
-const shortDate = (d: string) => new Date(d.length === 10 ? `${d}T00:00:00` : d).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
+const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
-/** Overview plus the three reads the home needs, each only when its module is on. */
+/** Overview plus the reads the home needs, each only when its module can answer. */
 export function useIntel() {
   const ov = useQuery({ queryKey: ['ss', 'overview'], queryFn: ssApi.overview, staleTime: 30_000, retry: 1 })
-  const on = (k: string) => ov.data?.modules.find((m) => m.key === k)?.status === 'on'
-  const today = new Date().toISOString().slice(0, 10)
+  const st = (k: string) => ov.data?.modules.find((m) => m.key === k)?.status
+  const on = (k: string) => st(k) === 'on'
+  const today = ymd(new Date())
   const status = useQuery({ queryKey: ['ss', 'account', 'status'], queryFn: ssApi.account.status, enabled: on('account'), staleTime: 60_000 })
+  const report = useQuery({ queryKey: ['ss', 'account', 'report'], queryFn: ssApi.account.report,
+                            enabled: on('account') && status.data?.state === 'ready', staleTime: 300_000, retry: 0 })
   const mentions = useQuery({ queryKey: ['ss', 'mentions'], queryFn: ssApi.mentions.list, enabled: on('mentions'), staleTime: 60_000 })
+  const competitors = useQuery({ queryKey: ['ss', 'competitors'], queryFn: ssApi.competitors.get, enabled: on('competitors'), staleTime: 60_000, retry: 0 })
   const plan = useQuery({ queryKey: ['ss', 'planner', 'items', today], queryFn: () => ssApi.planner.items(today), enabled: !!ov.data, staleTime: 60_000 })
-  const upcoming: PlanItem[] = (plan.data?.items || []).filter((p) => p.date >= today).sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')))
-  return { ov: ov.data ?? null, ovLoading: ov.isLoading, status: status.data ?? null, mentions: mentions.data ?? null, upcoming, planLoaded: plan.isSuccess }
+  const briefs = useQuery({ queryKey: ['ss', 'briefs'], queryFn: ssApi.briefs.list, enabled: !!ov.data && st('briefs') !== 'off', staleTime: 60_000, retry: 0 })
+  const match = useQuery({ queryKey: ['ss', 'match', 'last'], queryFn: ssApi.match.last, enabled: !!ov.data && st('match') !== 'off', staleTime: 60_000, retry: 0 })
+  const upcoming: PlanItem[] = (plan.data?.items || []).filter((p) => p.date >= today)
+    .sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')))
+  return {
+    ov: ov.data ?? null, ovLoading: ov.isLoading, status: status.data ?? null, report: report.data ?? null,
+    mentions: mentions.data ?? null, competitors: competitors.data ?? null, upcoming, planLoaded: plan.isSuccess,
+    briefs: briefs.data?.items ?? null, match: match.data ?? null, today,
+  }
 }
+type Intel = ReturnType<typeof useIntel>
 
 /** Cloud candidates from the modules, most urgent first. */
-export function intelHeroes(i: ReturnType<typeof useIntel>): IntelHero[] {
+export function intelHeroes(i: Intel): IntelHero[] {
   const out: IntelHero[] = []
   if (!i.ov) return out
   const newMentions = i.ov.modules.find((m) => m.key === 'mentions')?.badge || 0
@@ -74,143 +94,274 @@ export const INTEL_SAMPLE: Record<'mentions' | 'plan' | 'insight', IntelHero> = 
   insight: { icon: BarChart3, title: 'Your report is ready', line: 'What lifts reach for @yourbrand', cta: 'Open report', href: '/intelligence' },
 }
 
-/* ── module doors, in the Fact tile style ─────────────────────────────── */
+/* ── the bento ─────────────────────────────────────────────────────────── */
 
-const DOORS = [
-  { key: 'account', label: 'Account report', icon: BarChart3, href: '/intelligence' },
-  { key: 'mentions', label: 'new mentions', icon: AtSign, href: '/mentions' },
-  { key: 'competitors', label: 'Competitors', icon: Target, href: '/competitors' },
-  { key: 'planner', label: 'posts planned', icon: CalendarDays, href: '/planner' },
-  { key: 'match', label: 'Creator Match', icon: UserSearch, href: '/match' },
-  { key: 'briefs', label: 'Briefs', icon: FileText, href: '/briefs' },
-] as const
-
-function doorValue(key: string, ov: SsOverview, upcoming: number | null, stateWord: string | null): string {
-  const m = ov.modules.find((x) => x.key === key)
-  if (m?.status === 'off') return 'Off'
-  if (m?.status === 'paused') return 'Paused'
-  if (key === 'mentions') return String(m?.badge ?? 0)
-  if (key === 'planner') return upcoming == null ? DASH : String(upcoming)
-  if (key === 'account') return stateWord ?? 'On'
-  if (key === 'briefs') return m?.badge ? `${m.badge} draft${m.badge === 1 ? '' : 's'}` : 'New'
-  if (key === 'match') return 'Search'
-  return 'On'
+const ICON: Record<ModuleKey, typeof Sparkles> = {
+  account: BarChart3, mentions: AtSign, competitors: Target, planner: CalendarDays, match: UserSearch, briefs: FileText,
+}
+/** One plain line each: what the module is. */
+const PLAIN: Record<ModuleKey, string> = {
+  account: 'What lifts reach on your own Instagram',
+  mentions: 'Creators who posted about you, unpaid',
+  competitors: 'The brands fighting for your audience',
+  planner: 'Posts drafted from what works for you',
+  match: 'Creators ranked for your goal, with reasons',
+  briefs: 'Briefs written from your data, quoted by our team',
 }
 
-export function IntelDoors({ i }: { i: ReturnType<typeof useIntel> }) {
+type TileState = {
+  key: ModuleKey; value: string; sub?: string; action: string; href: string
+  off: boolean; urgency: number; body?: React.ReactNode
+}
+
+function turnOnLabel(m?: SsModule) {
+  const n = m?.monthly_credits || 0
+  return n > 0 ? `Turn on, ${n} credits` : 'Turn on'
+}
+
+function tiles(i: Intel): TileState[] {
+  const ov = i.ov!
+  const mod = (k: ModuleKey) => ov.modules.find((m) => m.key === k)
+  const off = (k: ModuleKey) => mod(k)?.status === 'off'
+  const paused = (k: ModuleKey) => mod(k)?.status === 'paused'
+  const out: TileState[] = []
+
+  // Account Intelligence
+  {
+    const k = 'account'; const s = i.status?.state
+    const word = off(k) ? 'Off' : paused(k) ? 'Paused'
+      : s === 'ready' ? 'Report ready' : s === 'reading' ? 'Reading your posts' : s === 'failed' ? 'Read failed' : s === 'none' ? 'Connect Instagram' : DASH
+    out.push({ key: k, value: word, sub: i.status?.username ? `@${i.status.username}` : undefined,
+      action: off(k) ? turnOnLabel(mod(k)) : s === 'ready' ? 'Open report' : s === 'none' ? 'Connect' : 'Open',
+      href: '/intelligence', off: off(k),
+      urgency: s === 'reading' || (s === 'ready' && i.status?.last_report_at && Date.now() - new Date(i.status.last_report_at).getTime() < 7 * DAY) ? 3 : 1 })
+  }
+  // Content Planner
+  {
+    const k = 'planner'; const n = i.upcoming.length; const drafts = i.upcoming.filter((p) => p.status === 'draft').length
+    out.push({ key: k, value: off(k) ? 'Off' : !i.planLoaded ? DASH : n ? `Plan: ${n} posts` : 'No plan yet',
+      sub: drafts ? `${drafts} to approve` : undefined,
+      action: off(k) ? turnOnLabel(mod(k)) : n ? 'Open planner' : 'Make a plan', href: '/planner', off: off(k), urgency: drafts ? 4 : 1 })
+  }
+  // Free mentions
+  {
+    const k = 'mentions'; const badge = mod(k)?.badge || 0; const c = i.mentions?.summary.count_month
+    out.push({ key: k, value: off(k) ? 'Off' : c == null ? DASH : `${c} this month`, sub: badge ? `${badge} new` : undefined,
+      action: off(k) ? turnOnLabel(mod(k)) : 'See them', href: '/mentions', off: off(k), urgency: badge ? 5 : 1 })
+  }
+  // Competitors
+  {
+    const k = 'competitors'; const c = i.competitors
+    const n = c?.share_of_voice.filter((s) => !s.is_you).length ?? 0
+    out.push({ key: k, value: off(k) ? 'Off' : !c ? DASH : c.state === 'ready' ? `${n} tracked` : c.state === 'building' ? 'Building' : 'Pick your rivals',
+      sub: c?.month_label || undefined,
+      action: off(k) ? turnOnLabel(mod(k)) : 'Open', href: '/competitors', off: off(k), urgency: c?.state === 'building' ? 2 : 1 })
+  }
+  // Creator Match
+  {
+    const k = 'match'; const last = i.match
+    const n = last?.results?.length
+    out.push({ key: k, value: off(k) ? 'Off' : n ? `${n} matches` : `${mod(k)?.unit_credits ?? 10} credits a search`,
+      sub: n ? 'Your last search' : undefined,
+      action: off(k) ? turnOnLabel(mod(k)) : 'New search', href: '/match', off: off(k), urgency: 0 })
+  }
+  // Briefs
+  {
+    const k = 'briefs'; const b = i.briefs
+    const drafts = (b || []).filter((x) => x.status === 'draft').length
+    out.push({ key: k, value: off(k) ? 'Off' : b == null ? DASH : drafts ? `${drafts} draft${drafts === 1 ? '' : 's'}` : b.length ? `${b.length} brief${b.length === 1 ? '' : 's'}` : 'None yet',
+      action: off(k) ? turnOnLabel(mod(k)) : b?.length ? 'Open briefs' : 'Write a brief', href: '/briefs', off: off(k), urgency: drafts ? 2 : 0 })
+  }
+  for (const t of out) if (t.off) t.urgency = -1
+  return out
+}
+
+/** Mobile order: news first, off last (desktop keeps the fixed bento). */
+const ORDER = ['max-md:order-[11]', 'max-md:order-[12]', 'max-md:order-[13]', 'max-md:order-[14]', 'max-md:order-[15]', 'max-md:order-[16]']
+
+const SPAN: Record<ModuleKey, string> = {
+  account: 'md:col-span-2 lg:row-span-2',
+  planner: 'md:col-span-2',
+  mentions: '', competitors: '', match: '', briefs: '',
+}
+
+export function IntelBento({ i }: { i: Intel }) {
+  const { view_only } = useViewOnly()
   if (!i.ov) {
     if (!i.ovLoading) return null
-    return <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">{DOORS.map((d) => <div key={d.key} className="h-[128px] animate-pulse rounded-[20px] bg-muted/60" />)}</div>
+    return <>{(['md:col-span-2 lg:row-span-2', 'md:col-span-2', '', '', '', ''] as const).map((c, n) =>
+      <div key={n} className={cn('min-h-[200px] animate-pulse rounded-[24px] bg-muted/60', c)} />)}</>
   }
-  const ov = i.ov
-  const word = ({ ready: 'Ready', reading: 'Reading', failed: 'Retry', none: 'Connect' } as Record<string, string>)[i.status?.state || ''] ?? null
+  const list = tiles(i)
+  const rank = [...list].sort((a, b) => b.urgency - a.urgency).map((t) => t.key)
+  const pitch = !view_only && i.ov.upsell
   return (
-    <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-      {DOORS.map((d) => {
-        const v = doorValue(d.key, ov, i.planLoaded ? i.upcoming.length : null, word)
-        const quiet = v === 'Off'
+    <>
+      {list.map((t) => (
+        <ModuleTile key={t.key} t={t} i={i} readOnly={view_only}
+          className={cn(SPAN[t.key], ORDER[rank.indexOf(t.key)],
+                        !pitch && (t.key === 'match' || t.key === 'briefs') && 'lg:col-span-2')} />
+      ))}
+      {pitch && <PitchTile i={i} className="max-md:order-[20] md:col-span-2" />}
+    </>
+  )
+}
+
+function ModuleTile({ t, i, readOnly, className }: { t: TileState; i: Intel; readOnly: boolean; className?: string }) {
+  const router = useRouter()
+  const info = moduleInfo(t.key)
+  const Icon = ICON[t.key]
+  const big = t.key === 'account'
+  const wide = t.key === 'planner'
+  return (
+    <article className={cn('group relative isolate flex min-h-[236px] flex-col overflow-hidden rounded-[24px] border bg-card',
+                           big && 'lg:min-h-[488px]', className)}>
+      {!t.off && <CardEffect className="-z-10" />}
+      <Link href={t.href} className="absolute inset-0 z-0 rounded-[24px] outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={info.title} />
+      <div className="pointer-events-none relative z-10 flex flex-1 flex-col gap-4 p-5 sm:p-6">
+        <div className="flex items-start gap-3">
+          <span className={cn('inline-flex size-10 shrink-0 items-center justify-center rounded-full', t.off ? 'bg-muted text-muted-foreground' : LIME)}>
+            <Icon className="size-[18px]" strokeWidth={1.75} />
+          </span>
+          <span className="flex min-w-0 flex-col">
+            <span className="text-[15px] font-semibold leading-tight tracking-[-0.01em]">{info.title}</span>
+            <span className="text-[13px] leading-snug text-muted-foreground">{PLAIN[t.key]}</span>
+          </span>
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <span className={cn('font-medium leading-none tracking-[-0.03em] tabular-nums',
+                              big ? 'text-[34px] sm:text-[40px]' : 'text-[26px]', t.off && 'text-muted-foreground')}>{t.value}</span>
+          {t.sub && <span className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">{t.sub}</span>}
+        </div>
+
+        {t.off ? <Unlocks k={t.key} /> : big ? <Insights i={i} /> : wide ? <WeekStrip i={i} />
+          : t.key === 'mentions' ? <Faces people={(i.mentions?.items || []).map((m) => ({ src: m.avatar, name: m.username }))} />
+          : t.key === 'competitors' ? <Faces people={(i.competitors?.share_of_voice || []).filter((s) => !s.is_you).map((s) => ({ src: s.logo, name: s.label }))} square />
+          : null}
+
+        <div className="pointer-events-auto mt-auto flex items-center gap-3">
+          {readOnly ? (
+            <Link href={t.href} className="inline-flex h-10 items-center gap-2 rounded-full border bg-card px-4 text-[13px] font-medium">
+              Open<ArrowRight className="size-4" strokeWidth={2} />
+            </Link>
+          ) : (
+            <ActionButton label={t.action} busyLabel="Opening" doneLabel="Opening" resetAfter={1}
+              tone={t.off ? 'lime' : 'ink'} onAction={() => router.push(t.href)} />
+          )}
+        </div>
+      </div>
+    </article>
+  )
+}
+
+/** What an off module unlocks, two lines from the catalogue. */
+function Unlocks({ k }: { k: ModuleKey }) {
+  return (
+    <ul className="grid gap-1.5">
+      {moduleInfo(k).does.slice(0, 2).map((d) => (
+        <li key={d} className="flex items-start gap-2 text-[13px] text-muted-foreground">
+          <span className="mt-[7px] size-1.5 shrink-0 rounded-full bg-foreground/40" />{d}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** Account: the three headline insights, inside the 2x2 tile. */
+function Insights({ i }: { i: Intel }) {
+  const ins = i.report?.headline_insights?.slice(0, 3) || []
+  if (!ins.length) return null
+  return (
+    <div className="grid flex-1 gap-2.5 sm:grid-cols-3 lg:max-h-[200px]">
+      {ins.map((x) => (
+        <div key={x.label} className="flex flex-col justify-end gap-2 rounded-[18px] border bg-card/85 p-4 backdrop-blur-sm sm:p-5">
+          <span className="text-[30px] font-medium leading-none tracking-[-0.03em] tabular-nums sm:text-[36px]">{x.value}</span>
+          <span className="text-[13px] leading-snug text-muted-foreground">{x.label}</span>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** Planner: the week from the next planned post, each day with its posts as type icons. */
+function WeekStrip({ i }: { i: Intel }) {
+  if (!i.upcoming.length) return null
+  const start = new Date(`${i.upcoming[0].date}T00:00:00`)
+  const days = Array.from({ length: 7 }, (_, n) => { const d = new Date(start); d.setDate(d.getDate() + n); return d })
+  return (
+    <div className="ss-tones grid grid-cols-7 gap-1.5">
+      {days.map((d, n) => {
+        const posts = i.upcoming.filter((p) => p.date === ymd(d))
         return (
-          <Link key={d.key} href={d.href} className="group rounded-[20px] outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            <div className={cn('flex h-full min-h-[128px] flex-col justify-between gap-4 rounded-[20px] border bg-card p-5 transition-transform group-hover:-translate-y-0.5',
-                               quiet && 'bg-transparent')}>
-              <div className="flex items-center justify-between">
-                <span className={cn('inline-flex size-10 items-center justify-center rounded-full', quiet ? 'bg-muted' : LIME)}>
-                  <d.icon className="size-[18px]" strokeWidth={1.75} />
-                </span>
-                <ArrowRight className="size-4 opacity-0 transition-opacity group-hover:opacity-60" strokeWidth={2} />
-              </div>
-              <div className="flex flex-col gap-1">
-                <span className={cn('font-medium leading-none tracking-[-0.03em] tabular-nums', /^\d+$|^–$/.test(v) ? 'text-[36px]' : 'text-[22px]', quiet && 'text-muted-foreground')}>{v}</span>
-                <span className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">{d.label}</span>
-              </div>
-            </div>
-          </Link>
+          <div key={n} className={cn('flex min-h-[78px] flex-col items-center gap-1.5 rounded-[14px] border bg-card/85 px-1 py-2 backdrop-blur-sm',
+                                     ymd(d) === i.today && 'border-foreground/40')}>
+            <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">{d.toLocaleDateString('en-GB', { weekday: 'short' })}</span>
+            <span className="text-[13px] font-semibold tabular-nums">{d.getDate()}</span>
+            {posts.slice(0, 2).map((p) => (
+              <span key={p.id} title={`${p.type}: ${p.title}`} className="grid size-6 place-items-center rounded-[7px]"
+                style={{ background: TONE[p.type][1], color: TONE[p.type][0] }}>
+                <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"
+                  dangerouslySetInnerHTML={{ __html: ICONS[p.type] }} />
+              </span>
+            ))}
+          </div>
         )
       })}
     </div>
   )
 }
 
-/* ── compact rows: next planned posts, latest mentions ────────────────── */
-
-const TYPE_DOT: Record<string, string> = { Reel: 'bg-[#3e63dd]', Carousel: 'bg-[#12a594]', Story: 'bg-[#d6409f]', Post: 'bg-[#e5701a]' }
-
-function RowCard({ title, href, cta, children }: { title: string; href: string; cta: string; children: React.ReactNode }) {
+/** Mentions and Competitors: a row of faces or logos. */
+function Faces({ people, square = false }: { people: { src?: string | null; name: string }[]; square?: boolean }) {
+  if (!people.length) return null
+  const shown = people.slice(0, 5)
   return (
-    <div className="flex flex-col gap-1 rounded-[20px] border bg-card p-4 pr-5">
-      <div className="mb-1 flex items-center justify-between gap-3">
-        <span className="text-[15px] font-semibold tracking-[-0.01em]">{title}</span>
-        <Link href={href} className="inline-flex items-center gap-1 text-[13px] text-muted-foreground transition-colors hover:text-foreground">{cta}<ArrowRight className="size-3.5" strokeWidth={2} /></Link>
-      </div>
-      {children}
+    <div className="flex items-center">
+      {shown.map((p, n) => (
+        <span key={`${p.name}${n}`} className={cn('-ml-2 grid size-9 place-items-center overflow-hidden border-2 border-card bg-muted text-[12px] font-semibold first:ml-0',
+                                                  square ? 'rounded-[10px]' : 'rounded-full')}>
+          {p.src
+            // eslint-disable-next-line @next/next/no-img-element
+            ? <img src={p.src} alt="" className="size-full object-cover" />
+            : (p.name || '?').replace('@', '').slice(0, 1).toUpperCase()}
+        </span>
+      ))}
+      {people.length > shown.length && <span className="ml-2 text-[12px] font-semibold text-muted-foreground">+{people.length - shown.length}</span>}
     </div>
   )
 }
 
-export function IntelRows({ i }: { i: ReturnType<typeof useIntel> }) {
-  const posts = i.upcoming.slice(0, 3)
-  const men: Mention[] = (i.mentions?.items || []).slice(0, 3)
-  if (!posts.length && !men.length) return null
-  return (
-    <div className={cn('grid gap-4', posts.length && men.length && 'md:grid-cols-2')}>
-      {posts.length > 0 && (
-        <RowCard title="Next posts" href="/planner" cta="Planner">
-          {posts.map((p) => (
-            <Link key={p.id} href="/planner" className="flex items-center gap-3 rounded-xl px-1 py-2 transition-colors hover:bg-muted/50">
-              <span className={cn('size-2 shrink-0 rounded-full', TYPE_DOT[p.type])} aria-label={p.type} />
-              <span className="min-w-0 flex-1 truncate text-[14px]">{p.title}</span>
-              <span className="shrink-0 text-[13px] tabular-nums text-muted-foreground">{shortDate(p.date)}</span>
-            </Link>
-          ))}
-        </RowCard>
-      )}
-      {men.length > 0 && (
-        <RowCard title="Mentions" href="/mentions" cta="All">
-          {men.map((m) => (
-            <Link key={m.id} href="/mentions" className="flex items-center gap-3 rounded-xl px-1 py-1.5 transition-colors hover:bg-muted/50">
-              {m.avatar
-                // eslint-disable-next-line @next/next/no-img-element
-                ? <img src={m.avatar} alt="" className="size-7 shrink-0 rounded-full object-cover" />
-                : <span className="grid size-7 shrink-0 place-items-center rounded-full bg-muted text-[12px] font-semibold">{m.username.slice(0, 1).toUpperCase()}</span>}
-              <span className="min-w-0 flex-1 truncate text-[14px]">@{m.username} <span className="text-muted-foreground">{compact(m.followers)}</span></span>
-              <span className="shrink-0 text-[13px] tabular-nums text-muted-foreground">{shortDate(m.posted_at)}</span>
-            </Link>
-          ))}
-        </RowCard>
-      )}
-    </div>
-  )
-}
-
-/* ── the one quiet strip (managed upsell), Inflink strip style ────────── */
+/* ── the one quiet pitch (managed service) ─────────────────────────────── */
 
 const UPSELL_MOMENT: Record<string, Parameters<typeof ssApi.upsell>[0]> = {
   pricing_request: 'pricing_request', competitor_gap: 'competitor_gap', planner_produce: 'planner', mentions_repay: 'mentions',
   credits_low: 'credits', submit_brief: 'sidebar_brief',
 }
 
-export function IntelStrip({ i }: { i: ReturnType<typeof useIntel> }) {
-  const { view_only } = useViewOnly()
-  const [sent, setSent] = useState(false)
+function PitchTile({ i, className }: { i: Intel; className?: string }) {
+  const [sent, setSent] = React.useState(false)
   const card = i.ov?.upsell
-  if (!card || view_only) return null
+  if (!card) return null
   const moment = UPSELL_MOMENT[card.moment]
   return (
-    <div className="flex flex-wrap items-center gap-4 rounded-[20px] border bg-card p-4 pr-5">
-      <span className={cn('inline-flex size-12 shrink-0 items-center justify-center rounded-full', LIME)}>
-        <Headset className="size-5" strokeWidth={1.75} />
-      </span>
-      <span className="flex min-w-[12rem] flex-1 basis-[14rem] flex-col">
-        <span className="text-[15px] font-semibold tracking-[-0.01em]">{card.title} <span className="font-normal text-muted-foreground">{card.eyebrow}</span></span>
-        <span className="text-[13px] text-muted-foreground">{sent ? 'Sent. Our team will be in touch within a day.' : card.line}</span>
-      </span>
+    <article className={cn('flex min-h-[236px] flex-col justify-between gap-5 rounded-[24px] border bg-card p-5 sm:p-6', className)}>
+      <div className="flex items-start gap-3">
+        <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-muted">
+          <Headset className="size-[18px]" strokeWidth={1.75} />
+        </span>
+        <span className="flex min-w-0 flex-col">
+          <span className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">{card.eyebrow}</span>
+          <span className="mt-1 text-[22px] font-medium leading-tight tracking-[-0.02em]">{card.title}</span>
+          <span className="mt-1.5 max-w-md text-[14px] text-muted-foreground">{sent ? 'Sent. Our team will be in touch within a day.' : card.line}</span>
+        </span>
+      </div>
       {!sent && moment && (
-        <button type="button"
-          onClick={() => { setSent(true); ssApi.upsell(moment, { from: 'home' }).catch(() => setSent(false)) }}
-          className="inline-flex h-10 items-center gap-2 rounded-full bg-foreground px-5 text-sm font-medium text-background transition-opacity hover:opacity-90">
-          {card.cta}<ArrowRight className="size-4" strokeWidth={2} />
-        </button>
+        <div>
+          <ActionButton label={card.cta} busyLabel="Sending" doneLabel="Sent" resetAfter={0} 
+            onAction={async () => { await ssApi.upsell(moment, { from: 'home' }); setSent(true) }} />
+        </div>
       )}
-    </div>
+    </article>
   )
 }

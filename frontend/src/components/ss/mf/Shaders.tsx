@@ -3,11 +3,13 @@
 /**
  * The MetalForge shader pieces used by the self-serve modules, as client-only React
  * components. Each has a still fallback for prefers-reduced-motion, which is also what
- * shows before the script has loaded.
+ * shows before the script has loaded. Each has a light and a dark colour set; a theme switch
+ * re-mounts the element (key) so the shader draws again in the new colours.
  */
 import * as React from 'react'
 import { MfElement } from './MfElement'
 import { prefersReducedMotion } from './loader'
+import { useIsDark } from './theme'
 
 function useReducedMotion(): boolean {
   const [r, setR] = React.useState(false)
@@ -23,15 +25,20 @@ function useReducedMotion(): boolean {
 
 /* ── aurora-border: the lime frame around the one thing to do next ───────── */
 
+const AURORA = {
+  light: { line: '#b9d63a', shine: '#ffffff', curtaintop: '#d7f25c', curtainmid: '#e9f7a8', curtainlow: '#f3fad6', glow: '#f3fad6', rest: '#d9dcd2' },
+  dark: { line: '#b9d63a', shine: '#f2f3ee', curtaintop: '#9fbf2a', curtainmid: '#4d5c17', curtainlow: '#262d10', glow: '#2b3312', rest: '#333333' },
+}
+
 export function AuroraBorder({ children, radius = 28, className }: { children: React.ReactNode; radius?: number; className?: string }) {
   const still = useReducedMotion()
+  const dark = useIsDark()
   if (still) {
     return <div className={className} style={{ borderRadius: radius, boxShadow: '0 0 0 1.5px #b9d63a' }}>{children}</div>
   }
   return (
-    <MfElement tag="aurora-border" lib="aurora-border" className={className} style={{ display: 'block' }}
-      attrs={{ cornerradius: radius, line: '#b9d63a', shine: '#ffffff', curtaintop: '#d7f25c', curtainmid: '#e9f7a8',
-               curtainlow: '#f3fad6', glow: '#f3fad6', rest: '#d9dcd2', lineopacity: 0.7, curtainstrength: 0.28,
+    <MfElement key={dark ? 'd' : 'l'} tag="aurora-border" lib="aurora-border" className={className} style={{ display: 'block' }}
+      attrs={{ cornerradius: radius, ...AURORA[dark ? 'dark' : 'light'], lineopacity: 0.7, curtainstrength: dark ? 0.22 : 0.28,
                outerglow: 0.12, flare: 0.25 }}>
       {children}
     </MfElement>
@@ -42,13 +49,16 @@ export function AuroraBorder({ children, radius = 28, className }: { children: R
 
 export function RidgeCard({ children, lime = false, className }: { children: React.ReactNode; lime?: boolean; className?: string }) {
   const still = useReducedMotion()
-  const c = lime ? { front: '#f6fbe2', mid: '#d7f25c', base: '#eef7c4' } : { front: '#ffffff', mid: '#e6e7e1', base: '#f4f4f1' }
+  const dark = useIsDark()
+  const c = dark
+    ? (lime ? { front: '#23290f', mid: '#6f8a1c', base: '#2c3412' } : { front: '#1c1c1c', mid: '#2e2f2c', base: '#232323' })
+    : (lime ? { front: '#f6fbe2', mid: '#d7f25c', base: '#eef7c4' } : { front: '#ffffff', mid: '#e6e7e1', base: '#f4f4f1' })
   if (still) {
-    return <div className={className} style={{ background: c.front, borderRadius: 26, border: '1px solid #e8e8e4' }}>{children}</div>
+    return <div className={className} style={{ background: c.front, borderRadius: 26, border: '1px solid var(--line)' }}>{children}</div>
   }
   return (
-    <MfElement tag="ridge-card" lib="ridge-card" className={className}
-      style={{ display: 'block', ['--r' as any]: '26px', boxShadow: '0 1px 2px rgba(13,15,18,.05)' }}
+    <MfElement key={dark ? 'd' : 'l'} tag="ridge-card" lib="ridge-card" className={className}
+      style={{ display: 'block', ['--r' as any]: '26px', boxShadow: dark ? '0 0 0 1px #2e2e2e' : '0 1px 2px rgba(13,15,18,.05)' }}
       attrs={c}>
       {children}
     </MfElement>
@@ -76,6 +86,7 @@ export function CardCarousel({ images, onIndexChange, className }: {
   images: string[]; onIndexChange?: (i: number) => void; className?: string
 }) {
   const still = useReducedMotion()
+  const dark = useIsDark()
   if (!images.length) return null
   if (still) {
     return (
@@ -86,8 +97,8 @@ export function CardCarousel({ images, onIndexChange, className }: {
     )
   }
   return (
-    <MfElement tag="card-carousel" lib="card-carousel" className={className} style={{ display: 'block', width: '100%', height: '100%' }}
-      attrs={{ bg: '#f6f6f3', images: JSON.stringify(images) }}
+    <MfElement key={dark ? 'd' : 'l'} tag="card-carousel" lib="card-carousel" className={className} style={{ display: 'block', width: '100%', height: '100%' }}
+      attrs={{ bg: dark ? '#232323' : '#f6f6f3', images: JSON.stringify(images) }}
       on={onIndexChange ? { indexchange: (d) => onIndexChange(Number(d?.index ?? 0)) } : undefined} />
   )
 }
@@ -116,6 +127,7 @@ export function BoosterPack({ cards, className }: { cards: string[]; className?:
 /** Plays each time `playKey` changes to a new non-zero value. */
 export function PaperEnvelope({ heading, names, playKey = 0, className }: { heading: string; names: string; playKey?: number; className?: string }) {
   const still = useReducedMotion()
+  const dark = useIsDark()
   const el = React.useRef<any>(null)
   React.useEffect(() => {
     if (!playKey) return
@@ -124,16 +136,17 @@ export function PaperEnvelope({ heading, names, playKey = 0, className }: { head
   }, [playKey])
   if (still) {
     return (
-      <div className={className} style={{ display: 'grid', placeItems: 'center', background: '#efe9dc', borderRadius: 24, padding: 32, textAlign: 'center' }}>
-        <div><b style={{ fontSize: 22 }}>{heading}</b><div style={{ color: '#3a3f47' }}>{names}</div></div>
+      <div className={className} style={{ display: 'grid', placeItems: 'center', background: dark ? '#2a2723' : '#efe9dc', borderRadius: 24, padding: 32, textAlign: 'center' }}>
+        <div><b style={{ fontSize: 22 }}>{heading}</b><div style={{ color: 'var(--ink2)' }}>{names}</div></div>
       </div>
     )
   }
   return (
-    <MfElement ref={el} tag="paper-envelope" lib="paper-envelope" className={className} style={{ display: 'block', width: '100%', height: '100%' }}
+    <MfElement key={dark ? 'd' : 'l'} ref={el} tag="paper-envelope" lib="paper-envelope" className={className} style={{ display: 'block', width: '100%', height: '100%' }}
       attrs={{ heading, names, subheading: 'FOR THE FOLLOWING TEAM', date: 'Sent today', time: 'Our quote within 24 hours',
                venue: 'FOLLOWING', address: 'Dubai', note: 'Prices come back from our team', reply: 'No credits used',
-               outside: 'Pricing request', sealtext: 'F', envelope: '#efe9dc', seal: '#0d0f12', linerbg: '#d7f25c', textsize: '1.6' }} />
+               outside: 'Pricing request', sealtext: 'F', envelope: dark ? '#3a3631' : '#efe9dc', seal: dark ? '#d7f25c' : '#0d0f12',
+               linerbg: '#d7f25c', textsize: '1.6' }} />
   )
 }
 
@@ -143,12 +156,13 @@ export function StampPage({ src, onDecision, className }: {
   src: string; onDecision?: (d: 'approve' | 'reject') => void; className?: string
 }) {
   const still = useReducedMotion()
+  const dark = useIsDark()
   if (still) {
     // eslint-disable-next-line @next/next/no-img-element
     return <img src={src} alt="The brief" className={className} style={{ width: '100%', objectFit: 'contain', background: '#fff', borderRadius: 24 }} />
   }
   return (
-    <MfElement tag="stamp-page" lib="stamp-page" className={className} style={{ display: 'block', width: '100%', height: '100%' }}
+    <MfElement key={dark ? 'd' : 'l'} tag="stamp-page" lib="stamp-page" className={className} style={{ display: 'block', width: '100%', height: '100%' }}
       attrs={{ src, approvecolor: '#0d0f12', papercolor: '#ffffff' }}
       on={onDecision ? { decision: (d) => onDecision(d?.decision === 'reject' ? 'reject' : 'approve') } : undefined} />
   )
@@ -168,6 +182,6 @@ export interface WaypointsApi {
 export function AgentWaypoints({ onReady, className, width }: { onReady: (api: WaypointsApi) => void; className?: string; width?: number }) {
   return (
     <MfElement tag="agent-waypoints" lib="agent-waypoints" className={className} style={{ maxWidth: '100%' }}
-      attrs={{ width }} onReady={(el) => onReady(el as unknown as WaypointsApi)} />
+      attrs={{ width, appearance: 'auto' }} onReady={(el) => onReady(el as unknown as WaypointsApi)} />
   )
 }

@@ -7,6 +7,7 @@ import { ssApi, compactNum, dirhams, SsCreditsError, type MatchQuery, type Match
 import { cn } from '@/lib/utils'
 import { ActionButton, BoosterPack, PaperEnvelope, SelectMenu, ToggleSave, ssToast } from '../mf'
 import { creatorCardImage } from '../canvasCards'
+import { useIsDark } from '../mf/theme'
 import { Avatar, CreditsShort, Icon, ModuleGate, SectionTitle, UpsellCard, handleSsError, useSsInvalidate, Write, useReadOnly } from '../ui'
 
 const GOALS = ['Awareness', 'Sales', 'Content for our page', 'A launch', 'Footfall']
@@ -90,12 +91,13 @@ function Results({ results }: { results: MatchResult[] }) {
   const envRef = React.useRef<HTMLDivElement>(null)
   const ids = [...picked]
 
+  const dark = useIsDark()
   React.useEffect(() => {
     let dead = false
     // The rare last card is the best match.
-    Promise.all(results.slice(0, 5).map((r, i) => creatorCardImage(r, i))).then((imgs) => { if (!dead) setCards(imgs.reverse()) })
+    Promise.all(results.slice(0, 5).map((r, i) => creatorCardImage(r, i, dark))).then((imgs) => { if (!dead) setCards(imgs.reverse()) })
     return () => { dead = true }
-  }, [results])
+  }, [results, dark])
 
   const toggle = (id: string) => setPicked((p) => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n })
 
@@ -118,7 +120,7 @@ function Results({ results }: { results: MatchResult[] }) {
                   {r.reasons.slice(0, 3).map((x) => <span key={x} className="flex items-start gap-2 text-[13px] text-[var(--ink2)]"><Icon name="check" className="!size-4 mt-0.5" />{x}</span>)}
                   <div className="mt-2 flex items-center justify-between">
                     <span className="text-[13px] font-semibold">{r.sell_price_cents != null ? `From ${dirhams(r.sell_price_cents)} a post` : 'Price on request'}</span>
-                    <input type="checkbox" checked={picked.has(r.id)} onChange={() => toggle(r.id)} className="size-4 accent-[#0d0f12]" aria-label={`Pick @${r.username}`} />
+                    <input type="checkbox" checked={picked.has(r.id)} onChange={() => toggle(r.id)} className="size-4 accent-[var(--ink)]" aria-label={`Pick @${r.username}`} />
                   </div>
                 </div>
               </label>

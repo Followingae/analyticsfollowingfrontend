@@ -4,7 +4,13 @@
  * Data URLs, so WebGL never meets a cross-origin image.
  */
 import type { Brief, MatchResult, PlanItem } from '@/services/ssApi'
-import { TONE } from './catalogue'
+import { TONE_HEX } from './catalogue'
+
+/** Light and dark sets: the cards follow the app theme like everything else. */
+const PAL = {
+  light: { paper: '#ffffff', ink: '#0d0f12', ink2: '#3a3f47', mute: '#6b7078', stage: '#f6f6f3', line: '#e8e8e4', onInk: '#ffffff' },
+  dark: { paper: '#1c1c1c', ink: '#f2f3ee', ink2: '#c9cbc4', mute: '#9c9f97', stage: '#262626', line: '#333333', onInk: '#0d0f12' },
+}
 
 const FONT = 'Inter, "Inter Tight", system-ui, sans-serif'
 
@@ -40,28 +46,29 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, x: number, y: number,
   return y
 }
 
-export function planCardImage(item: PlanItem): string {
+export function planCardImage(item: PlanItem, dark = false): string {
+  const P = PAL[dark ? 'dark' : 'light']
   const [c, ctx] = canvas(1024, 1280)
-  const [ink, tint] = TONE[item.type]
+  const [ink, tint] = TONE_HEX[dark ? 'dark' : 'light'][item.type]
   ctx.fillStyle = tint; ctx.fillRect(0, 0, 1024, 1280)
   // type pill
   ctx.font = `700 40px ${FONT}`
   const label = item.type.toUpperCase()
   const w = ctx.measureText(label).width + 64
   ctx.fillStyle = ink; rr(ctx, 72, 72, w, 76, 38); ctx.fill()
-  ctx.fillStyle = '#fff'; ctx.fillText(label, 104, 124)
+  ctx.fillStyle = P.onInk; ctx.fillText(label, 104, 124)
   // date
   const d = new Date(`${item.date}T12:00:00`)
-  ctx.fillStyle = '#3a3f47'; ctx.font = `600 40px ${FONT}`
+  ctx.fillStyle = P.ink2; ctx.font = `600 40px ${FONT}`
   ctx.fillText(`${d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}${item.time ? `, ${item.time}` : ''}`, 72, 236)
   // title
-  ctx.fillStyle = '#0d0f12'; ctx.font = `800 104px ${FONT}`
+  ctx.fillStyle = P.ink; ctx.font = `800 104px ${FONT}`
   let y = wrap(ctx, item.title, 72, 420, 880, 112, 4)
   // why
   if (item.why) {
-    ctx.fillStyle = '#ffffff'; rr(ctx, 56, Math.max(y + 20, 900), 912, 300, 40); ctx.fill()
-    ctx.fillStyle = '#0d0f12'; ctx.font = `700 36px ${FONT}`; ctx.fillText('Why this post', 100, Math.max(y + 20, 900) + 76)
-    ctx.fillStyle = '#3a3f47'; ctx.font = `500 36px ${FONT}`
+    ctx.fillStyle = P.paper; rr(ctx, 56, Math.max(y + 20, 900), 912, 300, 40); ctx.fill()
+    ctx.fillStyle = P.ink; ctx.font = `700 36px ${FONT}`; ctx.fillText('Why this post', 100, Math.max(y + 20, 900) + 76)
+    ctx.fillStyle = P.ink2; ctx.font = `500 36px ${FONT}`
     wrap(ctx, item.why, 100, Math.max(y + 20, 900) + 136, 830, 48, 3)
   }
   return c.toDataURL('image/jpeg', 0.86)
@@ -79,13 +86,15 @@ function loadImage(src?: string | null): Promise<HTMLImageElement | null> {
   })
 }
 
-export async function creatorCardImage(m: MatchResult, rank: number): Promise<string> {
+export async function creatorCardImage(m: MatchResult, rank: number, dark = false): Promise<string> {
   const [c, ctx] = canvas(744, 1040)
   const best = rank === 0
-  ctx.fillStyle = best ? '#d7f25c' : '#ffffff'; ctx.fillRect(0, 0, 744, 1040)
+  // The best match is a lime card in both themes; ink on lime stays ink.
+  const P = best ? PAL.light : PAL[dark ? 'dark' : 'light']
+  ctx.fillStyle = best ? '#d7f25c' : P.paper; ctx.fillRect(0, 0, 744, 1040)
   const img = await loadImage(m.avatar)
   ctx.save(); rr(ctx, 48, 48, 648, 600, 36); ctx.clip()
-  ctx.fillStyle = '#f6f6f3'; ctx.fillRect(48, 48, 648, 600)
+  ctx.fillStyle = P.stage; ctx.fillRect(48, 48, 648, 600)
   let drawn = false
   if (img) {
     try {
@@ -96,22 +105,22 @@ export async function creatorCardImage(m: MatchResult, rank: number): Promise<st
     } catch { drawn = false }
   }
   if (!drawn) {
-    ctx.fillStyle = '#e8e8e4'; ctx.fillRect(48, 48, 648, 600)
-    ctx.fillStyle = '#6b7078'; ctx.font = `800 220px ${FONT}`; ctx.textAlign = 'center'
+    ctx.fillStyle = P.line; ctx.fillRect(48, 48, 648, 600)
+    ctx.fillStyle = P.mute; ctx.font = `800 220px ${FONT}`; ctx.textAlign = 'center'
     ctx.fillText((m.username || '?').slice(0, 1).toUpperCase(), 372, 430); ctx.textAlign = 'left'
   }
   ctx.restore()
-  ctx.fillStyle = '#0d0f12'; rr(ctx, 72, 584, 200, 76, 38); ctx.fill()
-  ctx.fillStyle = '#fff'; ctx.font = `800 40px ${FONT}`; ctx.fillText(`${Math.round(m.score)}%`, 104, 636)
-  ctx.fillStyle = '#0d0f12'; ctx.font = `800 58px ${FONT}`
+  ctx.fillStyle = P.ink; rr(ctx, 72, 584, 200, 76, 38); ctx.fill()
+  ctx.fillStyle = P.onInk; ctx.font = `800 40px ${FONT}`; ctx.fillText(`${Math.round(m.score)}%`, 104, 636)
+  ctx.fillStyle = P.ink; ctx.font = `800 58px ${FONT}`
   ctx.fillText(`@${m.username}`.slice(0, 20), 56, 740)
-  ctx.fillStyle = '#3a3f47'; ctx.font = `600 34px ${FONT}`
+  ctx.fillStyle = P.ink2; ctx.font = `600 34px ${FONT}`
   const f = m.followers != null ? Intl.NumberFormat('en', { notation: 'compact' }).format(m.followers) : ''
   ctx.fillText([m.niche, m.location, f].filter(Boolean).join(', '), 56, 800)
   ctx.font = `500 30px ${FONT}`
   let y = 870
   for (const r of m.reasons.slice(0, 2)) { y = wrap(ctx, `· ${r}`, 56, y, 640, 40, 2) }
-  ctx.fillStyle = '#0d0f12'; ctx.font = `700 28px ${FONT}`
+  ctx.fillStyle = P.ink; ctx.font = `700 28px ${FONT}`
   ctx.fillText(best ? 'BEST MATCH' : 'STRONG MATCH', 56, 1000)
   return c.toDataURL('image/jpeg', 0.88)
 }

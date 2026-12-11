@@ -16,7 +16,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 import { ssApi, SsCreditsError, type ModuleKey, type SsModule, type SsOverview, type UpsellMoment } from '@/services/ssApi'
-import { ICONS, moduleInfo, type ModuleInfo } from './catalogue'
+import { ICONS, TONE, moduleInfo, type ModuleInfo } from './catalogue'
 import { ActionButton, Toast, ssToast } from './mf'
 import { useViewOnly } from '@/lib/viewOnly'
 
@@ -103,7 +103,7 @@ export function ErrorState({ title = 'This did not load', error, onRetry }: { ti
   const msg = error instanceof Error ? error.message : null
   return (
     <div className="stage grid justify-items-start gap-4 p-8 sm:p-10" role="alert">
-      <span className="grid size-12 place-items-center rounded-2xl bg-white"><Icon name="alert" /></span>
+      <span className="grid size-12 place-items-center rounded-2xl bg-[var(--bg)]"><Icon name="alert" /></span>
       <div>
         <h2 className="text-[26px] font-bold leading-tight">{title}</h2>
         <p className="mt-2 max-w-[56ch] text-[15px] text-[var(--mute)]">{msg || 'The server did not answer. Nothing was charged.'}</p>
@@ -116,7 +116,7 @@ export function ErrorState({ title = 'This did not load', error, onRetry }: { ti
 export function EmptyState({ icon, title, line, children }: { icon: string; title: string; line: string; children?: React.ReactNode }) {
   return (
     <div className="stage grid justify-items-center gap-5 px-6 py-14 text-center sm:py-20">
-      <span className="grid size-16 place-items-center rounded-[20px] bg-white"><Icon name={icon} className="!size-7" /></span>
+      <span className="grid size-16 place-items-center rounded-[20px] bg-[var(--bg)]"><Icon name={icon} className="!size-7" /></span>
       <div>
         <h2 className="text-[28px] font-extrabold leading-tight sm:text-[34px]">{title}</h2>
         <p className="mx-auto mt-2 max-w-[48ch] text-[16px] text-[var(--mute)]">{line}</p>
@@ -264,7 +264,7 @@ export function UpsellCard({ moment, eyebrow, icon, title, line, cta, doneLabel 
   const router = useRouter()
   if (useReadOnly()) return null // eslint-disable-line react-hooks/rules-of-hooks
   const body = (
-    <div className={cn('grid h-full content-start gap-3 rounded-[24px] bg-white p-6', !framed && 'card', className)}
+    <div className={cn('grid h-full content-start gap-3 rounded-[24px] bg-[var(--bg)] p-6', !framed && 'card', className)}
       style={{ gridTemplateRows: 'auto auto 1fr auto' }}>
       <span className="flex items-center gap-2.5 text-[13px] font-semibold text-[var(--mute)]">
         <span className="grid size-8 place-items-center rounded-[10px] bg-[var(--stage)] text-[var(--ink)]"><Icon name={icon} className="!size-[18px]" /></span>{eyebrow}
@@ -287,7 +287,7 @@ export function UpsellCard({ moment, eyebrow, icon, title, line, cta, doneLabel 
 /* ── small bits ────────────────────────────────────────────────────────── */
 
 export function TypeBadge({ type, className }: { type: 'Reel' | 'Carousel' | 'Story' | 'Post'; className?: string }) {
-  const tone = { Reel: ['#3e63dd', '#edf2fe'], Carousel: ['#12a594', '#e7f9f5'], Story: ['#d6409f', '#fcf0f7'], Post: ['#e5701a', '#fff1e7'] }[type]
+  const tone = TONE[type]
   return (
     <span className={cn('inline-flex items-center gap-1.5 rounded-full py-1 pl-1.5 pr-2.5 text-[12px] font-semibold', className)}
       style={{ background: tone[1], color: tone[0] }}>

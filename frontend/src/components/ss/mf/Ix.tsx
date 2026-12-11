@@ -4,13 +4,24 @@
  * The MetalForge interactions library (public/mfc/ix/interactions.js), as typed React
  * controls. Every CTA in the self-serve modules is one of these, wired to a real request.
  *
- * Shared look: ink #0d0f12 primary, white text, light appearance.
+ * Shared look: ink #0d0f12 primary, white text. appearance="auto" follows the app theme (the
+ * library reads the root's color-scheme, which next-themes sets, and re-renders on a switch);
+ * every colour the controls use has a *-dark twin from the app's dark palette.
  */
 import * as React from 'react'
 import { MfElement } from './MfElement'
 
 export const INK = '#0d0f12'
-const BASE = { appearance: 'light', primary: INK, 'on-primary': '#ffffff', ink: INK, focus: INK }
+export const PAPER = '#f2f3ee'
+/** The app's dark tokens (globals.css .dark) as hex, for attributes that cannot read CSS vars. */
+const DARK = {
+  'primary-dark': PAPER, 'on-primary-dark': INK, 'ink-dark': PAPER, 'ink2-dark': '#9c9f97', 'focus-dark': PAPER,
+  'surface-dark': '#1c1c1c', 'fill-dark': '#262626', 'fill-hover-dark': '#2f2f2f', 'accent-dark': PAPER,
+  'highlight-dark': '#2a2a2a', 'mark-dark': PAPER, 'track-dark': '#3a3a3a', 'indicator-dark': '#333333',
+  'active-dark': PAPER, 'on-active-dark': INK, 'on-dark': PAPER, 'knob-dark': '#1c1c1c', 'check-dark': PAPER,
+  'check-ink-dark': INK,
+}
+const BASE = { appearance: 'auto', primary: INK, 'on-primary': '#ffffff', ink: INK, focus: INK, ...DARK }
 
 /* ── action-button ─────────────────────────────────────────────────────── */
 
@@ -36,9 +47,9 @@ export function ActionButton({ label, busyLabel = 'Working', doneLabel = 'Done',
   fn.current = onAction
   const action = React.useCallback(async () => { await fn.current() }, [])
   const colours = tone === 'lime'
-    ? { primary: '#d7f25c', 'on-primary': INK }
+    ? { primary: '#d7f25c', 'on-primary': INK, 'primary-dark': '#d7f25c', 'on-primary-dark': INK }
     : tone === 'light'
-      ? { primary: '#ffffff', 'on-primary': INK }
+      ? { primary: '#ffffff', 'on-primary': INK, 'primary-dark': '#2a2a2a', 'on-primary-dark': PAPER }
       : {}
   return (
     <MfElement tag="action-button" lib="ix" className={className}
