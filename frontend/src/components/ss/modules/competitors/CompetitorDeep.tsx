@@ -112,12 +112,12 @@ function ContentTab({ d }: { d: Deep }) {
     { key: 'type', label: 'Format', render: (x) => TYPE[x.type], sort: (x) => x.type },
     { key: 'theme', label: 'Theme', render: (x) => x.theme, sort: (x) => x.theme },
     { key: 'caption', label: 'Caption', render: (x) => <span className="line-clamp-1 max-w-[260px]">{x.caption}</span> },
-    { key: 'likes', label: 'Likes', render: (x) => (x.likes == null ? '' : fmtNum(x.likes)), sort: (x) => x.likes ?? -1, align: 'right' },
+    { key: 'likes', label: 'Likes', render: (x) => (x.likes_hidden ? <span className="text-[var(--mute)]">Hidden</span> : x.likes == null ? '' : fmtNum(x.likes)), sort: (x) => (x.likes_hidden ? -1 : x.likes ?? -1), align: 'right' },
     { key: 'views', label: 'Views', render: (x) => (x.views == null ? '' : fmtNum(x.views)), sort: (x) => x.views ?? -1, align: 'right' },
     { key: 'er', label: 'Engagement', render: (x) => (x.er_pct == null ? '' : <b>{fmtPct(x.er_pct)}</b>), sort: (x) => x.er_pct ?? -1, align: 'right' },
   ]
   /* A column empty on every row is dropped, never a column of blanks. */
-  const FIELD: Record<string, (x: Post) => unknown> = { posted: (x) => x.posted_at, type: (x) => x.type, theme: (x) => x.theme, caption: (x) => x.caption, likes: (x) => x.likes, views: (x) => x.views, er: (x) => x.er_pct }
+  const FIELD: Record<string, (x: Post) => unknown> = { posted: (x) => x.posted_at, type: (x) => x.type, theme: (x) => x.theme, caption: (x) => x.caption, likes: (x) => (x.likes_hidden ? 'hidden' : x.likes), views: (x) => x.views, er: (x) => x.er_pct }
   const shownCols = cols.filter((col) => !FIELD[col.key] || c.posts.some((x) => { const v = FIELD[col.key](x); return v != null && v !== '' }))
   /* Themes: the six biggest, the rest folded into Other. */
   const sortedThemes = [...c.themes].sort((a, b) => b.n - a.n)
@@ -129,10 +129,10 @@ function ContentTab({ d }: { d: Deep }) {
   return (
     <>
       <div className="grid gap-6 lg:grid-cols-2">
-        <Block title="Their best" line="Highest engagement in this period">
+        <Block title="Their best" line={c.rank_basis === 'views' ? 'Most views in this period' : 'Highest engagement rate in this period'}>
           <div className="grid grid-cols-3 gap-2">{c.best.map((x) => <PostThumb key={x.shortcode} post={x} href={open(x)} />)}</div>
         </Block>
-        <Block title="Their weakest" line="What did not land for them">
+        <Block title="Their weakest" line={c.rank_basis === 'views' ? 'Fewest views in this period' : 'Lowest engagement rate in this period'}>
           <div className="grid grid-cols-3 gap-2">{c.worst.map((x) => <PostThumb key={x.shortcode} post={x} href={open(x)} />)}</div>
         </Block>
       </div>

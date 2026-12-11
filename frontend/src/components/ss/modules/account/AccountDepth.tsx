@@ -149,7 +149,7 @@ function Overview({ range, q, go }: { range: Range; q: UseQueryResult<AccountOve
             <button type="button" onClick={() => router.push(`/match?driver=${d.drivers[0]?.key ?? ''}&why=${encodeURIComponent(d.drivers[0]?.label ?? '')}`)}
               className="text-[14px] font-semibold text-[var(--mute)] hover:text-[var(--ink)]">Find creators who do this</button>
           </>}>
-          <RankBars rows={d.drivers.map((x) => ({ key: x.key, label: x.label, value: x.lift_pct, sub: `${x.n_with} posts with, ${x.n_without} without` }))}
+          <RankBars rows={d.drivers.map((x) => ({ key: x.key, label: x.label, value: x.lift_pct, sub: `${x.n_with} posts with, ${x.n_without} without`, small: x.small_sample }))}
             onPick={(k) => setOpen(open === k ? null : k)} />
           {open && (
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
@@ -379,7 +379,7 @@ function Benchmarks({ range }: { range: Range }) {
       </div>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {d.gauges.map((g) => (
-          <div key={g.key} className="card p-5"><Gauge percentile={g.percentile} label={g.label || g.key} value={f(g.key, g.value)} median={f(g.key, g.peer_median)} /></div>
+          <div key={g.key} className="card p-5"><Gauge rankLine={g.rank_line} percentile={g.percentile} label={g.label || g.key} value={f(g.key, g.value)} median={f(g.key, g.peer_median)} /></div>
         ))}
       </div>
       <Block title="Similar brands" line="Sorted by engagement. Your row is highlighted.">

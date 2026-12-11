@@ -23,12 +23,12 @@ export type PostType = 'reel' | 'carousel' | 'post'
 export interface Sentiment { pos: number; neu: number; neg: number; score: number }
 export interface Post {
   shortcode: string; url: string; thumb: string; thumb_w?: number; thumb_h?: number; type: PostType; posted_at: string
-  likes: number; comments: number; views: number | null; er_pct: number; sentiment: Sentiment | null
+  likes: number; comments: number; views: number | null; er_pct: number; sentiment: Sentiment | null; likes_hidden?: boolean; theme_detail?: string | null
   theme: string; language: 'en' | 'ar' | 'mixed' | 'other'; collab: boolean; collab_with: string[]
   hashtags: string[]; caption: string; is_outlier?: boolean
 }
 
-export interface Driver { key: string; label: string; lift_pct: number; n_with: number; n_without: number; shortcodes: string[] }
+export interface Driver { key: string; label: string; lift_pct: number; n_with: number; n_without: number; shortcodes: string[]; small_sample?: boolean; basis?: string }
 export interface AccountOverview {
   window: Window; coverage: Coverage
   kpis: Kpi[]; oauth: OAuthTile[]
@@ -68,7 +68,7 @@ export interface AccountAudience {
 }
 export interface AccountBenchmarks {
   window: Window; coverage: Coverage
-  gauges: { key: 'er' | 'growth' | 'views' | 'cadence'; label?: string; value: number | null; percentile: number | null; peer_median: number | null }[]
+  gauges: { key: 'er' | 'growth' | 'views' | 'cadence'; label?: string; value: number | null; percentile: number | null; peer_median: number | null; reason?: string | null; rank_line?: string | null }[]
   peers: { username: string; full_name: string; logo: string | null; followers: number; er_pct: number; growth_pct: number | null; posts_per_week: number; is_you?: boolean }[]
   rank_line: string
   peer_basis: { category: string; country: string; size_band: string; n: number }

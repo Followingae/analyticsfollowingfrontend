@@ -1,5 +1,6 @@
 'use client'
 
+import { fmtPct } from '@/components/ss/depth/charts'
 import { fmtFollowers } from '@/components/ss/depth/charts'
 /**
  * /competitors once built: you against your rivals. Tabs Share of voice, Content, Creators,
@@ -106,10 +107,11 @@ function Sov({ d }: { d: CompetitorsExt }) {
                 <li key={x.username} className="grid grid-cols-[36px_minmax(0,1fr)_auto] items-center gap-3 animate-in fade-in slide-in-from-right-2 fill-mode-both" style={{ animationDelay: `${i * 70}ms` }}>
                   <Avatar src={x.logo} name={x.username} size={36} className={x.is_you ? 'ring-2 ring-[var(--lime)]' : ''} />
                   <span className="grid min-w-0 gap-1">
-                    <span className="flex items-baseline justify-between gap-2 text-[13px]"><b className="truncate">{x.is_you ? 'You' : name(b, x.username)}</b><span className="text-[12px] text-[var(--mute)]">{x.creator_posts} posts</span></span>
+                    <span className="flex items-baseline justify-between gap-2 text-[13px]"><b className="truncate">{x.is_you ? 'You' : name(b, x.username)}</b><span className="text-[12px] text-[var(--mute)]">{x.at_least ? 'At least ' : ''}{x.creator_posts} posts</span></span>
                     <span className="h-2.5 overflow-hidden rounded-full bg-[var(--stage)]"><span className="block h-full rounded-full transition-[width] duration-700" style={{ width: `${((x.share_pct ?? 0) / max) * 100}%`, background: brandColor(d.brands, x.username, p) }} /></span>
+                    {x.note && <span className="text-[11px] leading-snug text-[var(--mute)]">{x.note}</span>}
                   </span>
-                  <b className="disp w-14 text-right text-[18px] tabular-nums">{x.share_pct ?? 0}%</b>
+                  <b className="disp w-14 text-right text-[18px] tabular-nums">{x.share_pct == null ? '' : fmtPct(x.share_pct)}</b>
                 </li>
               )
             })}

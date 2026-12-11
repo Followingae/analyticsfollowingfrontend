@@ -11,7 +11,7 @@ export interface FeedItem { at: string; handle: string; kind: 'new_creators' | '
 export interface CompetitorsExt {
   window: Window; brands: Brand[]
   sov_series: ({ d: string } & Record<string, number | string>)[]
-  sov_now: { username: string; logo: string | null; is_you: boolean; share_pct: number | null; creator_posts: number; views: number | null }[]
+  sov_now: { username: string; logo: string | null; is_you: boolean; share_pct: number | null; creator_posts: number; views: number | null; tagged_read?: number; at_least?: boolean; note?: string | null }[]
   compare: { rows: CompareRow[] }; feed: FeedItem[]
 }
 export interface Overlap {
@@ -32,7 +32,7 @@ export interface CompetitorDeep {
   profile: { username: string; full_name: string | null; avatar: string | null; followers: number | null; posts_count?: number | null; verified?: boolean }
   alert: boolean; nav: { prev: string | null; next: string | null }
   header: { kpis: Kpi[]; vs_you: H2H[] }
-  content: { posts: Post[]; formats: FormatRow[]; themes: { theme: string; n: number; avg_er: number | null; avg_views: number | null }[]; best: Post[]; worst: Post[]
+  content: { posts: Post[]; formats: FormatRow[]; themes: { theme: string; n: number; avg_er: number | null; avg_views: number | null }[]; best: Post[]; worst: Post[]; rank_basis?: 'engagement_rate' | 'views'; likes_hidden_share?: number
              heatmap: (number | null)[][]; counts: number[][]; best_slots: { weekday: number; hour: number; avg_er: number; n: number }[] }
   creators: RivalCreator[]; campaigns: Campaign[]
   timing: { theirs: (number | null)[][]; yours: (number | null)[][] | null; days: string[] }

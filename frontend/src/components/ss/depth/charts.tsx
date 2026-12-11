@@ -126,7 +126,7 @@ export function ReportPoints({ data, height = 260 }: { data: { d: string; v: num
 
 /** Horizontal ranked bars with the value at the end; negative values run left in the bad tone. */
 export function RankBars({ rows, fmt = (v) => `${v > 0 ? '+' : ''}${v}%`, onPick, height }: {
-  rows: { key: string; label: string; value: number; sub?: string }[]; fmt?: (v: number) => string; onPick?: (key: string) => void; height?: number
+  rows: { key: string; label: string; value: number; sub?: string; small?: boolean }[]; fmt?: (v: number) => string; onPick?: (key: string) => void; height?: number
 }) {
   const p = usePalette()
   const max = Math.max(...rows.map((r) => Math.abs(r.value)), 1)
@@ -142,9 +142,10 @@ export function RankBars({ rows, fmt = (v) => `${v > 0 ? '+' : ''}${v}%`, onPick
             </span>
             <span className="relative h-2.5 overflow-hidden rounded-full bg-[var(--stage)]">
               <span className="absolute inset-y-0 left-0 rounded-full transition-[width] duration-700"
-                style={{ width: `${(Math.abs(r.value) / max) * 100}%`, background: r.value < 0 ? p.bad : i === 0 ? p.lime : p.ink }} />
+                style={{ width: r.small ? '0%' : `${(Math.abs(r.value) / max) * 100}%`, background: r.value < 0 ? p.bad : i === 0 ? p.lime : p.ink }} />
             </span>
-            <b className="text-right text-[14px] tabular-nums" style={{ color: r.value < 0 ? p.bad : undefined }}>{fmt(r.value)}</b>
+            {r.small ? <span className="text-right text-[11px] font-semibold text-[var(--mute)]">Few posts</span>
+              : <b className="text-right text-[14px] tabular-nums" style={{ color: r.value < 0 ? p.bad : undefined }}>{fmt(r.value)}</b>}
           </button>
         </li>
       ))}
@@ -296,7 +297,7 @@ export function Heatmap({ grid, counts, best, onPick }: {
 }
 
 /** Percentile gauge: a half ring, the peer median as a tick. */
-export function Gauge({ percentile, label, value, median }: { percentile: number | null; label: string; value: string; median: string }) {
+export function Gauge({ percentile, label, value, median, rankLine }: { percentile: number | null; label: string; value: string; median: string; rankLine?: string | null }) {
   const p = usePalette()
   const r = 64; const c = Math.PI * r
   const pct = percentile ?? 0
@@ -308,10 +309,10 @@ export function Gauge({ percentile, label, value, median }: { percentile: number
           strokeDasharray={`${(pct / 100) * c} ${c}`} style={{ transition: 'stroke-dasharray .8s' }} />
         <line x1="80" y1="14" x2="80" y2="30" stroke={p.mute} strokeWidth="2" />
         <text x="80" y="74" textAnchor="middle" fontSize="26" fontWeight="700" fill={p.ink} style={{ fontVariantNumeric: 'tabular-nums' }}>
-          {percentile == null ? '–' : `${percentile}`}<tspan fontSize="12" fill={p.mute}>th</tspan></text>
+          {percentile == null ? '' : <>{percentile}<tspan fontSize="12" fill={p.mute}>th</tspan></>}</text>
       </svg>
       <span className="text-[14px] font-semibold">{label}</span>
-      <span className="text-[12px] tabular-nums text-[var(--mute)]">You {value} · peers {median}</span>
+      <span className="text-[12px] tabular-nums text-[var(--mute)]">{percentile == null && rankLine ? rankLine : `You ${value} · peers ${median}`}</span>
     </div>
   )
 }
