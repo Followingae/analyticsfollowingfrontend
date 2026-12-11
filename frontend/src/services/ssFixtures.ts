@@ -219,6 +219,9 @@ export async function fixtureRaw(path: string, init: RequestInit = {}): Promise<
   const body = init.body ? JSON.parse(String(init.body)) : {}
   const [p, qs] = path.split('?')
   const q = new URLSearchParams(qs || '')
+  const { depthFixture } = await import('./ssDepthFixtures')
+  const deep = depthFixture(p, q, method, body)
+  if (deep !== undefined) return deep
 
   if (p === '/ss/overview') {
     return { plan: { tier: 'growth', name: 'Growth' }, credits: { balance, next_monthly_charge: nextCharge(), low: balance < nextCharge() },

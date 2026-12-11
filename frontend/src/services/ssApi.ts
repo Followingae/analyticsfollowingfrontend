@@ -260,6 +260,8 @@ async function raw(path: string, init: RequestInit = {}): Promise<any> { // esli
   return body && typeof body === 'object' && 'data' in body ? body.data : body
 }
 
+/** Shared with ssDepth.ts (contract v2). */
+export const ssRaw = raw
 const get = (path: string) => raw(path)
 const post = (path: string, body?: unknown) => raw(path, { method: 'POST', body: body === undefined ? undefined : JSON.stringify(body) })
 const patch = (path: string, body: unknown) => raw(path, { method: 'PATCH', body: JSON.stringify(body) })

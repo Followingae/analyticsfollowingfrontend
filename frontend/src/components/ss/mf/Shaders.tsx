@@ -82,8 +82,8 @@ export function DarkroomCard({ images, className }: { images: string[]; classNam
 
 /* ── card-carousel: planner drafts ──────────────────────────────────────── */
 
-export function CardCarousel({ images, onIndexChange, className }: {
-  images: string[]; onIndexChange?: (i: number) => void; className?: string
+export function CardCarousel({ images, onIndexChange, className, tune }: {
+  images: string[]; onIndexChange?: (i: number) => void; className?: string; tune?: Record<string, string>
 }) {
   const still = useReducedMotion()
   const dark = useIsDark()
@@ -98,7 +98,7 @@ export function CardCarousel({ images, onIndexChange, className }: {
   }
   return (
     <MfElement key={dark ? 'd' : 'l'} tag="card-carousel" lib="card-carousel" className={className} style={{ display: 'block', width: '100%', height: '100%' }}
-      attrs={{ bg: dark ? '#232323' : '#f6f6f3', images: JSON.stringify(images) }}
+      attrs={{ bg: dark ? '#232323' : '#f6f6f3', images: JSON.stringify(images), ...tune }}
       on={onIndexChange ? { indexchange: (d) => onIndexChange(Number(d?.index ?? 0)) } : undefined} />
   )
 }

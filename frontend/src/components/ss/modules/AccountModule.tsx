@@ -9,6 +9,7 @@ import { ActionButton, AuroraBorder, RidgeCard, StatusPill } from '../mf'
 import { TONE } from '../catalogue'
 import { Avatar, ErrorState, Icon, ModuleGate, SectionTitle, TypeBadge, UpsellCard, handleSsError, useSsInvalidate, Write } from '../ui'
 import { Skeleton } from '@/components/ui/skeleton'
+import { AccountDepth } from './account/AccountDepth'
 
 export function AccountModule() {
   return (
@@ -76,6 +77,7 @@ function AccountBody() {
   if (status.isError) return <ErrorState error={status.error} onRetry={() => status.refetch()} />
   const s = status.data!
 
+  if (ready) return <AccountDepth />
   return (
     <div className="grid gap-8">
       <section className="stage grid items-center gap-6 p-4 sm:p-8 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] lg:gap-10">

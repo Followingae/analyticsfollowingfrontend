@@ -276,3 +276,13 @@ export function TabBar({ tabs, value, onChange }: { tabs: string[]; value: strin
       on={{ change: (d) => { const v = String(d?.value ?? ''); if (v) onChange(v) } }} />
   )
 }
+
+/* ── popover-menu (exports) ────────────────────────────────────────────── */
+
+export function PopoverMenu({ title, items, onSelect, align = 'end' }: { title: string; items: string[]; onSelect: (v: string) => void; align?: 'end' | 'start' }) {
+  return (
+    <MfElement tag="popover-menu" lib="ix"
+      attrs={{ ...BASE, title, items: items.join(', '), 'danger-label': '', align, highlight: '#f3f3f1' }}
+      on={{ select: (d) => { const v = String(d?.value ?? d?.item ?? d?.label ?? '').trim(); if (v) onSelect(v) } }} />
+  )
+}

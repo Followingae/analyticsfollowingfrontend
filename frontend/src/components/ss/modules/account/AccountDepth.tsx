@@ -1,0 +1,387 @@
+'use client'
+
+/**
+ * /intelligence once the first report exists (DEPTH_SPEC §1): tabs Overview, Content, Timing,
+ * Audience, Benchmarks over one date range. Numbers first, charts second, one line of words per
+ * block at most; every chart drills down to the posts behind it; every block ends in one action.
+ */
+import * as React from 'react'
+import { useRouter } from 'next/navigation'
+import { useQuery, type UseQueryResult } from '@tanstack/react-query'
+import { Skeleton } from '@/components/ui/skeleton'
+import { cn } from '@/lib/utils'
+import { depthApi, followJob, type AccountOverview, type Kpi, type Post, type PostQuery, type Range } from '@/services/ssDepth'
+import { ActionButton, AgentWaypoints, CardCarousel, Segmented, SelectMenu, StatusPill, type WaypointsApi } from '../../mf'
+import { Avatar, ErrorState, TypeBadge, Write } from '../../ui'
+import { CadenceChart, FormatBars, Gauge, Heatmap, RankBars, SplitBar, StackedArea, TimeScatter, TrendArea, fmtDay, fmtNum, useNarrow, usePalette } from '../../depth/charts'
+import { Block, Delta, ExportMenu, KpiCard, OAuthTile, PostThumb, RangeControl, SortTable, useRange, type Col } from '../../depth/kit'
+
+const TABS = ['Overview', 'Content', 'Timing', 'Audience', 'Benchmarks'] as const
+type Tab = typeof TABS[number]
+const WD = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+const hh = (h: number) => `${String(h).padStart(2, '0')}:00`
+const TYPE_LABEL = { reel: 'Reel', carousel: 'Carousel', post: 'Post' } as const
+export const postHref = (sc: string) => `/intelligence/post/${encodeURIComponent(sc)}`
+
+export function AccountDepth() {
+  const [range, setRange] = useRange('30d')
+  const [tab, setTab] = React.useState<Tab>('Overview')
+  const [filter, setFilter] = React.useState<Partial<PostQuery>>({})
+  React.useEffect(() => {
+    const t = new URLSearchParams(window.location.search).get('tab')
+    const m = TABS.find((x) => x.toLowerCase() === t)
+    if (m) setTab(m)
+  }, [])
+  const go = (t: Tab, f: Partial<PostQuery> = {}) => {
+    setTab(t); setFilter(f)
+    const u = new URL(window.location.href); u.searchParams.set('tab', t.toLowerCase()); window.history.replaceState(null, '', u)
+  }
+  const ov = useQuery({ queryKey: ['ss', 'v2', 'account', 'overview', range], queryFn: () => depthApi.account.overview(range), staleTime: 60_000 })
+
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
+      <div className="sticky top-0 z-20 -mx-4 flex flex-wrap items-center gap-3 border-b border-[var(--line)] bg-[var(--bg)]/90 px-4 py-3 backdrop-blur sm:-mx-8 sm:px-8 print:static">
+        <div className="max-w-full overflow-x-auto"><Segmented options={[...TABS]} value={tab} onChange={(v: string) => go(v as Tab)} /></div>
+        <div className="ml-auto flex min-w-0 max-w-full items-center gap-2">
+          <div className="min-w-0 overflow-x-auto"><RangeControl value={range} onChange={setRange} /></div>
+          <ExportMenu filename={`instagram-${tab.toLowerCase()}-${range}`} csvPath={depthApi.account.csvPath({ range, ...filter })} />
+        </div>
+      </div>
+      {ov.data && <SyncLine sync={ov.data.sync} coverage={ov.data.coverage} window={ov.data.window} onRefreshed={() => ov.refetch()} />}
+
+      {tab === 'Overview' && <Overview range={range} q={ov} go={go} />}
+      {tab === 'Content' && <Content range={range} filter={filter} setFilter={setFilter} />}
+      {tab === 'Timing' && <Timing range={range} />}
+      {tab === 'Audience' && <Audience range={range} />}
+      {tab === 'Benchmarks' && <Benchmarks range={range} />}
+    </div>
+  )
+}
+
+/* ── sync + refresh (a live run, seen working) ─────────────────────────── */
+
+function SyncLine({ sync, coverage, window: w, onRefreshed }: {
+  sync: { state: string; last_report_at: string | null; next_refresh_at: string | null }
+  coverage: { from: string; posts: number }; window: { from: string }; onRefreshed: () => void
+}) {
+  const [run, setRun] = React.useState(false)
+  const api = React.useRef<WaypointsApi | null>(null)
+  const start = async () => {
+    setRun(true)
+    const { job_id } = await depthApi.account.refresh()
+    const seen = new Set<string>()
+    let begun = false
+    await followJob(job_id, (j) => {
+      const a = api.current; if (!a) return
+      if (!begun) { a.begin('Refreshing your analysis', j.steps.map((s) => s.label)); begun = true }
+      for (const s of j.steps) if (s.state !== 'todo' && !seen.has(s.key)) {
+        seen.add(s.key); a.step(s.label); if (s.detail) a.log(s.detail)
+      }
+      if (j.status === 'done') a.done()
+    })
+    onRefreshed()
+    setTimeout(() => setRun(false), 1600)
+  }
+  const wide = coverage.from > w.from
+  return (
+    <div className="grid gap-3">
+      <div className="flex flex-wrap items-center gap-3">
+        <StatusPill state={run ? 'busy' : sync.state === 'failed' ? 'fail' : 'done'} total={90} left={run ? 45 : 0}
+          idleLabel={sync.last_report_at ? `Updated ${fmtDay(sync.last_report_at)}` : 'Report ready'} doneLabel={sync.last_report_at ? `Updated ${fmtDay(sync.last_report_at)}` : 'Report ready'} busyLabel="Refreshing" />
+        {wide && <span className="chip">Your public posts go back to {fmtDay(coverage.from)}</span>}
+        <span className="text-[13px] text-[var(--mute)]">{coverage.posts} posts read{sync.next_refresh_at ? `, next refresh ${fmtDay(sync.next_refresh_at)}` : ''}</span>
+        {!run && <Write><button type="button" onClick={start} className="text-[13px] font-semibold underline-offset-4 hover:underline">Refresh now</button></Write>}
+      </div>
+      {run && <div className="card p-4"><AgentWaypoints onReady={(a: WaypointsApi) => { api.current = a }} /></div>}
+    </div>
+  )
+}
+
+/* ── Overview ──────────────────────────────────────────────────────────── */
+
+function Overview({ range, q, go }: { range: Range; q: UseQueryResult<AccountOverview>; go: (t: Tab, f?: Partial<PostQuery>) => void }) {
+  const narrow = useNarrow()
+  const router = useRouter()
+  const [open, setOpen] = React.useState<string | null>(null)
+  const posts = useQuery({ queryKey: ['ss', 'v2', 'account', 'posts', '12m'], queryFn: () => depthApi.account.posts({ range: '12m', page_size: 200 }), staleTime: 300_000 })
+  if (q.isLoading) return <KpiSkeleton />
+  if (q.isError || !q.data) return <ErrorState error={q.error} onRetry={() => q.refetch()} />
+  const d = q.data
+  const byCode = new Map((posts.data?.items || []).map((p) => [p.shortcode, p]))
+  const fh = d.follower_history
+  const net = (d.kpis[0] as Kpi & { net_growth?: number }).net_growth
+  return (
+    <div className="grid gap-6">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {d.kpis.map((k, i) => (
+          <KpiCard key={k.key} k={k} lime={i === 0}
+            sub={k.key === 'followers' && net != null ? `${net >= 0 ? '+' : ''}${fmtNum(net)} in ${range === '12m' ? '12 months' : range.replace('d', ' days')}` : undefined} />
+        ))}
+      </div>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        {d.oauth.map((o) => <OAuthTile key={o.key} label={o.label} />)}
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-[1.15fr_1fr]">
+        <Block title="Follower growth" line={fh.tracking_since ? `Tracked since ${fmtDay(fh.tracking_since)}, one point per report` : undefined}
+          right={<Delta pct={d.kpis[0].delta_pct} />}>
+          {fh.points.length >= 2 ? <TrendArea data={fh.points} height={narrow ? 240 : 430} labelFmt={(s) => new Date(s).toLocaleDateString('en-GB', { month: 'short' })} />
+            : <p className="py-12 text-center text-[14px] text-[var(--mute)]">The line starts with your second report.</p>}
+        </Block>
+
+        <Block title="What lifts your reach" line="Engagement on posts with each trait vs without. Tap one for the posts."
+          action={<>
+            <ActionButton label="Make more like this" busyLabel="Opening" doneLabel="Opening" resetAfter={1}
+              onAction={() => router.push(`/planner/new?driver=${d.drivers[0]?.key ?? ''}`)} />
+            <button type="button" onClick={() => router.push(`/match?driver=${d.drivers[0]?.key ?? ''}`)}
+              className="text-[14px] font-semibold text-[var(--mute)] hover:text-[var(--ink)]">Find creators who do this</button>
+          </>}>
+          <RankBars rows={d.drivers.map((x) => ({ key: x.key, label: x.label, value: x.lift_pct, sub: `${x.n_with} posts with, ${x.n_without} without` }))}
+            onPick={(k) => setOpen(open === k ? null : k)} />
+          {open && (
+            <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+              {(d.drivers.find((x) => x.key === open)?.shortcodes || []).map((sc) => byCode.get(sc)).filter(Boolean).map((p) =>
+                <PostThumb key={p!.shortcode} post={p!} href={postHref(p!.shortcode)} />)}
+            </div>
+          )}
+        </Block>
+      </div>
+
+      <TopPosts range={range} onAll={() => go('Content')} />
+    </div>
+  )
+}
+
+function KpiSkeleton() {
+  return <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">{Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-[176px] rounded-[26px]" />)}</div>
+}
+
+/** Top and bottom posts on the MetalForge card-carousel, the current card described beside it. */
+function TopPosts({ range, onAll }: { range: Range; onAll: () => void }) {
+  const router = useRouter()
+  const [which, setWhich] = React.useState<'Top 10' | 'Bottom 10'>('Top 10')
+  const [i, setI] = React.useState(0)
+  const q = useQuery({ queryKey: ['ss', 'v2', 'account', 'posts', range], queryFn: () => depthApi.account.posts({ range }), staleTime: 120_000 })
+  const list = (which === 'Top 10' ? q.data?.top10 : q.data?.bottom10) || []
+  const cur = list[Math.min(i, list.length - 1)]
+  return (
+    <Block title="Your best and worst posts" line="Ranked by engagement in this period"
+      right={<Segmented options={['Top 10', 'Bottom 10']} value={which} onChange={(v: string) => { setWhich(v as typeof which); setI(0) }} />}
+      action={<button type="button" onClick={onAll} className="text-[14px] font-semibold underline-offset-4 hover:underline">See every post in a table</button>}>
+      {q.isLoading ? <Skeleton className="h-[320px] rounded-[22px]" /> : list.length < 3 ? <p className="text-[14px] text-[var(--mute)]">Fewer than three posts in this period.</p> : (
+        <div className="grid items-center gap-6 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+          <CardCarousel key={which + range} images={list.map((p) => p.thumb)} onIndexChange={setI} className="h-[400px]" tune={{ hfrac: '0.82' }} />
+          {cur && (
+            <div className="grid content-start gap-3">
+              <div className="flex items-center gap-2"><span className="num">{which === 'Top 10' ? i + 1 : list.length - i}</span><TypeBadge type={TYPE_LABEL[cur.type]} />
+                <span className="text-[13px] text-[var(--mute)]">{fmtDay(cur.posted_at)}</span></div>
+              <p className="line-clamp-2 text-[16px] font-semibold">{cur.caption}</p>
+              <div className="grid grid-cols-3 gap-2">
+                {[['Engagement', `${cur.er_pct}%`], ['Likes', fmtNum(cur.likes)], [cur.views != null ? 'Views' : 'Comments', fmtNum(cur.views ?? cur.comments)]].map(([l, v]) => (
+                  <div key={l} className="rounded-2xl bg-[var(--stage)] p-3"><div className="text-[12px] text-[var(--mute)]">{l}</div><b className="text-[20px] tabular-nums">{v}</b></div>
+                ))}
+              </div>
+              <div><ActionButton label="Open this post" busyLabel="Opening" doneLabel="Opening" resetAfter={1} onAction={() => router.push(postHref(cur.shortcode))} /></div>
+            </div>
+          )}
+        </div>
+      )}
+    </Block>
+  )
+}
+
+/* ── Content ───────────────────────────────────────────────────────────── */
+
+const ANY = 'Any'
+function Content({ range, filter, setFilter }: { range: Range; filter: Partial<PostQuery>; setFilter: (f: Partial<PostQuery>) => void }) {
+  const narrow = useNarrow()
+  const router = useRouter()
+  const p = usePalette()
+  const [view, setView] = React.useState<'Table' | 'Grid'>('Table')
+  const q = useQuery({ queryKey: ['ss', 'v2', 'account', 'posts', range, filter], queryFn: () => depthApi.account.posts({ range, ...filter }), staleTime: 120_000 })
+  const d = q.data
+  const f = (k: keyof PostQuery, v: string) => setFilter({ ...filter, [k]: v === ANY ? undefined : v })
+  const cols: Col<Post>[] = [
+    { key: 'post', label: 'Post', render: (r) => (
+      <span className="flex min-w-[220px] items-center gap-3">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={r.thumb} alt="" className="size-11 rounded-[10px] object-cover" loading="lazy" />
+        <span className="min-w-0"><span className="block truncate font-semibold">{r.caption}</span><span className="text-[12px] text-[var(--mute)]">{r.theme}</span></span>
+      </span>) },
+    { key: 'posted_at', label: 'Date', render: (r) => fmtDay(r.posted_at), sort: (r) => r.posted_at },
+    { key: 'type', label: 'Format', render: (r) => <TypeBadge type={TYPE_LABEL[r.type]} />, sort: (r) => r.type },
+    { key: 'views', label: 'Views', align: 'right', render: (r) => fmtNum(r.views), sort: (r) => r.views ?? -1 },
+    { key: 'likes', label: 'Likes', align: 'right', render: (r) => fmtNum(r.likes), sort: (r) => r.likes },
+    { key: 'comments', label: 'Comments', align: 'right', render: (r) => fmtNum(r.comments), sort: (r) => r.comments },
+    { key: 'er', label: 'ER', align: 'right', render: (r) => <b>{r.er_pct}%</b>, sort: (r) => r.er_pct },
+    { key: 'sent', label: 'Sentiment', align: 'right', render: (r) => r.sentiment ? <span style={{ color: r.sentiment.score >= 50 ? p.good : r.sentiment.score < 20 ? p.bad : undefined }}>{r.sentiment.score > 0 ? '+' : ''}{r.sentiment.score}</span> : '–', sort: (r) => r.sentiment?.score ?? -999 },
+    { key: 'collab', label: 'Collab', render: (r) => (r.collab ? <span className="chip !py-1">@{r.collab_with[0]}</span> : <span className="text-[var(--mute)]">–</span>), sort: (r) => Number(r.collab) },
+    { key: 'lang', label: 'Language', render: (r) => r.language.toUpperCase(), sort: (r) => r.language },
+  ]
+  return (
+    <div className="grid gap-6">
+      <div className="flex flex-wrap items-center gap-2">
+        <SelectMenu label="Format" options={[ANY, 'reel', 'carousel', 'post']} value={filter.type || ANY} onChange={(v: string) => f('type', v)} />
+        <SelectMenu label="Theme" options={[ANY, ...(d?.facets.themes || [])]} value={filter.theme || ANY} onChange={(v: string) => f('theme', v)} />
+        <SelectMenu label="Language" options={[ANY, 'en', 'ar', 'mixed']} value={filter.language || ANY} onChange={(v: string) => f('language', v)} />
+        <SelectMenu label="Collab" options={[ANY, 'true', 'false']} value={filter.collab || ANY} onChange={(v: string) => f('collab', v)} />
+        <div className="ml-auto"><Segmented options={['Table', 'Grid']} value={view} onChange={(v: string) => setView(v as typeof view)} /></div>
+      </div>
+
+      {q.isLoading ? <Skeleton className="h-[420px] rounded-[28px]" /> : q.isError || !d ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : (
+        <>
+          <Block title={`${d.total} posts`} line={d.total ? undefined : 'No posts match these filters in this period.'}>
+            {view === 'Table'
+              ? <div className="max-h-[560px] overflow-y-auto"><SortTable rows={d.items} cols={cols} rowKey={(r) => r.shortcode} onRow={(r) => router.push(postHref(r.shortcode))} initial={{ key: 'posted_at', dir: -1 }} /></div>
+              : <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">{d.items.map((x) => <PostThumb key={x.shortcode} post={x} href={postHref(x.shortcode)} />)}</div>}
+          </Block>
+
+          <div className="grid items-start gap-6 lg:grid-cols-[1.4fr_1fr]">
+            <Block title="When you post, and how it lands" line="Each dot is a post; bigger means more views. Lime dots are outliers.">
+              <TimeScatter points={d.scatter} onPick={(sc) => router.push(postHref(sc))} height={narrow ? 280 : 440} />
+            </Block>
+            <div className="grid gap-6">
+              <Block title="Formats" line="Engagement on the left, number of posts on the right">
+                <div className="grid gap-4 sm:grid-cols-2 sm:gap-2">
+                  <FormatBars rows={d.formats.map((x) => ({ type: x.type, value: x.avg_er }))} metric="Engagement" fmt={(v) => `${v}%`} onPick={(t) => f('type', t)} height={170} />
+                  <FormatBars rows={d.formats.map((x) => ({ type: x.type, value: x.n }))} metric="Posts" fmt={(v) => String(v)} onPick={(t) => f('type', t)} height={170} />
+                </div>
+              </Block>
+              <Block title="Themes" line="Engagement by what the post is about">
+                <RankBars rows={d.themes.map((t) => ({ key: t.theme, label: t.theme, value: t.avg_er, sub: `${t.n} posts` }))} fmt={(v) => `${v}%`}
+                  onPick={(t) => f('theme', t)} />
+              </Block>
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
+
+/* ── Timing ────────────────────────────────────────────────────────────── */
+
+function Timing({ range }: { range: Range }) {
+  const router = useRouter()
+  const q = useQuery({ queryKey: ['ss', 'v2', 'account', 'timing', range], queryFn: () => depthApi.account.timing(range), staleTime: 120_000 })
+  if (q.isLoading) return <Skeleton className="h-[420px] rounded-[28px]" />
+  if (q.isError || !q.data) return <ErrorState error={q.error} onRetry={() => q.refetch()} />
+  const d = q.data
+  return (
+    <div className="grid gap-6">
+      <div className="grid gap-3 sm:grid-cols-3">
+        {d.best_slots.map((s, i) => (
+          <div key={i} className={cn('grid gap-1 rounded-[22px] p-5', i === 0 ? 'bg-[var(--lime)]' : 'bg-[var(--stage)]')}>
+            <span className="text-[13px] font-semibold text-[var(--ink2)]">Best slot {i + 1}</span>
+            <b className="disp text-[30px] font-extrabold leading-none">{WD[s.weekday]} {hh(s.hour)}</b>
+            <span className="text-[13px] text-[var(--ink2)] tabular-nums">{s.avg_er}% engagement, {s.n} post{s.n === 1 ? '' : 's'}</span>
+          </div>
+        ))}
+      </div>
+      <Block title="When your audience engages" line="Average engagement by day and hour (Dubai time). Empty squares: you have not posted then."
+        action={<ActionButton label="Plan posts in these slots" busyLabel="Opening" doneLabel="Opening" resetAfter={1} onAction={() => router.push('/planner/new?slots=best')} />}>
+        <Heatmap grid={d.heatmap} counts={d.counts} best={d.best_slots} />
+      </Block>
+      <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+        <Block title="Cadence" line="Posts a week, and the engagement they got">
+          <CadenceChart rows={d.cadence} />
+        </Block>
+        <Block title="Longest gaps" line="Days without a post">
+          <ul className="grid gap-2">
+            {d.gap_days.map((g) => (
+              <li key={g.from} className="flex items-center justify-between rounded-2xl bg-[var(--stage)] px-4 py-3">
+                <span className="text-[14px] font-semibold">{fmtDay(g.from)} to {fmtDay(g.to)}</span>
+                <b className="tabular-nums">{g.days} days</b>
+              </li>
+            ))}
+            {!d.gap_days.length && <li className="text-[14px] text-[var(--mute)]">No gap longer than four days.</li>}
+          </ul>
+        </Block>
+      </div>
+    </div>
+  )
+}
+
+/* ── Audience ──────────────────────────────────────────────────────────── */
+
+function Audience({ range }: { range: Range }) {
+  const p = usePalette()
+  const router = useRouter()
+  const q = useQuery({ queryKey: ['ss', 'v2', 'account', 'audience', range], queryFn: () => depthApi.account.audience(range), staleTime: 120_000 })
+  if (q.isLoading) return <Skeleton className="h-[420px] rounded-[28px]" />
+  if (q.isError || !q.data) return <ErrorState error={q.error} onRetry={() => q.refetch()} />
+  const d = q.data
+  return (
+    <div className="grid gap-6">
+      <div className="grid gap-6 lg:grid-cols-[1fr_1.4fr]">
+        <Block title="Comment languages" line="What your audience writes in">
+          <SplitBar parts={d.comment_languages.map((l, i) => ({ label: l.lang, value: l.share, color: [p.ink, p.reel, p.carousel, p.neutral][i] || p.neutral }))} />
+        </Block>
+        <Block title="Sentiment over time" line="Share of positive, neutral and negative comments each week">
+          <StackedArea rows={d.sentiment_over_time} keys={[{ key: 'pos', label: 'Positive', color: p.good }, { key: 'neu', label: 'Neutral', color: p.neutral }, { key: 'neg', label: 'Negative', color: p.bad }]} />
+        </Block>
+      </div>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">{d.oauth.map((o) => <OAuthTile key={o.key} label={o.label} />)}</div>
+      <div className="grid gap-6 lg:grid-cols-3">
+        <Block title="Top commenters">
+          <ol className="grid gap-2">{d.top_commenters.map((c, i) => (
+            <li key={c.username} className="flex items-center gap-3"><span className="w-5 text-[12px] font-bold text-[var(--mute)]">{i + 1}</span>
+              <Avatar name={c.username} size={30} /><span className="min-w-0 flex-1 truncate text-[14px] font-semibold">@{c.username}</span><b className="tabular-nums">{c.comments}</b></li>))}
+          </ol>
+        </Block>
+        <Block title="Creators you tagged" line="Already in our database: we can book them"
+          action={<ActionButton label="Find more like them" busyLabel="Opening" doneLabel="Opening" resetAfter={1} onAction={() => router.push('/match?like=tagged')} />}>
+          <ul className="grid gap-2">{d.tagged_creators.map((c) => (
+            <li key={c.username} className="flex items-center gap-3"><Avatar src={c.avatar} name={c.username} size={34} />
+              <span className="min-w-0 flex-1"><span className="block truncate text-[14px] font-semibold">@{c.username}</span>
+                <span className="text-[12px] text-[var(--mute)]">{fmtNum(c.followers)} followers · {c.posts} posts with you</span></span>
+              {c.in_our_db && <span className="chip l !py-1">In our DB</span>}</li>))}
+          </ul>
+        </Block>
+        <Block title="Hashtags" line="Engagement on posts using each">
+          <SortTable dense rows={d.hashtags} rowKey={(r) => r.tag} initial={{ key: 'er', dir: -1 }} cols={[
+            { key: 'tag', label: 'Tag', render: (r) => <span className="font-semibold">{r.tag}</span> },
+            { key: 'posts', label: 'Posts', align: 'right', render: (r) => r.posts, sort: (r) => r.posts },
+            { key: 'er', label: 'ER', align: 'right', render: (r) => `${r.avg_er}%`, sort: (r) => r.avg_er },
+          ]} />
+        </Block>
+      </div>
+    </div>
+  )
+}
+
+/* ── Benchmarks ────────────────────────────────────────────────────────── */
+
+function Benchmarks({ range }: { range: Range }) {
+  const q = useQuery({ queryKey: ['ss', 'v2', 'account', 'benchmarks', range], queryFn: () => depthApi.account.benchmarks(range), staleTime: 300_000 })
+  if (q.isLoading) return <Skeleton className="h-[420px] rounded-[28px]" />
+  if (q.isError || !q.data) return <ErrorState error={q.error} onRetry={() => q.refetch()} />
+  const d = q.data
+  const f = (k: string, v: number | null) => (v == null ? '–' : k === 'er' ? `${v}%` : k === 'growth' ? `${v}%` : k === 'views' ? fmtNum(v) : v.toFixed(1))
+  return (
+    <div className="grid gap-6">
+      <div className="stage grid gap-2 p-6 sm:p-8">
+        <span className="text-[13px] font-semibold text-[var(--mute)]">Against {d.peer_basis.n} similar brands: {d.peer_basis.category}, {d.peer_basis.country}, {d.peer_basis.size_band} followers</span>
+        <p className="disp text-[24px] font-extrabold leading-tight sm:text-[30px]">{d.rank_line}</p>
+      </div>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {d.gauges.map((g) => (
+          <div key={g.key} className="card p-5"><Gauge percentile={g.percentile} label={g.label || g.key} value={f(g.key, g.value)} median={f(g.key, g.peer_median)} /></div>
+        ))}
+      </div>
+      <Block title="Similar brands" line="Sorted by engagement. Your row is highlighted.">
+        <SortTable rows={d.peers} rowKey={(r) => r.username} initial={{ key: 'er', dir: -1 }} cols={[
+          { key: 'brand', label: 'Brand', render: (r) => (
+            <span className={cn('flex items-center gap-3', r.is_you && 'font-bold')}><Avatar src={r.logo} name={r.full_name} size={30} />
+              <span><span className="block">{r.full_name}</span><span className="text-[12px] font-normal text-[var(--mute)]">@{r.username}</span></span>
+              {r.is_you && <span className="chip l !py-0.5">You</span>}</span>) },
+          { key: 'followers', label: 'Followers', align: 'right', render: (r) => fmtNum(r.followers), sort: (r) => r.followers },
+          { key: 'er', label: 'ER', align: 'right', render: (r) => `${r.er_pct}%`, sort: (r) => r.er_pct },
+          { key: 'growth', label: 'Growth', align: 'right', render: (r) => (r.growth_pct == null ? '–' : `${r.growth_pct}%`), sort: (r) => r.growth_pct ?? -99 },
+          { key: 'ppw', label: 'Posts a week', align: 'right', render: (r) => r.posts_per_week, sort: (r) => r.posts_per_week },
+        ]} />
+      </Block>
+    </div>
+  )
+}
+

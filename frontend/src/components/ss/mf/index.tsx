@@ -23,6 +23,7 @@ export const ProgressButton = dynamic<ComponentProps<typeof IxT.ProgressButton>>
 export const SelectMenu = dynamic<ComponentProps<typeof IxT.SelectMenu>>(() => ix().then((m) => m.SelectMenu), { ssr: false })
 export const QuantityStepper = dynamic<ComponentProps<typeof IxT.QuantityStepper>>(() => ix().then((m) => m.QuantityStepper), { ssr: false })
 export const TabBar = dynamic<ComponentProps<typeof IxT.TabBar>>(() => ix().then((m) => m.TabBar), { ssr: false })
+export const PopoverMenu = dynamic<ComponentProps<typeof IxT.PopoverMenu>>(() => ix().then((m) => m.PopoverMenu), { ssr: false })
 export const Toast = dynamic<ComponentProps<typeof IxT.Toast>>(() => ix().then((m) => m.Toast), { ssr: false })
 
 export const AuroraBorder = dynamic<ComponentProps<typeof ShT.AuroraBorder>>(() => sh().then((m) => m.AuroraBorder), { ssr: false })
