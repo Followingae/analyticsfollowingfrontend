@@ -17,7 +17,7 @@
   --reel: #7d9bf5; --reel-t: #1b2547; --car: #3fd0b8; --car-t: #0f2e2a; --story: #ec7cc2; --story-t: #36152b; --post: #f39a55; --post-t: #3a2412;
   --shadow: 0 0 0 1px var(--border);
 }
-.ss .chip.l, .ss [class*="bg-[var(--lime)]"], .ss .on-lime { color: #0d0f12; }
+.ss .chip.l, .ss [class*="bg-[var(--lime)]"], .ss .on-lime { color: #0d0f12; --ink: #0d0f12; --ink2: #3a3f47; --mute: #4f5a1f; }
 .ss h1, .ss h2, .ss h3, .ss .disp, .ss .rc b { font-family: var(--font-inter-tight), "Inter Tight", var(--font-inter), Inter, system-ui, sans-serif; letter-spacing: -0.03em; }
 .ss svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .ss .card { background: var(--bg); border-radius: 28px; box-shadow: var(--shadow); }

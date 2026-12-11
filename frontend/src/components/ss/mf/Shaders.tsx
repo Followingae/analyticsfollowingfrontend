@@ -51,7 +51,7 @@ export function RidgeCard({ children, lime = false, className }: { children: Rea
   const still = useReducedMotion()
   const dark = useIsDark()
   const c = dark
-    ? (lime ? { front: '#23290f', mid: '#6f8a1c', base: '#2c3412' } : { front: '#1c1c1c', mid: '#2e2f2c', base: '#232323' })
+    ? (lime ? { front: '#23290f', mid: '#6f8a1c', base: '#2c3412', sheet: '#181818' } : { front: '#1c1c1c', mid: '#2e2f2c', base: '#232323', sheet: '#181818' })
     : (lime ? { front: '#f6fbe2', mid: '#d7f25c', base: '#eef7c4' } : { front: '#ffffff', mid: '#e6e7e1', base: '#f4f4f1' })
   if (still) {
     return <div className={className} style={{ background: c.front, borderRadius: 26, border: '1px solid var(--line)' }}>{children}</div>
