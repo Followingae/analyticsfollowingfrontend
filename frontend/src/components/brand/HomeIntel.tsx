@@ -311,7 +311,7 @@ function FirstRun({ i, readOnly }: { i: Intel; readOnly: boolean }) {
         </div>
       </article>
 
-      <article className="flex flex-col gap-3 rounded-[24px] border bg-card p-5 sm:p-6 md:col-span-2 lg:col-span-1">
+      <article className="flex flex-col gap-3 self-start rounded-[24px] border bg-card p-5 sm:p-6 md:col-span-2 lg:col-span-1">
         <span className="text-[15px] font-semibold tracking-[-0.01em]">Three steps to your first insight</span>
         <ol className="grid gap-2">
           {steps.map((st) => (
@@ -328,7 +328,12 @@ function FirstRun({ i, readOnly }: { i: Intel; readOnly: boolean }) {
             </li>
           ))}
         </ol>
-        <span className="mt-auto text-[12px] leading-snug text-muted-foreground">Free, about three minutes. Read-only: we never post for you.</span>
+        <div className="grid gap-2 border-t pt-3">
+          <span className="text-[12px] font-semibold text-muted-foreground">Your report unlocks</span>
+          <span className="flex flex-wrap gap-1.5">{LOCKED.map((k) => { const I = ICON[k]; return (
+            <span key={k} title={moduleInfo(k).title} className="inline-flex size-9 items-center justify-center rounded-full bg-muted text-muted-foreground"><I className="size-4" strokeWidth={1.9} /></span>) })}</span>
+        </div>
+        <span className="text-[12px] leading-snug text-muted-foreground">Free, about three minutes. Read-only: we never post for you.</span>
       </article>
 
       <div className="grid gap-4 sm:grid-cols-2 md:col-span-2 lg:col-span-4 lg:grid-cols-5">

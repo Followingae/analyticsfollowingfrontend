@@ -181,7 +181,7 @@ export function BrandHome() {
     <div className="flex min-h-[calc(100dvh-5rem)] w-full flex-col gap-6 p-4 sm:p-6">
       <ShellHeader
         lead={`${greetingWord()},`}
-        accent={company || 'welcome back'}
+        accent={company || (firstRun ? 'welcome' : 'welcome back')}
         right={tier && !viewer ? (
           <span className="inline-flex h-9 items-center gap-1.5 rounded-full border bg-card px-3.5 text-[13px] font-medium">
             <Crown className="size-3.5" strokeWidth={1.75} />{tier}
