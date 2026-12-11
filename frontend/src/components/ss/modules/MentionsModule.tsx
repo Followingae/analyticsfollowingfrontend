@@ -2,6 +2,7 @@
 
 /** /mentions: Free mentions. Creators who posted about the brand without being paid. */
 import * as React from 'react'
+import { MentionsDepth } from './mentions/MentionsDepth'
 import { useQuery } from '@tanstack/react-query'
 import { ssApi, compactNum, dirhams, type Mention } from '@/services/ssApi'
 import { cn } from '@/lib/utils'
@@ -10,13 +11,14 @@ import { ActionButton, DarkroomCard, Segmented, ssToast } from '../mf'
 import { Avatar, EmptyState, ErrorState, Icon, ModuleGate, SectionTitle, TypeBadge, UpsellCard, handleSsError, Write } from '../ui'
 
 export function MentionsModule() {
-  return <ModuleGate moduleKey="mentions">{() => <MentionsBody />}</ModuleGate>
+  return <ModuleGate moduleKey="mentions">{() => <MentionsDepth />}</ModuleGate>
 }
 
 const FILTERS = ['All', 'Reels', 'Posts', 'Stories'] as const
 const typeOf = (t: Mention['type']) => (t === 'reel' ? 'Reel' : t === 'story' ? 'Story' : 'Post') as 'Reel' | 'Story' | 'Post'
 
-function MentionsBody() {
+/** v1 body, kept until v2 is live everywhere. */
+export function MentionsBodyV1() {
   const q = useQuery({ queryKey: ['ss', 'mentions'], queryFn: ssApi.mentions.list })
   const [filter, setFilter] = React.useState<string>('All')
   const [picked, setPicked] = React.useState<Set<string>>(new Set())

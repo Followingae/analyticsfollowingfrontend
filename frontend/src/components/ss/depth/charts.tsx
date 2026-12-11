@@ -194,10 +194,21 @@ export function CadenceChart({ rows, height = 220 }: { rows: { week: string; pos
 }
 
 /** Stacked share over time (sentiment, formats, share of voice). */
-export function StackedArea({ rows, keys, height = 220, pct = true }: {
-  rows: Record<string, number | string>[]; keys: { key: string; label: string; color: string }[]; height?: number; pct?: boolean
+export function StackedArea({ rows, keys, height = 220, pct = true, bars = false }: {
+  rows: Record<string, number | string>[]; keys: { key: string; label: string; color: string }[]; height?: number; pct?: boolean; bars?: boolean
 }) {
   const p = usePalette()
+  if (bars) return (
+    <ResponsiveContainer width="99%" height={height}>
+      <BarChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+        <CartesianGrid vertical={false} stroke={p.grid} />
+        <XAxis dataKey="week" tickFormatter={fmtDay} tick={axisTick(p)} axisLine={false} tickLine={false} minTickGap={24} />
+        <YAxis allowDecimals={false} tickFormatter={(v: number) => fmtNum(v)} tick={axisTick(p)} axisLine={false} tickLine={false} width={32} />
+        <Tooltip content={<Tip labelFmt={fmtDay} fmt={(v: number) => fmtNum(v)} />} cursor={{ fill: p.grid }} />
+        {keys.map((k, i) => <Bar key={k.key} dataKey={k.key} name={k.label} stackId="1" fill={k.color} radius={i === keys.length - 1 ? [6, 6, 0, 0] : 0} maxBarSize={28} isAnimationActive={false} />)}
+      </BarChart>
+    </ResponsiveContainer>
+  )
   return (
     <ResponsiveContainer width="99%" height={height}>
       <AreaChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 0 }} stackOffset={pct ? 'expand' : 'none'}>

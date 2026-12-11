@@ -70,7 +70,7 @@ export function Delta({ pct, invert = false, className }: { pct: number | null |
 }
 
 export function fmtKpi(k: Pick<Kpi, 'value' | 'unit'>) {
-  if (k.value == null) return '–'
+  if (k.value == null) return 'Not yet'
   switch (k.unit) {
     case 'pct': return `${k.value.toFixed(2)}%`
     case 'per_week': return k.value.toFixed(1)
@@ -80,7 +80,7 @@ export function fmtKpi(k: Pick<Kpi, 'value' | 'unit'>) {
   }
 }
 
-const REASON: Record<string, string> = { no_reels_in_period: 'No Reels in this period' }
+const REASON: Record<string, string> = { no_reels_in_period: 'No Reels in this period', no_video_mentions: 'No video mentions in this period', no_comments_read: 'Comments are read weekly' }
 
 /** KPI on a MetalForge ridge-card: value, change, percentile among peers, sparkline. */
 export function KpiCard({ k, lime = false, sub }: { k: Kpi; lime?: boolean; sub?: string }) {
