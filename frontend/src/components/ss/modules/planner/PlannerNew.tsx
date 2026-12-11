@@ -338,6 +338,11 @@ function StepReview({ s, cost, end, onStart }: { s: Setup; cost: number; end?: s
 
 /* ── generation, seen working ──────────────────────────────────────────── */
 
+/* Step names short enough to fit their row, so the waypoints never truncate and repeat them. */
+const SHORT: Record<string, string> = { reading_posts: 'Reading your posts', finding_lifts: 'What lifts reach', placing_dates: 'Placing key dates', drafting: 'Drafting posts', checking_mix: 'Checking the mix' }
+
+const VERB: Record<string, string> = { reading_posts: 'Reading', finding_lifts: 'Comparing', placing_dates: 'Placing', drafting: 'Writing', checking_mix: 'Checking' }
+
 function Generating({ jobId, setup }: { jobId: string; setup: Setup }) {
   const router = useRouter()
   const qc = useQueryClient()
@@ -354,9 +359,9 @@ function Generating({ jobId, setup }: { jobId: string; setup: Setup }) {
     followJob<DraftPartial, PlanJobResult>(jobId, (j) => {
       setJob(j)
       const a = api.current; if (!a) return
-      if (!begun) { a.begin('Drafting your plan', j.steps.map((x) => x.label)); begun = true }
+      if (!begun) { a.begin('Drafting your plan', j.steps.map((x) => SHORT[x.key] || x.label)); begun = true }
       for (const st of j.steps) {
-        if (st.state !== 'todo' && !seen.has(st.key)) { seen.add(st.key); a.step(st.label) }
+        if (st.state !== 'todo' && !seen.has(st.key)) { seen.add(st.key); a.step(VERB[st.key] || 'Working') }
         if (st.detail && !logged.has(st.key + st.detail) && st.key !== 'drafting') { logged.add(st.key + st.detail); a.log(st.detail) }
       }
       if (j.status === 'done') { a.done(); qc.invalidateQueries({ queryKey: ['ss', 'planner'] }); invalidate(); ssToast('Your plan is ready') }
@@ -381,13 +386,13 @@ function Generating({ jobId, setup }: { jobId: string; setup: Setup }) {
   return (
     <div className="grid gap-6">
       <Crumbs items={[{ label: 'Content Planner', href: '/planner' }, { label: 'New plan' }, { label: 'Drafting' }]} />
-      <div className="grid items-start gap-6 lg:grid-cols-[400px_minmax(0,1fr)]">
-        <aside className="card grid min-w-0 gap-4 overflow-hidden p-5 lg:sticky lg:top-6">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[380px_minmax(0,1fr)]">
+        <aside className="card grid min-w-0 gap-4 overflow-hidden p-5 xl:sticky xl:top-6">
           <div className="grid gap-1">
             <span className="text-[13px] font-semibold text-[var(--mute)]">{done ? 'Done' : failed ? 'Stopped' : 'Working'}</span>
             <b className="disp text-[24px] font-extrabold leading-tight">{done ? `${total} posts drafted` : drafting?.state === 'active' ? `Drafted ${items.length} posts` : 'Reading your account'}</b>
           </div>
-          <AgentWaypoints onReady={(a: WaypointsApi) => { api.current = a; setReady(true) }} className="min-h-[300px]" width={narrow ? 300 : 352} />
+          <AgentWaypoints onReady={(a: WaypointsApi) => { api.current = a; setReady(true) }} className="min-h-[300px]" width={narrow ? 300 : 340} />
           {latest && !done && (
             <div key={latest.pid} className="stage grid gap-1 p-3 animate-in fade-in slide-in-from-bottom-1">
               <span className="flex items-center gap-2 text-[12px] font-semibold text-[var(--mute)]"><FormatDot type={latest.type} />{FORMAT_LABEL[latest.type]}, {fmtShort(latest.date)} {latest.time}</span>

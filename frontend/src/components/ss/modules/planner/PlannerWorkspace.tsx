@@ -10,19 +10,18 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ChevronLeft, ChevronRight, PanelRightClose, PanelRightOpen, Plus, RefreshCw, Sparkles, UserPlus } from 'lucide-react'
+import { Bookmark, ChevronLeft, ChevronRight, Heart, MessageCircle, PanelRightClose, PanelRightOpen, Plus, RefreshCw, Send, Sparkles, UserPlus } from 'lucide-react'
+import { ssApi } from '@/services/ssApi'
 import { cn } from '@/lib/utils'
 import {
   plannerApi, addDays, fmtShort, parse, weekStart, ymd, DAYS, MONTHS, FORMAT_LABEL, FORMAT_PLURAL, STATUSES, STATUS_LABEL,
   type Format, type ItemsResponse, type ItemStatus, type PlanItemV2, type Slot,
 } from '@/services/ssPlanner'
-import { ActionButton, CardCarousel, Segmented, ssToast } from '../../mf'
-import { useIsDark } from '../../mf/theme'
-import { planCardImage } from '../../canvasCards'
+import { ActionButton, Segmented, ssToast } from '../../mf'
 import { ExportMenu } from '../../depth/kit'
 import { fmtNum } from '../../depth/charts'
 import { Avatar, useReadOnly } from '../../ui'
-import { FormatDot, FORMAT_VAR } from './bits'
+import { FormatDot, FormatIcon, FORMAT_INK, FORMAT_VAR } from './bits'
 import { PostEditor } from './PostEditor'
 
 const VIEWS = ['Week', 'Month', 'Quarter', 'Year', 'Preview'] as const
@@ -44,7 +43,7 @@ export function PlannerWorkspace({ data }: { data: ItemsResponse }) {
   const params = typeof window === 'undefined' ? new URLSearchParams() : new URLSearchParams(window.location.search)
   const [view, setView] = React.useState<View>(() => (VIEWS.find((v) => v.toLowerCase() === params.get('view2')) || 'Week'))
   const [anchor, setAnchor] = React.useState(() => params.get('at') || todayStr())
-  const [rail, setRail] = React.useState(() => params.get('rail') !== '0')
+  const [rail, setRail] = React.useState(() => (params.get('rail') ? params.get('rail') !== '0' : typeof window !== 'undefined' && window.innerWidth >= 1600))
   const [open, setOpen] = React.useState<string | null>(() => params.get('post'))
   const [fmt, setFmt] = React.useState<Record<Format, boolean>>({ reel: true, carousel: true, post: true, story: true })
   const [st, setSt] = React.useState<Record<ItemStatus, boolean>>({ draft: true, approved: true, in_brief: true, produced: true, posted: true })
@@ -109,6 +108,7 @@ export function PlannerWorkspace({ data }: { data: ItemsResponse }) {
         </div>
       </div>
 
+      {!rail && <HealthBar planId={planId} onOpen={() => setRail(true)} />}
       <div className={cn('grid grid-cols-[minmax(0,1fr)] items-start gap-5', rail && 'lg:grid-cols-[minmax(0,1fr)_300px]')}>
         <div key={view} className="min-w-0 animate-in fade-in duration-300">
           {view === 'Week' && <WeekView wk={wk} items={items} slots={slots.data?.items || []} onOpen={setOpen} onMove={readOnly ? undefined : move} />}
@@ -149,7 +149,7 @@ function WeekView({ wk, items, slots, onOpen, onMove }: {
         const nowAt = isToday ? list.findIndex((i) => i.time > now) : -1
         return (
           <section key={date} onDragOver={(e) => { if (onMove) { e.preventDefault(); setOver(date) } }} onDragLeave={() => setOver((o) => (o === date ? null : o))} onDrop={drop(date)}
-            className={cn('grid min-h-[140px] content-start gap-2 rounded-[18px] p-2 transition-colors md:min-h-[560px]',
+            className={cn('grid min-h-[140px] content-start gap-2 rounded-[18px] p-2 transition-colors md:min-h-[420px]',
                           over === date ? 'bg-[var(--lime)]/40 ring-2 ring-[var(--ink)]' : isToday ? 'bg-[var(--stage)] ring-1 ring-[var(--ink)]/20' : 'bg-[var(--stage)]/60', past && 'opacity-80')}>
             <header className="flex items-baseline justify-between px-1 pt-1">
               <span className="text-[12px] font-semibold text-[var(--mute)]">{name}</span>
@@ -195,6 +195,11 @@ export function PostCard({ it, onOpen, draggable, compact }: { it: PlanItemV2; o
     <button type="button" draggable={draggable} onDragStart={(e) => { e.dataTransfer.setData('text/plain', it.id); e.dataTransfer.effectAllowed = 'move' }} onClick={onOpen}
       className={cn('group grid w-full gap-2 overflow-hidden rounded-[14px] border border-[var(--line)] bg-[var(--bg)] p-2 text-left shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-all hover:-translate-y-0.5 hover:border-[var(--ink)] hover:shadow-md',
                     draggable && 'cursor-grab active:cursor-grabbing', it.key_date && 'ring-1 ring-[var(--ink)]/40')}>
+      {!compact && !it.thumb && (
+        <div className="grid h-[56px] place-items-center rounded-[10px]" style={{ background: FORMAT_INK[it.type], color: FORMAT_VAR[it.type] }}>
+          <FormatIcon type={it.type} className="size-5" />
+        </div>
+      )}
       {!compact && it.thumb && (
         <div className="relative h-[84px] overflow-hidden rounded-[10px] bg-[var(--stage)]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -204,7 +209,7 @@ export function PostCard({ it, onOpen, draggable, compact }: { it: PlanItemV2; o
         </div>
       )}
       <span className="flex items-center gap-1.5 text-[11px] font-semibold text-[var(--mute)]">
-        <FormatDot type={it.type} />{FORMAT_LABEL[it.type]}<span className="ml-auto tabular-nums">{it.time}</span>
+        <FormatDot type={it.type} /><span className="truncate">{FORMAT_LABEL[it.type]}</span><span className="ml-auto shrink-0 tabular-nums">{it.time}</span>
       </span>
       <b className="line-clamp-3 text-[13px] leading-snug">{it.title}</b>
       {it.key_date && <span className="w-fit rounded-full bg-[var(--ink)] px-2 py-0.5 text-[10px] font-bold text-[var(--bg)]">{it.key_date}</span>}
@@ -212,10 +217,11 @@ export function PostCard({ it, onOpen, draggable, compact }: { it: PlanItemV2; o
         <span className={cn('rounded-full px-2 py-0.5 text-[10px] font-bold', STATUS_TONE[it.status])}>{STATUS_LABEL[it.status]}</span>
         {it.creator ? <Avatar src={it.creator.avatar} name={it.creator.username} size={18} />
           : it.collab_slot ? <span className="inline-flex items-center gap-1 rounded-full border border-dashed border-[var(--ink)] px-1.5 py-0.5 text-[10px] font-bold"><UserPlus className="size-3" />Creator</span> : null}
-        {it.status === 'posted' && vs != null ? (
-          <span className={cn('ml-auto text-[10px] font-bold tabular-nums', vs >= 0 ? 'text-[var(--good)]' : 'text-[#e5484d]')}>{vs >= 0 ? '+' : ''}{vs}% vs forecast</span>
-        ) : pv ? <span className="ml-auto text-[10px] font-semibold text-[var(--mute)] tabular-nums">~{fmtNum(pv.value)} {pv.metric === 'views' ? 'views' : 'eng.'}</span> : null}
       </span>
+      {/* On its own line, so a narrow day column never clips it. */}
+      {it.status === 'posted' && vs != null
+        ? <span className={cn('text-[10px] font-bold tabular-nums', vs >= 0 ? 'text-[var(--good)]' : 'text-[#e5484d]')}>{vs >= 0 ? '+' : ''}{vs}% vs forecast</span>
+        : pv ? <span className="text-[10px] font-semibold text-[var(--mute)] tabular-nums">About {fmtNum(pv.value)} {pv.metric === 'views' ? 'views' : 'engagements'}</span> : null}
     </button>
   )
 }
@@ -298,37 +304,98 @@ function Heat({ from, months, items, onPick }: { from: string; months: number; i
   )
 }
 
-/* ── preview: the week as it will look, one card at a time ─────────────── */
+/* ── preview: the week as it will look on Instagram, phone by phone ───── */
 
 function Preview({ wk, items, onOpen, onWeek }: { wk: string; items: PlanItemV2[]; onOpen: (id: string) => void; onWeek: (n: number) => void }) {
-  const dark = useIsDark()
-  const [i, setI] = React.useState(0)
+  const acct = useQuery({ queryKey: ['ss', 'account', 'status'], queryFn: ssApi.account.status, staleTime: 300_000 })
+  const handle = acct.data?.username || 'yourbrand'
   const list = items.filter((x) => x.week_start === wk || weekStart(x.date) === wk).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))
-  const images = React.useMemo(() => (typeof document === 'undefined' ? [] : list.map((p) => planCardImage({ id: p.id, date: p.date, time: p.time, type: FORMAT_LABEL[p.type] as never, title: p.title, caption: p.caption, why: p.why, status: p.status === 'posted' ? 'approved' : (p.status as never) }, dark))),
-    [list.map((m) => m.id + m.title + m.date).join('|'), dark]) // eslint-disable-line react-hooks/exhaustive-deps
-  React.useEffect(() => setI(0), [wk])
+  const [i, setI] = React.useState(0)
+  const row = React.useRef<HTMLDivElement>(null)
+  React.useEffect(() => { setI(0); row.current?.scrollTo({ left: 0 }) }, [wk])
+  const go = (k: number) => {
+    const n = Math.max(0, Math.min(list.length - 1, k)); setI(n)
+    const el = row.current?.children[n] as HTMLElement | undefined
+    el?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' })
+  }
+  const onScroll = () => {
+    const r = row.current; if (!r) return
+    const mid = r.scrollLeft + r.clientWidth / 2
+    let best = 0, d = Infinity
+    Array.from(r.children).forEach((c, k) => { const e = c as HTMLElement; const x = Math.abs(e.offsetLeft + e.offsetWidth / 2 - mid); if (x < d) { d = x; best = k } })
+    setI(best)
+  }
   const cur = list[Math.min(i, list.length - 1)]
   if (!list.length) return <div className="card grid place-items-center gap-3 p-10 text-center"><b className="text-[18px]">Nothing planned this week</b><p className="text-[14px] text-[var(--mute)]">Use the arrows to move to a week with posts.</p></div>
   return (
-    <div className="card grid items-center gap-6 p-4 sm:p-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-      <div className="relative">
-        <CardCarousel key={wk + dark} images={images} onIndexChange={setI} className="h-[460px]" tune={{ hfrac: '0.8' }} />
-        <button type="button" aria-label="Previous week" onClick={() => onWeek(-1)} className="absolute left-2 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-[var(--bg)] shadow-md"><ChevronLeft className="size-5" /></button>
-        <button type="button" aria-label="Next week" onClick={() => onWeek(1)} className="absolute right-2 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-[var(--bg)] shadow-md"><ChevronRight className="size-5" /></button>
-      </div>
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <section className="card grid min-w-0 gap-4 p-4 sm:p-5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[13px] font-semibold text-[var(--mute)]">{i + 1} of {list.length} this week, as your followers will see them</span>
+          <span className="flex gap-1.5">
+            <button type="button" aria-label="Previous post" onClick={() => (i > 0 ? go(i - 1) : onWeek(-1))} className="grid size-10 place-items-center rounded-full border border-[var(--line)] hover:border-[var(--ink)]"><ChevronLeft className="size-4" /></button>
+            <button type="button" aria-label="Next post" onClick={() => (i < list.length - 1 ? go(i + 1) : onWeek(1))} className="grid size-10 place-items-center rounded-full border border-[var(--line)] hover:border-[var(--ink)]"><ChevronRight className="size-4" /></button>
+          </span>
+        </div>
+        <div ref={row} onScroll={onScroll} className="flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth px-[calc(50%-150px)] pb-2 [scrollbar-width:none]">
+          {list.map((p, k) => <Phone key={p.id} p={p} handle={handle} avatar={acct.data?.avatar ?? null} active={k === i} onClick={() => (k === i ? onOpen(p.id) : go(k))} />)}
+        </div>
+      </section>
       {cur && (
-        <div className="grid content-start gap-3">
-          <span className="text-[13px] font-semibold text-[var(--mute)]">{i + 1} of {list.length} this week</span>
+        <aside className="card grid content-start gap-3 p-5 xl:sticky xl:top-[84px]">
           <span className="flex flex-wrap items-center gap-2 text-[13px] font-semibold"><FormatDot type={cur.type} />{FORMAT_LABEL[cur.type]}, {parse(cur.date).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })} at {cur.time}
             <span className={cn('rounded-full px-2 py-0.5 text-[11px] font-bold', STATUS_TONE[cur.status])}>{STATUS_LABEL[cur.status]}</span></span>
           <h3 className="disp text-[24px] font-extrabold leading-tight">{cur.title}</h3>
-          <p className="text-[14px] leading-relaxed">{cur.caption}</p>
-          <p className="flex gap-2 rounded-2xl bg-[var(--lime)] p-3 text-[13px] font-semibold text-[#111]"><Sparkles className="mt-0.5 size-4 shrink-0" />{cur.why}</p>
+          {cur.why && <p className="flex gap-2 rounded-2xl bg-[var(--lime)] p-3 text-[13px] font-semibold text-[#111]"><Sparkles className="mt-0.5 size-4 shrink-0" />{cur.why}</p>}
           {cur.predicted && <p className="text-[13px] text-[var(--mute)]">Forecast <b className="text-[var(--ink)]">{fmtNum(cur.predicted.low)} to {fmtNum(cur.predicted.high)} {cur.predicted.metric}</b>, from {cur.predicted.basis || 'your own posts'}</p>}
           <div><ActionButton label="Edit this post" busyLabel="Opening" doneLabel="Opening" resetAfter={0.6} onAction={() => onOpen(cur.id)} /></div>
-        </div>
+        </aside>
       )}
     </div>
+  )
+}
+
+/** One planned post as an Instagram post on a phone: header, the image or a format tile, actions, caption. */
+function Phone({ p, handle, avatar, active, onClick }: { p: PlanItemV2; handle: string; avatar: string | null; active: boolean; onClick: () => void }) {
+  const tall = p.type === 'reel' || p.type === 'story'
+  return (
+    <button type="button" onClick={onClick} aria-current={active}
+      className={cn('grid w-[300px] shrink-0 snap-center content-start overflow-hidden rounded-[30px] border-[6px] bg-[var(--bg)] text-left transition-all duration-300',
+                    active ? 'border-[var(--ink)] shadow-xl' : 'scale-[0.94] border-[var(--line)] opacity-70')}>
+      <span className="flex items-center gap-2 px-3 py-2.5">
+        <Avatar src={avatar} name={handle} size={28} />
+        <b className="truncate text-[13px]">{handle}</b>
+        {p.creator && <span className="truncate text-[12px] text-[var(--mute)]">with @{p.creator.username}</span>}
+        <span className="ml-auto text-[11px] font-semibold text-[var(--mute)]">{FORMAT_LABEL[p.type]}</span>
+      </span>
+      <span className={cn('relative block w-full overflow-hidden', tall ? 'aspect-[4/5]' : 'aspect-square')} style={{ background: FORMAT_INK[p.type] }}>
+        {p.thumb
+          ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={p.thumb.url} alt="" className="absolute inset-0 size-full object-cover" loading="lazy" />
+          : <span className="absolute inset-0 grid place-items-center gap-2 p-6 text-center" style={{ color: FORMAT_VAR[p.type] }}>
+              <span className="grid justify-items-center gap-3"><FormatIcon type={p.type} className="size-9" /><b className="disp text-[20px] leading-tight text-[var(--ink)]">{p.title}</b></span>
+            </span>}
+        {!p.thumb?.posted && <span className="absolute left-2.5 top-2.5 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-bold text-white">{p.thumb ? 'Like this' : 'To shoot'}</span>}
+      </span>
+      <span className="flex items-center gap-3 px-3 pt-2.5 text-[var(--ink)]"><Heart className="size-5" /><MessageCircle className="size-5" /><Send className="size-5" /><Bookmark className="ml-auto size-5" /></span>
+      <span className="line-clamp-3 px-3 pb-3 pt-1.5 text-[13px] leading-snug"><b>{handle}</b> {p.caption || p.title}</span>
+    </button>
+  )
+}
+
+/* ── plan health as a slim bar, when the side panel is closed ──────────── */
+
+function HealthBar({ planId, onOpen }: { planId?: string; onOpen: () => void }) {
+  const h = useQuery({ queryKey: ['ss', 'planner', 'v2', 'health', planId], queryFn: () => plannerApi.health(planId), enabled: !!planId, staleTime: 60_000 })
+  const hd = h.data
+  if (!hd) return null
+  return (
+    <button type="button" onClick={onOpen} className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-[18px] bg-[var(--stage)] px-4 py-2.5 text-left text-[12px] hover:ring-1 hover:ring-[var(--ink)]">
+      <span className="flex items-center gap-2"><b className="text-[13px]">Plan health</b><b className="disp text-[18px] tabular-nums">{hd.score}</b><span className="text-[var(--mute)]">/100</span></span>
+      <span className="hidden h-1.5 w-28 overflow-hidden rounded-full bg-[var(--bg)] sm:block"><span className="block h-full rounded-full bg-[var(--lime)]" style={{ width: `${hd.score}%` }} /></span>
+      {(['reel', 'carousel', 'post'] as Format[]).map((t) => <span key={t} className="flex items-center gap-1.5 font-semibold"><FormatDot type={t} />{FORMAT_PLURAL[t]} {Math.round((hd.format_mix.plan[t] || 0) * 100)}%</span>)}
+      <span className="text-[var(--mute)]"><b className="text-[var(--ink)]">{hd.cadence.plan_per_week}</b> feed posts a week</span>
+      <span className="ml-auto inline-flex items-center gap-1 font-semibold text-[var(--mute)]"><PanelRightOpen className="size-4" />Filters and key dates</span>
+    </button>
   )
 }
 
