@@ -22,7 +22,7 @@ export const CREATORS: Record<string, Omit<SelectedCreator, 'source' | 'added_at
   'cr-11': { profile_id: 'cr-11', username: 'yasmin.snacks', full_name: 'Yasmin', avatar: av(41), followers: 19000 },
   'cr-12': { profile_id: 'cr-12', username: 'dxb.food.run', full_name: 'Faisal', avatar: av(14), followers: 120000 },
 }
-let tray: SelectedCreator[] = SCENE === 'trayempty' ? [] : (['cr-1', 'cr-2', 'cr-3'] as const).map((id, k) => ({ ...CREATORS[id], source: (['match', 'competitor', 'mention'] as const)[k], added_at: '2026-12-10T10:00:00+04:00' }))
+let tray: SelectedCreator[] = SCENE === 'trayempty' ? [] : (['cr-7', 'cr-9', 'cr-10'] as const).map((id, k) => ({ ...CREATORS[id], source: (['match', 'competitor', 'mention'] as const)[k], added_at: '2026-12-10T10:00:00+04:00' }))
 const trayOut = () => ({ items: tray, count: tray.length })
 
 const SELL: Record<string, Record<string, number>> = {

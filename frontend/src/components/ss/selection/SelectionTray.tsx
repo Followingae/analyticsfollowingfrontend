@@ -92,6 +92,7 @@ function PricingSheet({ open, onClose, items }: { open: boolean; onClose: () => 
   const send = async () => {
     const r = await pricingApi.create(Object.values(lines).map((l) => ({ ...l, notes: l.notes || null })), note || undefined)
     qc.setQueryData(TRAY_KEY, { items: [], count: r.count })
+    qc.invalidateQueries({ queryKey: TRAY_KEY })
     qc.invalidateQueries({ queryKey: ['ss', 'pricing'] })
     setSent({ id: r.id, names: items.map((c) => `@${c.username}`).join(', '), by: new Date(r.expected_by).toLocaleString('en-GB', { weekday: 'long', hour: '2-digit', minute: '2-digit' }) })
     setPlay((p) => p + 1)
@@ -106,7 +107,7 @@ function PricingSheet({ open, onClose, items }: { open: boolean; onClose: () => 
             <header className="flex items-start justify-between gap-3">
               <div className="grid gap-1">
                 <SheetTitle className="disp text-[26px] font-extrabold leading-tight">{sent ? 'Sent to Following' : `Get pricing for ${items.length || 'your'} creator${items.length === 1 ? '' : 's'}`}</SheetTitle>
-                <SheetDescription className="text-[14px] text-[var(--mute)]">{sent ? `Your quote by ${sent.by}. Free; no credits used.` : 'Tell us what you need from each. Our team checks availability and sends one quote at the creators’ prices.'}</SheetDescription>
+                <SheetDescription className="text-[14px] text-[var(--mute)]">{sent ? `Your quote by ${sent.by}. Free; no credits used.` : 'Tell us what you need from each. Our team checks availability and sends one quote.'}</SheetDescription>
               </div>
               <button type="button" aria-label="Close" onClick={close} className="grid size-9 shrink-0 place-items-center rounded-full bg-[var(--stage)]"><X className="size-4" /></button>
             </header>

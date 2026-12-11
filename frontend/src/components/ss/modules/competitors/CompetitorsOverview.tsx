@@ -118,7 +118,7 @@ function Sov({ d }: { d: CompetitorsExt }) {
       {you && lead && !lead.is_you && (
         <UpsellCard moment="competitor_gap" eyebrow="The gap" icon="chart"
           title={`${name(leadB)} gets ${lead.creator_posts} creator posts to your ${you.creator_posts}. Close the gap?`}
-          line="We book the same kind of creators for you, at their prices, through Following." cta="Book their creators with us" doneLabel="We will call you" payload={{ rival: lead.username }} />
+          line="We book the same kind of creators for you, through Following." cta="Book their creators with us" doneLabel="We will call you" payload={{ rival: lead.username }} />
       )}
     </>
   )

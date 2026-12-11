@@ -75,3 +75,6 @@ toast-message.ss-toast * { pointer-events: auto; }
 /* The content-type tones outside the module pages (the home bento's week strip). */
 .ss-tones { --reel: #3e63dd; --reel-t: #edf2fe; --car: #12a594; --car-t: #e7f9f5; --story: #d6409f; --story-t: #fcf0f7; --post: #e5701a; --post-t: #fff1e7; }
 .dark .ss-tones { --reel: #7d9bf5; --reel-t: #1b2547; --car: #3fd0b8; --car-t: #0f2e2a; --story: #ec7cc2; --story-t: #36152b; --post: #f39a55; --post-t: #3a2412; }
+
+/* Floating widgets (Messages) step aside while a sheet or dialog is open, so they never cover its footer. */
+body:has([role="dialog"][data-state="open"]) .float-hide-under-sheet { display: none; }

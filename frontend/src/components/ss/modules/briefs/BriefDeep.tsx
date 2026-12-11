@@ -2,7 +2,7 @@
 
 /**
  * /briefs/[id]: one brief in full. Where it is (stage track), how complete it is, the eight
- * sections with AI fill each, the quote at sell prices with Hold to accept, versions, comments
+ * sections with AI fill each, your quote with Hold to accept, versions, comments
  * and the timeline.
  */
 import * as React from 'react'
@@ -108,7 +108,7 @@ function Quote({ d }: { d: BriefDeepT }) {
   const by: Record<string, typeof quote.rows> = {}
   quote.rows.forEach((r) => { (by[r.username] ||= []).push(r) })
   return (
-    <Block title="Our quote" line="Each creator's own rate for this brief, through Following. Dates and availability confirmed when you accept.">
+    <Block title="Your quote" line="Prices include creator fees and our management. Dates and availability confirmed when you accept.">
       <ul className="grid gap-2">
         {Object.entries(by).map(([u, rows], i) => (
           <li key={u} className="flex flex-wrap items-center gap-3 rounded-2xl bg-[var(--stage)] p-3 animate-in fade-in slide-in-from-bottom-1 fill-mode-both" style={{ animationDelay: `${i * 60}ms` }}>

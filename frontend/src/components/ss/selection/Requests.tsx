@@ -2,7 +2,7 @@
 
 /**
  * /match/requests: every pricing request and where it is (Sent, Our team is on it, Quote ready,
- * Accepted). /match/requests/[id]: one request, its quote at sell prices, Accept or Decline.
+ * Accepted). /match/requests/[id]: one request, its quote, Accept or Decline.
  */
 import * as React from 'react'
 import Link from 'next/link'
@@ -56,7 +56,7 @@ export function RequestsList() {
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="grid gap-1.5">
           <h1 className="disp text-[34px] font-extrabold leading-tight sm:text-[44px]">Pricing requests</h1>
-          <p className="max-w-xl text-[15px] text-[var(--mute)]">Creators you asked us to price. Our team replies within 24 hours with one quote at the creators’ prices; nothing is booked until you accept.</p>
+          <p className="max-w-xl text-[15px] text-[var(--mute)]">Creators you asked us to price. Our team replies within 24 hours with one quote; nothing is booked until you accept.</p>
         </div>
         {ready.length > 0 && <span className="chip l">{ready.length} quote{ready.length > 1 ? 's' : ''} ready</span>}
       </header>
@@ -128,7 +128,7 @@ export function RequestDetail({ id }: { id: string }) {
               {r.status === 'quote_ready' ? 'Your quote is ready' : r.status === 'accepted' ? 'Accepted, we are booking' : r.status === 'declined' ? 'You declined this quote' : 'We are pricing your creators'}</h1>
             <p className="text-[14px] text-[var(--mute)]">
               {r.status === 'sent' || r.status === 'in_progress' ? `Expected by ${when(r.expected_by)}, within ${r.expected_reply_hours} hours of sending.`
-                : r.booking?.line || (r.decline_reason ? `Reason: ${r.decline_reason}` : 'Sell prices, as the creators charge them.')}</p>
+                : r.booking?.line || (r.decline_reason ? `Reason: ${r.decline_reason}` : 'Prices include creator fees and our management.')}</p>
           </div>
           {r.quote && <div className="text-right"><span className="text-[13px] font-semibold text-[var(--mute)]">Total</span><b className="disp block text-[40px] font-extrabold leading-none tabular-nums">{dirham(r.quote.total_label)}</b></div>}
         </div>
@@ -136,7 +136,7 @@ export function RequestDetail({ id }: { id: string }) {
       </section>
 
       {r.quote ? (
-        <Block title="The quote" line="Each creator and piece of content, at the creator’s price">
+        <Block title="Your quote" line="Each creator and piece of content. Prices include creator fees and our management.">
           <ul className="grid gap-2 sm:hidden">
             {r.quote.rows.map((row, k) => (
               <li key={k} className="flex items-center gap-3 rounded-2xl bg-[var(--stage)] p-3">
@@ -183,7 +183,7 @@ export function RequestDetail({ id }: { id: string }) {
           )}
         </Block>
       ) : r.status === 'quote_ready' ? (
-        <Block title="The quote"><p className="text-[14px] text-[var(--mute)]">Our team will share the prices with you directly.</p></Block>
+        <Block title="Your quote"><p className="text-[14px] text-[var(--mute)]">Our team will share the prices with you directly.</p></Block>
       ) : null}
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">

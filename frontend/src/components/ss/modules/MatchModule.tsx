@@ -327,7 +327,7 @@ function CompareSheet({ ids, open, onClose }: { ids: string[]; open: boolean; on
         <div className={cn('ss max-h-[88vh] overflow-y-auto bg-[var(--bg)]', ssFont.variable)}>
           <div className="mx-auto grid max-w-[1100px] gap-5 p-5 sm:p-8">
             <header className="flex items-start justify-between gap-3">
-              <div><SheetTitle className="disp text-[26px] font-extrabold">Side by side</SheetTitle><SheetDescription className="text-[13px] text-[var(--mute)]">Best in each row in lime. Prices are the creators&rsquo; own, through Following.</SheetDescription></div>
+              <div><SheetTitle className="disp text-[26px] font-extrabold">Side by side</SheetTitle><SheetDescription className="text-[13px] text-[var(--mute)]">Best in each row in lime. Prices include creator fees and our management.</SheetDescription></div>
               <button type="button" aria-label="Close" onClick={onClose} className="grid size-9 place-items-center rounded-full bg-[var(--stage)]"><X className="size-4" /></button>
             </header>
             {!q.data ? <Skeleton className="h-[360px] rounded-[24px]" /> : (

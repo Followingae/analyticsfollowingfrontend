@@ -165,7 +165,8 @@ export function HoldToConfirm({ label, hint = 'Hold to confirm', doneLabel = 'Do
   label: string; hint?: string; doneLabel?: string; undoLabel?: string; onConfirm: () => void; onUndo?: () => void
   undoSeconds?: number; danger?: boolean
 }) {
-  // The element draws a trash can; keep it only for destructive holds (send, accept, approve are not).
+  // The element draws a trash can and a grey face; for send, accept and approve it is the primary
+  // ink button instead, filling lime while held. Destructive holds keep the red original.
   const el = React.useRef<any>(null)
   React.useEffect(() => {
     if (danger) return
@@ -173,7 +174,7 @@ export function HoldToConfirm({ label, hint = 'Hold to confirm', doneLabel = 'Do
     const fix = () => {
       const root: ShadowRoot | null = el.current?.shadowRoot
       if (!root) return false
-      if (!root.querySelector('style[data-ss-noicon]')) { const st = document.createElement('style'); st.setAttribute('data-ss-noicon', ''); st.textContent = 'svg{display:none!important}'; root.appendChild(st) }
+      if (!root.querySelector('style[data-ss-noicon]')) { const st = document.createElement('style'); st.setAttribute('data-ss-noicon', ''); st.textContent = 'svg{display:none!important} button.part.key:not(.dark):not(.done){background:#0d0f12!important;color:#fff!important} .fill{background:#d7f25c!important;color:#0d0f12!important}'; root.appendChild(st) }
       return true
     }
     const t = setInterval(() => { if (fix()) { clearInterval(t); mo = new MutationObserver(() => fix()); mo.observe(el.current.shadowRoot, { childList: true }) } }, 150)
