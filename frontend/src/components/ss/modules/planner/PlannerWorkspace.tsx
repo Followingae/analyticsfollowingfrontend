@@ -101,6 +101,7 @@ export function PlannerWorkspace({ data }: { data: ItemsResponse }) {
               <RefreshCw className="size-3.5" strokeWidth={2.2} />Rewrite this week&apos;s drafts</button>
           )}
           {!readOnly && <Link href="/planner/new" className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[var(--ink)] px-4 text-[13px] font-semibold text-[var(--bg)]"><Plus className="size-4" strokeWidth={2.2} />New plan</Link>}
+          {planId && <Link href={`/planner/${planId}/report`} className="hidden h-10 items-center rounded-full border border-[var(--line)] px-3.5 text-[13px] font-semibold hover:border-[var(--ink)] sm:inline-flex">Results</Link>}
           <ExportMenu filename="content-plan" csvPath={plannerApi.csvPath(planId)} items={['CSV', 'PDF']} />
           <button type="button" aria-label={rail ? 'Hide the side panel' : 'Show the side panel'} onClick={() => setRail((r) => !r)}
             className="hidden size-10 place-items-center rounded-full border border-[var(--line)] hover:border-[var(--ink)] lg:grid">

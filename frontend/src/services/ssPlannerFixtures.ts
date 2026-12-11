@@ -231,6 +231,23 @@ export function plannerFixture(p: string, q: URLSearchParams, method: string, bo
     changes.unshift({ at: new Date().toISOString(), who: 'You', what: `Regenerated ${wk.length} drafts in the week of ${body.week_start}` })
     return { items: wk }
   }
+  const rp = p.match(/^\/ss\/planner\/([^/]+)\/report$/)
+  if (rp) {
+    const posted = items.filter((r) => r.posted_shortcode)
+    let hit = 0
+    const out = posted.map((r) => {
+      const pr = r.predicted; const ac = r.actual || {}
+      const actual = (pr?.metric === 'views' ? ac.views : ac.engagement) ?? null
+      const within = pr && actual != null && pr.low <= actual && actual <= pr.high
+      const above = pr && actual != null && actual > pr.high
+      if (within || above) hit++
+      return { id: r.id, date: r.date, type: r.type, title: r.title, shortcode: r.posted_shortcode, predicted: pr, actual: r.actual, actual_value: actual,
+        vs_predicted_pct: pr && actual != null ? Math.round(((actual - pr.value) / pr.value) * 100) : null,
+        result: above ? 'above' : within ? 'within' : pr && actual != null ? 'below' : null }
+    })
+    return { plan_id: rp[1], posted: posted.length, planned: items.length, on_or_above_forecast: hit, items: out,
+      totals: { predicted: out.reduce((a, o) => a + (o.predicted?.value || 0), 0) || null, actual: out.reduce((a, o) => a + (o.actual_value || 0), 0) || null } }
+  }
   const ch = p.match(/^\/ss\/planner\/([^/]+)\/changes$/)
   if (ch) return { items: changes }
   const m = p.match(/^\/ss\/planner\/items\/([^/]+)(\/comments|\/regenerate)?$/)

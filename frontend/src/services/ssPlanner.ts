@@ -60,6 +60,16 @@ const qs = (o: Record<string, string | undefined | null>) => {
 }
 const json = (method: string, body?: unknown) => ({ method, headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) })
 
+export interface ReportRow {
+  id: string; date: string; type: Format; title: string; shortcode: string | null; predicted: Predicted | null
+  actual: { views?: number; engagement?: number } | null; actual_value: number | null; vs_predicted_pct: number | null
+  result: 'above' | 'within' | 'below' | null
+}
+export interface PlanReportData {
+  plan_id: string; posted: number; planned: number; on_or_above_forecast: number; items: ReportRow[]
+  totals: { predicted: number | null; actual: number | null }
+}
+
 export const plannerApi = {
   defaults: (period: Period, start?: string) => ssRaw(`/ss/planner/setup-defaults${qs({ period, start })}`) as Promise<SetupDefaults>,
   /* The server joins languages and products as lists, so send lists, never the typed strings. */
@@ -78,6 +88,7 @@ export const plannerApi = {
   regenerate: (id: string) => ssRaw(`/ss/planner/items/${id}/regenerate`, json('POST')) as Promise<{ items: PlanItemV2[] }>,
   regenerateWeek: (plan_id: string, week_start: string) => ssRaw('/ss/planner/regenerate-week', json('POST', { plan_id, week_start })) as Promise<{ items: PlanItemV2[] }>,
   changes: (plan_id: string) => ssRaw(`/ss/planner/${plan_id}/changes`) as Promise<{ items: Change[] }>,
+  report: (plan_id: string) => ssRaw(`/ss/planner/${plan_id}/report`) as Promise<PlanReportData>,
   csvPath: (plan_id?: string) => `/ss/planner/items.csv${qs({ plan_id })}`,
 }
 
