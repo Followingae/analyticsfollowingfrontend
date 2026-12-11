@@ -659,7 +659,7 @@ function AddModuleDialog({
           {!nothingToDecide && method !== 'granted' && (
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label htmlFor="mod-price">Price for a cycle, in AED</Label>
+                <Label htmlFor="mod-price">Price for a cycle, in dirhams</Label>
                 <Input id="mod-price" inputMode="decimal" value={price}
                        placeholder={isManage ? 'From the signed quote'
                          : target.module === 'mor' ? 'Blank uses the agreed fee on file'

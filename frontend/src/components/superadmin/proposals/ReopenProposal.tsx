@@ -31,7 +31,7 @@ import { cdnAvatar } from '@/lib/avatar'
 import { adminProposalApi, type ReopenState } from '@/services/adminProposalMasterApi'
 
 const aed = (n?: number | null) =>
-  n == null ? '—' : `AED ${Math.round(n).toLocaleString('en-US')}`
+  n == null ? '—' : `⃃${Math.round(n).toLocaleString('en-US')}`
 
 export function ReopenProposal({ proposalId, onDone }: { proposalId: string; onDone: () => void }) {
   const [state, setState] = useState<ReopenState | null>(null)

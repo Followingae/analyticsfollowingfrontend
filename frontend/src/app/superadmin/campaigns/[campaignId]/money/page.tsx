@@ -77,7 +77,7 @@ const num = (n: number | null | undefined) =>
   n == null ? null : Number(n).toLocaleString('en-AE', { maximumFractionDigits: 0 })
 
 /** Where a plain string is needed: a dialog description, a tooltip. */
-const text = (n: number | null | undefined) => (n == null ? '' : `AED ${num(n)}`)
+const text = (n: number | null | undefined) => (n == null ? '' : `⃃${num(n)}`)
 
 const fils = (cents: number | null | undefined) =>
   cents == null ? null : Math.round(Number(cents)) / 100
@@ -211,7 +211,7 @@ function CampaignMoney() {
    */
   const approveWorkingCapital = async () => {
     const amount = Number(wc.amount_aed)
-    if (!Number.isFinite(amount) || amount < 0) { toast.error('How much, in AED?'); return }
+    if (!Number.isFinite(amount) || amount < 0) { toast.error('How much, in dirhams?'); return }
     if (!wc.reason.trim()) {
       toast.error('Say why we are funding this ahead of the client'); return
     }
@@ -483,7 +483,7 @@ function CampaignMoney() {
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-1.5">
-              <Label htmlFor="wc-amount">Amount, in AED</Label>
+              <Label htmlFor="wc-amount">Amount, in dirhams</Label>
               <Input
                 id="wc-amount"
                 inputMode="decimal"

@@ -44,7 +44,7 @@ const str = (v: unknown) => (has(v) ? String(v) : "")
 
 const money = (c?: unknown) => {
   if (c == null || c === "" || isNaN(Number(c))) return ""
-  return `AED ${(Number(c) / 100).toLocaleString("en-AE", { maximumFractionDigits: 2 })}`
+  return `⃃${(Number(c) / 100).toLocaleString("en-AE", { maximumFractionDigits: 2 })}`
 }
 
 const at = (iso?: unknown) => {

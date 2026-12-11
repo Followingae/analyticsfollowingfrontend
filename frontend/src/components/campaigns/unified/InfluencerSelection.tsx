@@ -134,7 +134,7 @@ export function InfluencerSelection({
       currency: 'AED',
       minimumFractionDigits: 0,
       maximumFractionDigits: 0,
-    }).format(amount);
+    }).format(amount).replace(/AED[\s\u00a0]?/, '⃃');
   };
 
   const handleInfluencerToggle = (influencerId: string) => {

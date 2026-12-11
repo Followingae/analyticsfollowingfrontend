@@ -144,7 +144,7 @@ export function MerchantCampaignCard({ c, onChanged, showMerchantLink = true, cl
             <>
               <br />
               <span className="text-[var(--tone-warn-ink)]">
-                The value per creator is below the programme minimum of AED {fmt(c.min_value)}.
+                The value per creator is below the programme minimum of ⃃{fmt(c.min_value)}.
               </span>
             </>
           )}
@@ -266,12 +266,12 @@ export function MerchantCampaignCard({ c, onChanged, showMerchantLink = true, cl
                   : 'bg-[var(--tone-good-wash)] text-[var(--tone-good-ink)]',
               )}>
                 {below && <AlertTriangle className="size-3.5" aria-hidden />}
-                Value AED {fmt(c.value_per_creator_aed)} against a minimum of {fmt(c.min_value)}
+                Value ⃃{fmt(c.value_per_creator_aed)} against a minimum of {fmt(c.min_value)}
               </p>
               <p className="text-ds-caption text-muted-foreground">
                 {approvalLine(c.creator_approval_mode)}
                 {c.submitted_at ? ` · submitted ${ago(c.submitted_at)}` : ''}
-                {c.entitlement_cap_aed ? ` · spend cap AED ${fmt(c.entitlement_cap_aed)}` : ''}
+                {c.entitlement_cap_aed ? ` · spend cap ⃃${fmt(c.entitlement_cap_aed)}` : ''}
               </p>
             </div>
             {inReview ? (
@@ -388,7 +388,7 @@ function RejectDialog({ open, campaign, busy, onClose, onSend }: {
           rows={4}
           value={reason}
           onChange={e => setReason(e.target.value)}
-          placeholder="The value per creator needs to be at least AED 350. Add a second dish or raise the voucher."
+          placeholder="The value per creator needs to be at least ⃃350. Add a second dish or raise the voucher."
         />
         <p className="text-[12px] text-muted-foreground">
           Write it as you would say it to them. They can edit and submit again.

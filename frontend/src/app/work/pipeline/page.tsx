@@ -99,7 +99,7 @@ const fmt = (n: number | null | undefined) =>
     : n >= 1_000 ? Math.round(n / 1_000) + 'k' : String(n)
 
 const aed = (n: number | null | undefined) =>
-  n == null ? null : 'AED ' + Math.round(n).toLocaleString()
+  n == null ? null : '⃃' + Math.round(n).toLocaleString()
 
 /** When the content is owed, said the way a person would say it. */
 function dueWords(due: Row['due']): string | null {

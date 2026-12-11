@@ -13,7 +13,7 @@ export const formatCurrency = (
     currency,
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
-  }).format(amount)
+  }).format(amount).replace(/AED[\s\u00a0]?/, '⃃')
 }
 
 export const formatCurrencyDetailed = (
@@ -26,7 +26,7 @@ export const formatCurrencyDetailed = (
     currency,
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  }).format(amount)
+  }).format(amount).replace(/AED[\s\u00a0]?/, '⃃')
 }
 
 // Number formatting

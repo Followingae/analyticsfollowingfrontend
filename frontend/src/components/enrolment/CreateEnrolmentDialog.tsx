@@ -289,7 +289,7 @@ export function CreateEnrolmentDialog({
                 <Label>Their fee</Label>
                 <div className="flex h-9 items-center rounded-md border bg-muted/40 px-3 text-sm font-semibold tabular-nums">
                   {feeCents != null
-                    ? `AED ${(feeCents / 100).toLocaleString("en-AE")}`
+                    ? `⃃${(feeCents / 100).toLocaleString("en-AE")}`
                     : "Not settled"}
                 </div>
                 <p className="text-[11px] text-muted-foreground">
@@ -324,7 +324,7 @@ export function CreateEnrolmentDialog({
                   {terms.map((t) => (
                     <div key={t.label} className="flex-1 rounded-lg bg-muted/40 px-3 py-2">
                       <div className="text-[11px] uppercase tracking-wide text-muted-foreground">{t.label}</div>
-                      <div className="font-semibold">AED {((t.amount_aed_cents ?? 0) / 100).toLocaleString("en-AE")}</div>
+                      <div className="font-semibold">⃃{((t.amount_aed_cents ?? 0) / 100).toLocaleString("en-AE")}</div>
                     </div>
                   ))}
                 </div>

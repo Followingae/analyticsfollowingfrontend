@@ -58,7 +58,7 @@ import { useAdminAccess } from "@/hooks/useAdminAccess"
 
 /** AED and a thousands-separated integer. Never a dash: a figure that is not there has a
  *  reason, and the reason is the caller's to say with `Dash` or `NotAgreed`. */
-const money = (c: number) => `AED ${(c / 100).toLocaleString("en-AE", { maximumFractionDigits: 0 })}`
+const money = (c: number) => `⃃${(c / 100).toLocaleString("en-AE", { maximumFractionDigits: 0 })}`
 
 const DAY = 86_400_000
 

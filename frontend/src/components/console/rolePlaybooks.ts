@@ -477,7 +477,7 @@ export const PLAYBOOKS: Playbook[] = [
         when: 'Talent have raised it. Only leadership can release it.',
         steps: [
           'Check three things before approving: the amount matches what was agreed, the work was actually delivered, and we hold bank details. The screen tells you the third.',
-          'Above AED 25,000 the platform asks you to type the amount. That is deliberate, not a glitch.',
+          'Above ⃃25,000 the platform asks you to type the amount. That is deliberate, not a glitch.',
           'Read a payout run before you act on it. Reading creates nothing; acting raises the invoices behind it.',
           'Refuse an amount that does not match the agreed rate with no explanation, a payment for content never posted or since deleted, and a creator we hold no bank details for. Approving that one only moves the problem.',
           'Confirm the receipts went back to the creators after payment.',

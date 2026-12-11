@@ -83,7 +83,7 @@ export function BulkPricingDialog({
           <Label className="w-20 flex-shrink-0 text-ds-caption text-muted-foreground">{f.label}</Label>
           <div className="relative flex-1">
             <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-ds-caption text-muted-foreground">
-              AED
+              ⃃
             </span>
             <Input
               className="h-8 pl-11 text-right text-sm tabular-nums"

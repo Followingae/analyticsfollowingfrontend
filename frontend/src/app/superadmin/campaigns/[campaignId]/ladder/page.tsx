@@ -908,7 +908,7 @@ export default function LadderPage() {
                     <div className="space-y-3">
                       <Label>What did you agree with them?</Label>
                       <div className="flex gap-2">
-                        <Input type="number" inputMode="decimal" placeholder="Amount in AED"
+                        <Input type="number" inputMode="decimal" placeholder="Amount in dirhams"
                                value={rate} onChange={(e) => setRate(e.target.value)} />
                       </div>
                       <Textarea rows={2} placeholder="Anything worth remembering: what it covers, who agreed it"

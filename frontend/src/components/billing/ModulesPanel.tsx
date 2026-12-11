@@ -404,7 +404,7 @@ function OfferedModule({ offer, onAdd }: { offer: BrandModuleOffer; onAdd: () =>
   // to show", not "it is free", so it is never rendered as an amount.
   const price =
     publishable && !offer.invoice_only && Number.isFinite(amount) && amount > 0
-      ? // The field is `price_aed_per_month`: the server states this one in AED
+      ? // The field is `price_aed_per_month`: the server states this one in dirhams
         // by name, so AED is the currency, not an assumption.
         `${formatPlanPrice(Math.round(amount), 'AED')} a month`
       : null

@@ -68,7 +68,7 @@ type State = {
 }
 
 const aed = (n?: number | null) =>
-  n == null ? '—' : `AED ${Math.round(n).toLocaleString('en-US')}`
+  n == null ? '—' : `⃃${Math.round(n).toLocaleString('en-US')}`
 
 export function SettleAndOpen({ proposalId, onDone }: { proposalId: string; onDone: () => void }) {
   const [state, setState] = useState<State | null>(null)

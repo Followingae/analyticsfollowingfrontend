@@ -620,7 +620,7 @@ export default function ReviewQueuePage() {
           <DialogHeader>
             <DialogTitle>What does @{costing?.username} charge us?</DialogTitle>
             <DialogDescription>
-              The rate they quoted you, in AED. Fill in what you have. You can add the rest
+              The rate they quoted you, in dirhams. Fill in what you have. You can add the rest
               later. This does not add them to the database, a founder sets our price next.
             </DialogDescription>
           </DialogHeader>

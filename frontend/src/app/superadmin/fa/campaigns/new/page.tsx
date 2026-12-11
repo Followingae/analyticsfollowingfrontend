@@ -30,7 +30,7 @@ const TYPES = [
     title: "Paid deal",
     badge: "One fixed fee",
     description:
-      "Creators do the agreed deliverables for a fixed AED fee each, paid out of the client's funded pool.",
+      "Creators do the agreed deliverables for a fixed fee in dirhams each, paid out of the client's funded pool.",
   },
   {
     key: "barter",

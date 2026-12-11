@@ -28,7 +28,7 @@ import { cn } from "@/lib/utils"
 
 function worth(value?: number | null): string | null {
   if (value == null || !Number.isFinite(Number(value)) || Number(value) <= 0) return null
-  return "AED " + Number(value).toLocaleString("en-US")
+  return "⃃" + Number(value).toLocaleString("en-US")
 }
 
 export function ProductBarter({

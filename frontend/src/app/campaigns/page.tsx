@@ -271,7 +271,7 @@ function getStatusBadge(status: string) {
 // Format AED currency
 function formatAED(amount: number | null | undefined): string {
   if (amount == null) return "-";
-  return `AED ${Number(amount).toLocaleString()}`;
+  return `⃃${Number(amount).toLocaleString()}`;
 }
 
 // Small metric cell used inside the grid cards
@@ -724,7 +724,7 @@ function AllCampaignsTab({
                             <div className="flex items-baseline justify-between">
                               <span className="text-[11px] text-muted-foreground">Campaign value</span>
                               <span className="text-sm font-semibold tabular-nums">
-                                AED {Number(campaign.budget).toLocaleString("en-US")}
+                                ⃃{Number(campaign.budget).toLocaleString("en-US")}
                               </span>
                             </div>
                           ) : null}

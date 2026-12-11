@@ -247,10 +247,10 @@ export function BookingPicker({
           <div className="grid gap-2 sm:grid-cols-3">
             <Input className="h-8 text-xs" placeholder="Name (optional), e.g. All 3 platforms" value={dealName} onChange={(e) => setDealName(e.target.value)} />
             {canSeeSell && !productMode && (
-              <Input className="h-8 text-xs" inputMode="decimal" placeholder="We charge, AED" value={dealSell} onChange={(e) => setDealSell(e.target.value)} />
+              <Input className="h-8 text-xs" inputMode="decimal" placeholder="We charge, ⃃" value={dealSell} onChange={(e) => setDealSell(e.target.value)} />
             )}
             {canSeeCost && !productMode && (
-              <Input className="h-8 text-xs" inputMode="decimal" placeholder="We pay, AED" value={dealCost} onChange={(e) => setDealCost(e.target.value)} />
+              <Input className="h-8 text-xs" inputMode="decimal" placeholder="We pay, ⃃" value={dealCost} onChange={(e) => setDealCost(e.target.value)} />
             )}
           </div>
           <div className="flex justify-end gap-2">

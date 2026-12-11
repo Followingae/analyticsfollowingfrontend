@@ -260,7 +260,7 @@ export function whyFor(c: BrandInfluencer, pool: BrandInfluencer[]): { title: st
 
   if (top(er) === c && er(c) > 0) return { title: 'Best engagement', value: `${er(c).toFixed(2)}%` }
   if (top(x => ((x.followers_count ?? 0) * er(x)) / (creatorCost(x) || 1)) === c)
-    return { title: 'Best value', value: `AED ${creatorCost(c).toLocaleString('en-US')}` }
+    return { title: 'Best value', value: `⃃${creatorCost(c).toLocaleString('en-US')}` }
   if (top(views) === c && views(c) > 0) return { title: 'Most views', value: `${fmt(views(c))} a post` }
   if (top(x => x.followers_count ?? 0) === c) return { title: 'Biggest reach', value: fmt(c.followers_count ?? 0) }
   if (c.measured?.standing === 'exceptional') return { title: 'Exceptional for their size', value: `${er(c).toFixed(2)}%` }

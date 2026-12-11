@@ -33,7 +33,7 @@ import { sellFor } from '@/components/proposals/proposal-utils'
 
 type Modifier = NonNullable<AdminProposalDetail['proposal']['price_modifier']>
 
-const aed = (n: number) => `AED ${Math.round(n).toLocaleString('en-US')}`
+const aed = (n: number) => `⃃${Math.round(n).toLocaleString('en-US')}`
 
 export function AddOnUptake({
   proposalId, modifier, influencers, onDone,

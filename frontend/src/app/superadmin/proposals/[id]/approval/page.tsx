@@ -422,7 +422,7 @@ export default function ProposalApprovalPage() {
                                 </span>
                               ))}
                               <span className="text-sm font-medium">
-                                {rate === '-' ? '-' : `AED ${Number(rate).toLocaleString('en-AE')}`}
+                                {rate === '-' ? '-' : `⃃${Number(rate).toLocaleString('en-AE')}`}
                                 {discounted && (
                                   <span className="ml-2 text-xs font-normal text-muted-foreground line-through">
                                     {Number(standard).toLocaleString('en-AE')}

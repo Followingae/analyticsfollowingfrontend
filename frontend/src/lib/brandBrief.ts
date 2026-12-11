@@ -247,4 +247,4 @@ export function setPath<T extends object>(obj: T, path: string, value: unknown):
 }
 
 export const aed = (n?: number | null) =>
-  n == null || Number.isNaN(Number(n)) ? '' : `AED ${Number(n).toLocaleString('en')}`
+  n == null || Number.isNaN(Number(n)) ? '' : `⃃${Number(n).toLocaleString('en')}`

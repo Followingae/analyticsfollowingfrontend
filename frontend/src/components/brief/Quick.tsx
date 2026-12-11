@@ -306,7 +306,7 @@ export function Quick({ a, set, startKey, onDone, onDetail, onExit }: Props) {
         <div className="space-y-3">
           <div className="grid grid-cols-2 gap-2.5">
             {[10000, 25000, 50000, 100000].map(v => (
-              <Pill key={v} on={picked === String(v)} onClick={() => tap(String(v), () => set('compensation.budget_aed', v))}>AED {v.toLocaleString('en')}</Pill>
+              <Pill key={v} on={picked === String(v)} onClick={() => tap(String(v), () => set('compensation.budget_aed', v))}>⃃{v.toLocaleString('en')}</Pill>
             ))}
           </div>
           <TextInput prefix="⃃" inputMode="numeric" placeholder="Or type it"

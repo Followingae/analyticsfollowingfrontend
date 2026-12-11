@@ -27,7 +27,7 @@ export function amount(n: number | null | undefined, cur?: string | null): strin
 
 export function aed(cents: number | null | undefined): string {
   if (cents == null) return ''
-  return `AED ${Math.round(cents / 100).toLocaleString('en-US')}`
+  return `⃃${Math.round(cents / 100).toLocaleString('en-US')}`
 }
 
 /** The price this row is working at: agreed if there is one, else what they asked. */

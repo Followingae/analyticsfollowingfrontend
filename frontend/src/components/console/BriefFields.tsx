@@ -217,7 +217,7 @@ export function BriefFields({ brief, onChange }: {
                 existence. */}
             {brief.budget_per_creator ? (
               <p className="text-ds-caption text-muted-foreground">
-                This brief was written with AED{' '}
+                This brief was written with ⃃
                 {Number(brief.budget_per_creator).toLocaleString('en-US')} per creator on it.
                 That is kept as written. New briefs take rates from the database instead.
               </p>
@@ -238,7 +238,7 @@ export function BriefFields({ brief, onChange }: {
                 <Input className="flex-1" placeholder="Dinner for two" value={it.name ?? ''}
                        onChange={e => setItems(items.map((x, j) =>
                          j === i ? { ...x, name: e.target.value } : x))} />
-                <Input className="w-28" type="number" placeholder="Value AED"
+                <Input className="w-28" type="number" placeholder="Value ⃃"
                        value={it.value_aed ?? ''}
                        onChange={e => setItems(items.map((x, j) =>
                          j === i ? { ...x, value_aed: num(e.target.value) } : x))} />
@@ -255,7 +255,7 @@ export function BriefFields({ brief, onChange }: {
               </Button>
               {barterValue(brief) > 0 && (
                 <span className="text-ds-caption text-muted-foreground">
-                  Worth AED {barterValue(brief).toLocaleString('en-US')} to each creator
+                  Worth ⃃{barterValue(brief).toLocaleString('en-US')} to each creator
                 </span>
               )}
             </div>

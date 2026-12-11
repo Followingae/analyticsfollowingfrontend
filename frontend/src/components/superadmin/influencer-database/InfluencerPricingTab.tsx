@@ -112,7 +112,7 @@ function PriceField({
       <div className="flex items-center gap-ds-2">
         <Label className="w-24 flex-shrink-0 text-ds-caption text-muted-foreground">{label}</Label>
         <div className="relative flex-1">
-          <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-ds-caption text-muted-foreground">AED</span>
+          <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-ds-caption text-muted-foreground">⃃</span>
           <Input
             className="h-8 pl-11 text-right tabular-nums"
             placeholder="Not set"

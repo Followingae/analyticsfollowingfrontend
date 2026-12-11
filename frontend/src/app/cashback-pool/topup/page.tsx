@@ -232,7 +232,7 @@ export default function TopupPage() {
                           <Check className="h-4 w-4 shrink-0 text-primary" aria-hidden />
                         </div>
                         <div className="mt-ds-2 flex items-center gap-ds-2">
-                          <span className="aed-currency text-ds-label text-muted-foreground">AED</span>
+                          <span className="aed-currency text-ds-label text-muted-foreground">⃃</span>
                           <Input
                             id="customAmount"
                             type="number"
@@ -275,7 +275,7 @@ export default function TopupPage() {
                     Amount to add
                   </Label>
                   <div className="mt-ds-2 flex items-center gap-ds-2">
-                    <span className="aed-currency text-ds-label text-muted-foreground">AED</span>
+                    <span className="aed-currency text-ds-label text-muted-foreground">⃃</span>
                     <Input
                       id="customAmountOnly"
                       type="number"

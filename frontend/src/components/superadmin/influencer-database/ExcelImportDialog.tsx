@@ -125,7 +125,7 @@ export function ExcelImportDialog({ open, onOpenChange, onImportComplete }: Exce
                 <p><span className="font-medium">Optional:</span> status, tier, categories, tags, internal_notes</p>
                 <p>
                   <span className="font-medium">Pricing:</span> cost_reel_aed + sell_reel_aed
-                  (plus post / story / carousel / video / bundle / monthly), in whole AED
+                  (plus post / story / carousel / video / bundle / monthly), in whole dirhams
                 </p>
                 <p className="pt-1 text-[11px]">Columns are matched by header name, so order does not matter.</p>
               </div>

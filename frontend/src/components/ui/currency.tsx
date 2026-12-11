@@ -15,7 +15,7 @@ export function CurrencyDisplay({ amount, className }: CurrencyDisplayProps) {
 
   return (
     <span className={cn('inline-flex items-center gap-1', className)}>
-      <span className="aed-currency">AED</span>
+      <span className="aed-currency">⃃</span>
       <span>{formattedAmount}</span>
     </span>
   )
@@ -34,7 +34,7 @@ export function AEDAmount({ amount, className }: { amount: number, className?: s
   const formattedAmount = formatCurrencyAED(amount)
   return (
     <>
-      <span className="aed-currency">AED</span> {formattedAmount}
+      <span className="aed-currency">⃃</span> {formattedAmount}
     </>
   )
 }

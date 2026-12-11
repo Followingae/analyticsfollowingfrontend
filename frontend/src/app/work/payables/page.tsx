@@ -308,14 +308,14 @@ function Payables() {
 
   /** One line per creator, the way the question is asked: agreed, paid, left. */
   const exportByCreator = () => download('creator-payments-by-creator',
-    ['Creator', 'Campaigns', 'Agreed AED', 'Paid AED', 'To approve AED', 'To pay AED', 'Left AED'],
+    ['Creator', 'Campaigns', 'Agreed, dirhams', 'Paid, dirhams', 'To approve, dirhams', 'To pay, dirhams', 'Left, dirhams'],
     creators.map(c => [c.name, c.campaigns.map(x => x.name).join('; '),
                        c.agreed, c.paid, c.toApprove, c.toPay, c.left]))
 
   /** Every payment, as the monthly sheet had it. The rate we hold only goes in for a reader
       the policy already lets see it on screen. */
   const exportEveryPayment = () => download('creator-payments',
-    ['Title', 'Creator', 'For', 'Campaign', 'Instalment', 'Agreed AED', 'Rate we hold AED', 'Status', 'Due', 'Paid'],
+    ['Title', 'Creator', 'For', 'Campaign', 'Instalment', 'Agreed, dirhams', 'Rate we hold, dirhams', 'Status', 'Due', 'Paid'],
     items.map(i => [
       i.title, i.creator_username || '', i.what_for || '', i.campaign_name || '', i.instalment_seq || '',
       i.agreed_amount_aed, canSeeCost ? (i.catalogue_cost_aed ?? '') : '',

@@ -65,7 +65,7 @@ export function MoneyDialog({
       {/* The restated amount. One figure, large, and nothing beside it competing. */}
       <div>
         <p className="text-ds-title tabular-nums" dir="ltr">
-          AED {formatAed(spec.amountAed)}
+          ⃃{formatAed(spec.amountAed)}
         </p>
         {spec.amountNote ? (
           <p className="text-ds-caption text-muted-foreground">{spec.amountNote}</p>
@@ -91,7 +91,7 @@ export function MoneyDialog({
             prompt={`Type the amount, ${formatAed(spec.amountAed)}`}
             why={
               spec.typeToConfirmAmount === undefined
-                ? `Amounts from AED ${formatAed(TYPE_TO_CONFIRM_FROM_AED)} up ask you to write the figure out, so a number carried over from an earlier screen gets read once more before it is committed.`
+                ? `Amounts from ⃃${formatAed(TYPE_TO_CONFIRM_FROM_AED)} up ask you to write the figure out, so a number carried over from an earlier screen gets read once more before it is committed.`
                 : 'Write the figure out so it is read once more before it is committed.'
             }
           />
@@ -100,7 +100,7 @@ export function MoneyDialog({
 
       <DialogFooter className="sm:flex-col sm:items-stretch">
         <ConfirmFooter
-          confirmLabel={spec.confirmLabel ?? `Commit AED ${formatAed(spec.amountAed)}`}
+          confirmLabel={spec.confirmLabel ?? `Commit ⃃${formatAed(spec.amountAed)}`}
           cancelLabel={spec.cancelLabel}
           onConfirm={onConfirm}
           onCancel={onCancel}

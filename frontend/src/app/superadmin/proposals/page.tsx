@@ -291,7 +291,7 @@ export default function SuperadminProposalsPage() {
                         <TableCell className="text-right tabular-nums text-sm font-medium">
                           {/* The client's budget. The roster total is not a figure anyone agreed to. */}
                           {p.budget
-                            ? `AED ${p.budget.toLocaleString()}`
+                            ? `⃃${p.budget.toLocaleString()}`
                             : "--"}
                         </TableCell>
                         <TableCell className="text-sm text-muted-foreground">

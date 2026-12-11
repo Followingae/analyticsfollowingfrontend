@@ -77,7 +77,7 @@ export default function FAReceiptClaimsPage() {
     try {
       const res = await faReceiptClaimApi.approve(id)
       if (res.success) {
-        toast.success(`Approved. ${res.data?.deliverables_created || 0} deliverables created, AED ${res.data?.cashback_amount || 0} cashback now pending.`)
+        toast.success(`Approved. ${res.data?.deliverables_created || 0} deliverables created, ⃃${res.data?.cashback_amount || 0} cashback now pending.`)
         load()
       }
     } catch (e: any) {

@@ -31,7 +31,7 @@ import { InstagramPanel, StandingChip } from "./InstagramPanel"
 
 const fmt = (n?: number | null) =>
   n == null ? "—" : n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1000 ? `${Math.round(n / 1000)}K` : `${Math.round(n)}`
-const aed = (n: number) => `AED ${Math.round(n).toLocaleString("en-US")}`
+const aed = (n: number) => `⃃${Math.round(n).toLocaleString("en-US")}`
 
 const SOCIAL_BTN =
   "grid size-9 shrink-0 place-items-center rounded-lg border text-muted-foreground transition hover:bg-muted hover:text-foreground"

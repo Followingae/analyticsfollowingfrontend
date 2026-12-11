@@ -123,7 +123,7 @@ export function barterValue(b?: AreaBrief | null): number {
   return (b?.barter_items || []).reduce((sum, it) => sum + (Number(it.value_aed) || 0), 0)
 }
 
-const money = (n: number) => `AED ${Math.round(n).toLocaleString('en-US')}`
+const money = (n: number) => `⃃${Math.round(n).toLocaleString('en-US')}`
 const k = (n: number) => (n >= 1000 ? `${Math.round(n / 1000)}k` : String(n))
 
 const shortDate = (iso?: string) => {

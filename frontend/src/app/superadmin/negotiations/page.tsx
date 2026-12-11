@@ -216,7 +216,7 @@ function Negotiations() {
                           {r.client || 'No client on record'}
                         </p>
                         <p className="truncate text-ds-caption text-muted-foreground">
-                          {r.name} · {r.confirmed} creators · AED{' '}
+                          {r.name} · {r.confirmed} creators · ⃃
                           {Math.round(r.agreed_aed).toLocaleString()} agreed
                         </p>
                       </div>

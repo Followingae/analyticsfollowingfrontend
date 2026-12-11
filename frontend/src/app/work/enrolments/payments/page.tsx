@@ -54,7 +54,7 @@ import {
 } from "@/services/enrolmentApi"
 
 const money = (c?: number | null) =>
-  c == null ? "—" : `AED ${(c / 100).toLocaleString("en-AE", { maximumFractionDigits: 0 })}`
+  c == null ? "—" : `⃃${(c / 100).toLocaleString("en-AE", { maximumFractionDigits: 0 })}`
 
 const when = (iso?: string | null) => {
   if (!iso) return "—"

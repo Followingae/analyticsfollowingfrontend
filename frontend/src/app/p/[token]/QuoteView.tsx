@@ -36,7 +36,7 @@ import { describeIncludes, describeLine, isBundleKey, platformsOfLine } from '@/
 const PUBLIC = `${API_CONFIG.BASE_URL}/api/v1/public/proposals`
 
 const money = (n: number | string | null | undefined) =>
-  n == null ? null : `AED ${Number(n).toLocaleString('en-AE', { maximumFractionDigits: 0 })}`
+  n == null ? null : `⃃${Number(n).toLocaleString('en-AE', { maximumFractionDigits: 0 })}`
 const compact = (n: number | null | undefined) =>
   n == null ? null : new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(Number(n))
 

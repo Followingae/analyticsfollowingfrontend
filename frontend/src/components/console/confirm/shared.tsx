@@ -146,7 +146,7 @@ export function RecipientList({
               ) : null}
             </div>
             {typeof r.amountAed === 'number' ? (
-              <p className="shrink-0 text-ds-body tabular-nums">AED {formatAed(r.amountAed)}</p>
+              <p className="shrink-0 text-ds-body tabular-nums">⃃{formatAed(r.amountAed)}</p>
             ) : null}
           </li>
         ))}
@@ -183,7 +183,7 @@ export function RecipientChips({ recipients }: { recipients: RecipientRow[] }) {
             <span>{r.name}</span>
             {r.detail ? <span className="text-muted-foreground">{r.detail}</span> : null}
             {typeof r.amountAed === 'number' ? (
-              <span className="tabular-nums">AED {formatAed(r.amountAed)}</span>
+              <span className="tabular-nums">⃃{formatAed(r.amountAed)}</span>
             ) : null}
           </span>
         ))}

@@ -156,7 +156,7 @@ export function OpenCallDialog({ listId, brand, oc, open, onOpenChange, onSaved 
                 <>
                   <p className="text-xs text-muted-foreground">ScoutAI states the fee and never asks a rate.</p>
                   <F label="The fee, as creators read it">
-                    <Input value={draft.fee_note || ""} onChange={e => set({ fee_note: e.target.value })} placeholder="AED 150 on top" />
+                    <Input value={draft.fee_note || ""} onChange={e => set({ fee_note: e.target.value })} placeholder="⃃150 on top" />
                   </F>
                 </>
               )}

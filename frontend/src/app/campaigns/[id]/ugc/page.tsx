@@ -2828,7 +2828,7 @@ export default function UGCCampaignPage() {
                 </label>
                 <div className="relative">
                   <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground font-medium">
-                    AED
+                    ⃃
                   </span>
                   <input
                     type="number"

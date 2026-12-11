@@ -47,7 +47,7 @@ function Money({ amount, className }: { amount: number | null | undefined; class
   if (amount == null) return <span className="text-muted-foreground">—</span>
   return (
     <span className={`whitespace-nowrap tabular-nums ${className || ""}`}>
-      <span className="mr-1 text-xs text-muted-foreground">AED</span>
+      <span className="mr-1 text-xs text-muted-foreground">⃃</span>
       {formatCurrencyAED(Number(amount))}
     </span>
   )

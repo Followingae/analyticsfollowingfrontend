@@ -173,7 +173,7 @@ export default function VenueConfirmPage() {
               <UtensilsCrossed className="h-3.5 w-3.5" />This visit covers
             </div>
             <p className="mt-1.5 text-base font-medium">
-              {entitlement.label || `Up to AED ${entitlement.cap_aed}`}
+              {entitlement.label || `Up to ⃃${entitlement.cap_aed}`}
             </p>
           </section>
         )}
@@ -235,7 +235,7 @@ export default function VenueConfirmPage() {
                 />
               </div>
               <div>
-                <label className="text-xs text-muted-foreground">Bill AED (optional)</label>
+                <label className="text-xs text-muted-foreground">Bill ⃃ (optional)</label>
                 <input
                   value={bill}
                   onChange={(e) => setBill(e.target.value.replace(/[^\d.]/g, '').slice(0, 8))}

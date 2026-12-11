@@ -35,5 +35,5 @@ export function duration(seconds: number): string {
 /** An amount for a medium that cannot draw the Dirham sign: an export and the body of an invoice or payment email, and nowhere else. */
 export function moneyText(cents: number): string {
   const a = Math.round(Math.abs(cents)), part = a % 100
-  return `${cents < 0 && a > 0 ? MINUS : ''}AED ${grouped(Math.floor(a / 100))}${part === 0 ? '' : `.${String(part).padStart(2, '0')}`}`
+  return `${cents < 0 && a > 0 ? MINUS : ''}⃃${grouped(Math.floor(a / 100))}${part === 0 ? '' : `.${String(part).padStart(2, '0')}`}`
 }

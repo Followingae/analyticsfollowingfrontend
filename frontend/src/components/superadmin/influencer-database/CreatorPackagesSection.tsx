@@ -27,7 +27,7 @@ import { creatorPackagesApi } from "@/services/creatorPackagesApi"
 import { useMoneyColumns } from "./useMoneyColumns"
 
 const aed = (n: number | null | undefined) =>
-  n == null ? "–" : `AED ${Math.round(n).toLocaleString("en-US")}`
+  n == null ? "–" : `⃃${Math.round(n).toLocaleString("en-US")}`
 
 interface Draft {
   id?: string
@@ -90,7 +90,7 @@ export function CreatorPackagesSection({ influencer }: { influencer: MasterInflu
     if (canSeeCost) money.cost_aed = draft.cost.trim() ? Number(draft.cost) : null
     if (canSeeSell) money.sell_aed = draft.sell.trim() ? Number(draft.sell) : null
     if ([money.cost_aed, money.sell_aed].some((v) => v != null && (Number.isNaN(v) || v < 0))) {
-      return toast.error("Prices must be numbers in AED")
+      return toast.error("Prices must be numbers in dirhams")
     }
     setSaving(true)
     try {
@@ -223,14 +223,14 @@ export function CreatorPackagesSection({ influencer }: { influencer: MasterInflu
           <div className={cn("grid gap-ds-2", canSeeCost && canSeeSell ? "sm:grid-cols-2" : "grid-cols-1")}>
             {canSeeCost && (
               <div className="relative">
-                <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-ds-caption text-muted-foreground">We pay AED</span>
+                <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-ds-caption text-muted-foreground">We pay ⃃</span>
                 <Input className="h-9 pl-24 text-right tabular-nums" placeholder="Not set" value={draft.cost}
                   onChange={(e) => setDraft({ ...draft, cost: e.target.value })} />
               </div>
             )}
             {canSeeSell && (
               <div className="relative">
-                <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-ds-caption text-muted-foreground">We charge AED</span>
+                <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-ds-caption text-muted-foreground">We charge ⃃</span>
                 <Input className="h-9 pl-28 text-right tabular-nums" placeholder="Not set" value={draft.sell}
                   onChange={(e) => setDraft({ ...draft, sell: e.target.value })} />
               </div>

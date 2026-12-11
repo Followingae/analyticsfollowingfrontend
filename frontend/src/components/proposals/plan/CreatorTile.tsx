@@ -29,7 +29,7 @@ import { ProposalBadge } from "@/components/proposals/ProposalBadge"
 
 const fmt = (n?: number | null) =>
   n == null ? "—" : n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1000 ? `${Math.round(n / 1000)}K` : `${n}`
-const aed = (n: number) => `AED ${Math.round(n).toLocaleString("en-US")}`
+const aed = (n: number) => `⃃${Math.round(n).toLocaleString("en-US")}`
 
 interface Props {
   creator: BrandInfluencer

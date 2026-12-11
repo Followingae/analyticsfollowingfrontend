@@ -92,7 +92,7 @@ async function api(url: string, init?: RequestInit) {
 /* ── Money ──────────────────────────────────────────────────────────────────────────────── */
 
 /** AED, thousands separated, no decimals. The only money format on this screen. */
-const aed = (amount: number) => `AED ${Math.round(amount).toLocaleString('en-US')}`
+const aed = (amount: number) => `⃃${Math.round(amount).toLocaleString('en-US')}`
 
 /** An amount in integer fils. Unknown prints as a dash that says why, never as nought. */
 function Money({ cents, what = 'total' }: { cents?: number | null; what?: string }) {

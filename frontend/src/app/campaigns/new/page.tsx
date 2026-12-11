@@ -493,7 +493,7 @@ export default function NewCampaignPage() {
                 Campaign budget
               </Label>
               <div className="relative">
-                <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground">AED</span>
+                <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground">⃃</span>
                 <Input
                   id="budget"
                   type="number"

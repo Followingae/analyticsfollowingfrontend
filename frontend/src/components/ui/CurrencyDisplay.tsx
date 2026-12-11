@@ -21,7 +21,7 @@ export const CurrencyDisplay: React.FC<CurrencyDisplayProps> = ({
       <Aed>{formattedAmount}</Aed>
       {showCurrencyCode && (
         <span className="ml-1 text-xs text-muted-foreground">
-          AED
+          ⃃
         </span>
       )}
     </span>

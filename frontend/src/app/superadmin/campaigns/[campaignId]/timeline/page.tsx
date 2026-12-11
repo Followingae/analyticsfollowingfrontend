@@ -71,7 +71,7 @@ const Money = ({ value }: { value: number | null | undefined }) => {
 }
 /** Where a plain string is needed: a dialog description, a card sub-line. */
 const aed = (n: number | null | undefined) =>
-  n == null ? '—' : `AED ${aedNum(n)}`
+  n == null ? '—' : `⃃${aedNum(n)}`
 const when = (iso: string | null) =>
   iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : ''
 

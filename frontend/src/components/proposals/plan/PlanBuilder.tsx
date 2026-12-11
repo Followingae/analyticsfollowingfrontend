@@ -59,7 +59,7 @@ const COVERAGE = 0.5
 const DECLINE_REASONS = ["Too expensive", "Not our audience", "Content style", "Worked with them", "Wrong category"]
 const fmt = (n?: number | null) =>
   n == null ? "—" : n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1000 ? `${Math.round(n / 1000)}K` : `${n}`
-const aed = (n: number) => `AED ${Math.round(n).toLocaleString("en-US")}`
+const aed = (n: number) => `⃃${Math.round(n).toLocaleString("en-US")}`
 
 export function PlanBuilder({ proposalId, data, onReload }: {
   proposalId: string
@@ -482,7 +482,7 @@ export function PlanBuilder({ proposalId, data, onReload }: {
 
     /* Which question this deal actually asks. A barter proposal has no budget, so the
        budget optimiser was being handed a spendable of 0: it ran, picked nobody, and
-       reported "AED 0 of AED 0" - a button that looks broken because it answered a
+       reported "⃃0 of ⃃0" - a button that looks broken because it answered a
        question this client was never asked. */
     let picks: BrandInfluencer[]
     let closing: string

@@ -445,13 +445,13 @@ function ComposerScreen() {
                   </Button>
                 </ButtonGroup>
                 <InputGroup className="rounded-ds-field mt-3 max-w-xs">
-                  <InputGroupAddon>AED</InputGroupAddon>
+                  <InputGroupAddon>⃃</InputGroupAddon>
                   <InputGroupInput
                     inputMode="decimal"
                     value={budgetAed}
                     onChange={(e) => setBudgetAed(e.target.value)}
                     placeholder={budgetMode === "pot" ? "40,000" : "3,500"}
-                    aria-label="Budget in AED"
+                    aria-label="Budget in dirhams"
                   />
                 </InputGroup>
                 <FieldDescription>

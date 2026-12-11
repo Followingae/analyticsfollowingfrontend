@@ -157,7 +157,7 @@ function ProposalPage() {
             </h2>
             {(p as { agreed_total_aed?: number }).agreed_total_aed != null && (
               <p className="text-muted-foreground">
-                Agreed total AED {Number((p as { agreed_total_aed?: number }).agreed_total_aed).toLocaleString("en-US")}
+                Agreed total ⃃{Number((p as { agreed_total_aed?: number }).agreed_total_aed).toLocaleString("en-US")}
               </p>
             )}
             {/* Product is stated beside the money and never inside it. A client who agreed

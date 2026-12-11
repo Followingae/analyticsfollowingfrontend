@@ -114,7 +114,7 @@ export function VisitReleaseSection({ participantId, visit, cancellation, isLead
             <p className="text-[11px] text-emerald-600">
               Visited {when(visit.confirmed_at)}{visit.via ? `, ${viaLabel(visit.via)}` : ""}
               {visit.party_size ? `, ${visit.party_size} guests` : ""}
-              {visit.bill_amount_aed != null ? `, AED ${visit.bill_amount_aed.toFixed(2)}` : ""}
+              {visit.bill_amount_aed != null ? `, ⃃${visit.bill_amount_aed.toFixed(2)}` : ""}
             </p>
           ) : (
             <p className="text-[11px] text-muted-foreground">

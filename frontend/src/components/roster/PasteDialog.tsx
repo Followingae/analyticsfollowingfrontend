@@ -108,7 +108,7 @@ export function PasteDialog({ open, onOpenChange, listId, onDone }: {
                           <span className="text-ds-caption text-muted-foreground">
                             {[r.bundle ? BUNDLE_LABEL[r.bundle] : null,
                               r.currency && r.currency !== "AED" && (r.agreed_aed ?? r.asked_aed)
-                                ? `AED ${Math.round((r.agreed_aed ?? r.asked_aed) as number).toLocaleString("en-US")}` : null,
+                                ? `⃃${Math.round((r.agreed_aed ?? r.asked_aed) as number).toLocaleString("en-US")}` : null,
                               r.usage_monthly ? `usage ${amount(r.usage_monthly, r.currency)}/mo` : null,
                             ].filter(Boolean).join(" · ")}
                           </span>

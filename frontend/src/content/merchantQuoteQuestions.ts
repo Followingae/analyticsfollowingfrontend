@@ -38,7 +38,7 @@ export const quoteQuestionsFor: Record<QuoteOffering, QuoteField[]> = {
       id: 'ticket',
       label: 'Roughly what does a customer spend per visit?',
       type: 'text',
-      placeholder: 'AED 120',
+      placeholder: '⃃120',
     },
   ],
 
@@ -74,7 +74,7 @@ export const quoteQuestionsFor: Record<QuoteOffering, QuoteField[]> = {
       id: 'budget',
       label: 'Budget',
       type: 'single',
-      options: ['AED 35k – 100k', 'AED 100k – 200k', 'AED 200k+', 'Not set yet'],
+      options: ['⃃35k – 100k', '⃃100k – 200k', '⃃200k+', 'Not set yet'],
     },
     {
       id: 'timing',

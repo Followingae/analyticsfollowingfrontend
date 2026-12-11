@@ -387,7 +387,7 @@ function TermDialog({ open, onOpenChange, teamId, clientName, current, onDone }:
         <div className="space-y-ds-3">
           <div className="grid grid-cols-2 gap-ds-3">
             <div className="space-y-ds-2">
-              <Label htmlFor="mt-fee">Monthly retainer, in AED</Label>
+              <Label htmlFor="mt-fee">Monthly retainer, in dirhams</Label>
               <Input id="mt-fee" inputMode="decimal" value={fee} placeholder="0"
                      onChange={(e) => setFee(e.target.value)} />
               <p className="text-ds-caption text-muted-foreground">
