@@ -207,7 +207,7 @@ export function IntelBento({ i, facts }: { i: Intel; facts?: React.ReactNode }) 
     if (wasFirst.current && !first) { setArrived(true); qc.invalidateQueries({ queryKey: ['ss', 'overview'] }) }
     wasFirst.current = first
   }, [first, qc])
-  if (first) return <FirstRun i={i} facts={facts} readOnly={view_only} />
+  if (first) return <FirstRun i={i} readOnly={view_only} />
   if (!i.ov) {
     if (!i.ovLoading) return <>{facts}</>
     return <>{facts}{(['md:col-span-2 lg:row-span-2', 'md:col-span-2', '', '', '', ''] as const).map((c, n) =>
@@ -283,73 +283,116 @@ function ModuleTile({ t, i, readOnly, className, style }: { t: TileState; i: Int
 
 const LOCKED: ModuleKey[] = ['mentions', 'competitors', 'planner', 'match', 'briefs']
 
-function FirstRun({ i, facts, readOnly }: { i: Intel; facts?: React.ReactNode; readOnly: boolean }) {
+function FirstRun({ i, readOnly }: { i: Intel; readOnly: boolean }) {
   const s = i.status!
+  const reading = s.state === 'reading'
   const steps = [
-    { label: 'Connect your Instagram', line: 'Your public handle, nothing else', state: s.state === 'none' || s.state === 'failed' ? 'now' : 'done' },
-    { label: 'Your first report, free', line: s.state === 'reading' ? 'Reading your posts now' : 'A few minutes after you connect', state: s.state === 'reading' ? 'now' : 'todo' },
-    { label: 'Try a module', line: 'Mentions, competitors, a plan or a creator search', state: 'todo' },
+    { icon: AtSign, label: 'Connect your Instagram', line: 'Your public handle, nothing else', state: s.state === 'none' || s.state === 'failed' ? 'now' : 'done' },
+    { icon: BarChart3, label: 'Your first report, free', line: reading ? 'Reading your posts now' : 'A few minutes after you connect', state: reading ? 'now' : 'todo' },
+    { icon: Sparkles, label: 'Try a module', line: 'Mentions, competitors, a plan or a creator search', state: 'todo' },
   ] as const
   return (
     <>
-      <article className="relative isolate flex flex-col gap-6 overflow-hidden rounded-[24px] border bg-card p-5 sm:p-8 md:col-span-2 lg:row-span-2">
+      <article className="relative isolate flex flex-col gap-6 overflow-hidden rounded-[24px] border bg-card p-5 sm:p-8 md:col-span-2 lg:col-span-3">
         <span className="flex flex-col gap-1.5">
           <span className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">Start here</span>
-          <span className="text-[28px] font-medium leading-[1.1] tracking-[-0.03em] sm:text-[34px]">
-            {s.state === 'reading' ? 'Your first report is on its way' : 'Start with a free report on your own Instagram'}</span>
-          <span className="max-w-md text-[14px] text-muted-foreground">
-            {s.state === 'reading' ? 'We are reading your posts. This page updates by itself when the report is ready.'
+          <span className="text-[28px] font-medium leading-[1.1] tracking-[-0.03em] sm:text-[38px]">
+            {reading ? 'Your first report is on its way' : 'Start with a free report on your own Instagram'}</span>
+          <span className="max-w-lg text-[14px] text-muted-foreground">
+            {reading ? 'We are reading your posts. This page updates by itself when the report is ready.'
               : 'What lifts your reach, your best hour and day, and the format that works for you. It unlocks every module.'}</span>
         </span>
-        <div className={cn('ss mt-auto max-w-[460px] bg-transparent', ssFont.variable)}>
-          {readOnly ? <p className="text-[14px] text-muted-foreground">Ask an editor on your team to connect Instagram.</p>
-            : <ConnectCard status={s} onChanged={() => { i.refetchStatus() }} />}
+        <div className="mt-auto grid items-end gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]">
+          <div className={cn('ss max-w-[520px] bg-transparent', ssFont.variable)}>
+            {readOnly ? <p className="text-[14px] text-muted-foreground">Ask an editor on your team to connect Instagram.</p>
+              : <ConnectCard status={s} onChanged={() => { i.refetchStatus() }} />}
+          </div>
+          <ReportSketch />
         </div>
       </article>
 
-      <article className="flex flex-col gap-4 rounded-[24px] border bg-card p-5 sm:p-6 md:col-span-2">
+      <article className="flex flex-col gap-3 rounded-[24px] border bg-card p-5 sm:p-6 md:col-span-2 lg:col-span-1">
         <span className="text-[15px] font-semibold tracking-[-0.01em]">Three steps to your first insight</span>
-        <ol className="grid flex-1 gap-3 sm:grid-cols-3">
-          {steps.map((st, n) => (
-            <li key={st.label} className={cn('flex flex-col gap-2 rounded-[18px] border p-4 sm:p-5 lg:justify-end', st.state === 'now' && 'border-foreground/40')}>
-              <span className={cn('inline-flex size-8 items-center justify-center rounded-full text-[13px] font-semibold tabular-nums',
+        <ol className="grid gap-2">
+          {steps.map((st) => (
+            <li key={st.label} className={cn('flex items-center gap-3 rounded-[16px] border p-3',
+                                              st.state === 'now' && 'border-foreground/50 bg-muted/50', st.state === 'todo' && 'opacity-70')}>
+              <span className={cn('inline-flex size-9 shrink-0 items-center justify-center rounded-full',
                                   st.state === 'done' ? LIME : st.state === 'now' ? 'bg-foreground text-background' : 'bg-muted text-muted-foreground')}>
-                {st.state === 'done' ? <Check className="size-4" strokeWidth={2.2} /> : n + 1}
+                {st.state === 'done' ? <Check className="size-4" strokeWidth={2.4} /> : <st.icon className="size-4" strokeWidth={1.9} />}
               </span>
-              <span className="mt-auto text-[15px] font-semibold leading-tight">{st.label}</span>
-              <span className="text-[12px] leading-snug text-muted-foreground">{st.line}</span>
+              <span className="flex min-w-0 flex-col">
+                <span className={cn('text-[14px] font-semibold leading-tight', st.state === 'done' && 'text-muted-foreground line-through decoration-1')}>{st.label}</span>
+                <span className="text-[12px] leading-snug text-muted-foreground">{st.line}</span>
+              </span>
             </li>
           ))}
         </ol>
+        <span className="mt-auto text-[12px] leading-snug text-muted-foreground">Free, about three minutes. Read-only: we never post for you.</span>
       </article>
 
-      {LOCKED.map((k) => <LockedTile key={k} k={k} className={k === 'planner' ? 'md:col-span-2' : ''} />)}
-
-      {facts}
+      <div className="grid gap-4 sm:grid-cols-2 md:col-span-2 lg:col-span-4 lg:grid-cols-5">
+        {LOCKED.map((k) => <LockedTile key={k} k={k} />)}
+      </div>
     </>
   )
 }
 
-/** A module before Instagram is connected: what it is, and that it unlocks after. */
-function LockedTile({ k, className }: { k: ModuleKey; className?: string }) {
+/** What the first report looks like, greyed: three numbers, a growth line, the format bars. */
+function ReportSketch() {
+  return (
+    <div aria-hidden className="relative hidden h-[300px] overflow-hidden rounded-[20px] border bg-muted/40 p-5 lg:block">
+      <span className="absolute right-3 top-3 rounded-full bg-card px-2.5 py-1 text-[11px] font-semibold text-muted-foreground shadow-sm">Your report will look like this</span>
+      <div className="grid h-full grid-rows-[auto_1fr_auto] gap-4 opacity-60 blur-[1px] grayscale">
+        <div className="mt-8 grid grid-cols-3 gap-2">{[0, 1, 2].map((n) => (
+          <div key={n} className="grid gap-2 rounded-[12px] bg-card p-3"><span className="h-2 w-2/3 rounded-full bg-foreground/20" /><span className="h-5 w-1/2 rounded-md bg-foreground/40" /></div>))}</div>
+        <svg viewBox="0 0 300 90" preserveAspectRatio="none" className="h-full w-full"><path d="M0 80 C40 70 60 74 90 60 S150 30 180 40 S240 18 300 10" fill="none" stroke="currentColor" strokeOpacity=".45" strokeWidth="3" /></svg>
+        <div className="flex h-12 items-end gap-2">{[60, 90, 40, 75, 55].map((h, n) => <span key={n} className="flex-1 rounded-t-md bg-foreground/25" style={{ height: h + '%' }} />)}</div>
+      </div>
+    </div>
+  )
+}
+
+/** A module before Instagram is connected: a greyed sketch of what it shows, one line, the lock. */
+function LockedTile({ k }: { k: ModuleKey }) {
   const info = moduleInfo(k)
   const Icon = ICON[k]
   return (
-    <Link href={info.href} className={cn('flex min-h-[200px] flex-col gap-4 rounded-[24px] border border-dashed bg-card/60 p-5 transition-colors hover:border-foreground/30 sm:p-6', className)}>
-      <span className="flex items-start gap-3">
-        <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
-          <Icon className="size-[18px]" strokeWidth={1.75} />
+    <Link href={info.href} className="group flex flex-col gap-3 rounded-[24px] border bg-card p-4 transition-colors hover:border-foreground/30">
+      <div aria-hidden className="relative h-[92px] overflow-hidden rounded-[16px] bg-muted/60">
+        <div className="absolute inset-0 p-3 opacity-60 blur-[1.5px] grayscale transition-opacity group-hover:opacity-80"><Sketch k={k} /></div>
+        <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-card px-2 py-1 text-[11px] font-semibold text-muted-foreground shadow-sm">
+          <Lock className="size-3" strokeWidth={2.2} />After you connect
         </span>
-        <span className="flex min-w-0 flex-col">
-          <span className="text-[15px] font-semibold leading-tight tracking-[-0.01em]">{info.title}</span>
-          <span className="text-[13px] leading-snug text-muted-foreground">{PLAIN[k]}</span>
-        </span>
+      </div>
+      <span className="flex items-center gap-2">
+        <Icon className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.9} />
+        <span className="text-[14px] font-semibold leading-tight tracking-[-0.01em]">{info.title}</span>
       </span>
-      <span className="mt-auto inline-flex w-fit items-center gap-1.5 rounded-full bg-muted px-3 py-1.5 text-[12px] font-semibold text-muted-foreground">
-        <Lock className="size-3.5" strokeWidth={2} />Unlocks after you connect
-      </span>
+      <span className="text-[12px] leading-snug text-muted-foreground">{PLAIN[k]}</span>
     </Link>
   )
+}
+
+/** The shape of each module, drawn with blocks: no numbers, no names. */
+function Sketch({ k }: { k: ModuleKey }) {
+  const bar = 'rounded-full bg-foreground/25'
+  if (k === 'competitors') return (
+    <div className="flex h-full items-end gap-2">{[70, 45, 88, 30, 58, 40].map((h, n) => (
+      <span key={n} className={cn('flex-1 rounded-t-md', n === 2 ? 'bg-foreground/45' : 'bg-foreground/20')} style={{ height: `${h}%` }} />))}</div>)
+  if (k === 'planner') return (
+    <div className="grid h-full grid-cols-7 gap-1">{Array.from({ length: 21 }, (_, n) => (
+      <span key={n} className={cn('rounded-[4px]', [2, 5, 9, 11, 16, 19].includes(n) ? 'bg-foreground/40' : 'bg-foreground/10')} />))}</div>)
+  if (k === 'match') return (
+    <div className="flex h-full items-center justify-center">{[0, 1, 2, 3, 4].map((n) => (
+      <span key={n} className="-ml-3 size-12 rounded-full border-2 border-card bg-foreground/25 first:ml-0" style={{ opacity: 1 - n * 0.12 }} />))}</div>)
+  if (k === 'briefs') return (
+    <div className="grid h-full grid-cols-3 gap-2">{[3, 2, 1].map((c, n) => (
+      <div key={n} className="grid content-start gap-1.5 rounded-[8px] bg-foreground/5 p-1.5">{Array.from({ length: c }, (_, m) => <span key={m} className="h-3.5 rounded-[4px] bg-foreground/25" />)}</div>))}</div>)
+  return (
+    <div className="grid h-full content-center gap-2.5">{[0, 1, 2].map((n) => (
+      <div key={n} className="flex items-center gap-2"><span className="size-6 shrink-0 rounded-full bg-foreground/30" />
+        <span className={cn(bar, 'h-2.5')} style={{ width: `${70 - n * 15}%` }} /></div>))}</div>)
 }
 
 /** What an off module unlocks, two lines from the catalogue. */

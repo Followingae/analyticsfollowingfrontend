@@ -38,7 +38,7 @@ import { OpenQuotesCard } from '@/components/brand/OpenQuotesCard'
 import { useViewOnly } from '@/lib/viewOnly'
 import { useReviewCount } from '@/components/brand/review/ReviewQueue'
 import { brandReviewApi } from '@/services/brandReviewApi'
-import { useIntel, intelHeroes, INTEL_SAMPLE, IntelBento } from '@/components/brand/HomeIntel'
+import { useIntel, intelHeroes, INTEL_SAMPLE, IntelBento, isFirstRun } from '@/components/brand/HomeIntel'
 
 type Waiting = { id: string; title: string; cover?: string | null; quote: boolean; creators?: number | null }
 type Hero = { icon: typeof Users; title: string; line: string; cta: string; href: string; cover?: string | null
@@ -171,6 +171,7 @@ export function BrandHome() {
   const heroes: Hero[] | null = scene === 'multi' ? [SAMPLE.quote, SAMPLE.content, SAMPLE.mentions]
     : scene === 'intel' ? [SAMPLE.mentions, SAMPLE.plan, SAMPLE.insight]
     : scene ? [SAMPLE[scene]] : real
+  const firstRun = !viewer && !scene && isFirstRun(intel)
   const quietOnly = !!heroes && heroes.length === 1 && !!heroes[0].soon
 
   const liveRfps = (rfps ?? []).filter(r => r.status === 'live')
@@ -192,7 +193,7 @@ export function BrandHome() {
 
       <section aria-label="Right now" className="flex min-h-0 flex-1 flex-col gap-4">
         {/* The cloud: one card, or up to three when several things are waiting. */}
-        {!heroes ? (
+        {firstRun ? null : !heroes ? (
           <Tile className="min-h-[44dvh] flex-[3] items-center justify-center border-0 bg-card">
             <div className="size-24 animate-pulse rounded-full bg-muted" />
           </Tile>
@@ -215,21 +216,21 @@ export function BrandHome() {
         {!viewer && <>
         <div className="grid grid-flow-row-dense grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
           {/* First run (nothing connected): the connect tile leads and these facts follow it. */}
-          <IntelBento i={intel} facts={<>
+          <IntelBento i={intel} facts={firstRun ? null : <>
             <Fact href="/proposals" icon={FileText} tone="lime" label="waiting on you"
-                  value={!loaded.proposals ? null : pending == null ? DASH : String(pending)} />
+                  value={!loaded.proposals ? null : String(pending ?? 0)} />
             <Fact href="/campaigns" icon={Megaphone} tone="mist" label="live campaigns"
-                  value={campaignsLoading && !content ? null : live == null ? DASH : String(live)} />
+                  value={campaignsLoading && !content ? null : String(live ?? 0)} />
             <Fact href="/content-review"
                   icon={PlayCircle} tone="forest" label="content to approve"
-                  value={!loaded.content && reviewCount == null ? null : awaiting == null ? DASH : String(awaiting)} />
+                  value={!loaded.content && reviewCount == null ? null : String(awaiting ?? 0)} />
             <Fact href="/creators" icon={Users} tone="paper" label="creators unlocked"
                   value={profilesLoading ? null : profilesError ? DASH : String(unlockedProfilesCount ?? DASH)} />
             </>} />
         </div>
 
         {/* Inflink: post a brief, creators quote you. Not repeated when the cloud already says it. */}
-        {!(quietOnly && !liveRfps.length) && <Link href={liveRfps.length ? '/inflink' : '/inflink/new'}
+        {!firstRun && !(quietOnly && !liveRfps.length) && <Link href={liveRfps.length ? '/inflink' : '/inflink/new'}
               className="group flex flex-wrap items-center gap-4 rounded-[20px] border bg-card p-4 pr-5 transition-colors hover:border-foreground/30">
           <span className={cn('inline-flex size-12 shrink-0 items-center justify-center rounded-full', LIME)}>
             <Send className="size-5" strokeWidth={1.75} />
