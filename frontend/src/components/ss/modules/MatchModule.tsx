@@ -253,7 +253,7 @@ function Results({ id }: { id: string }) {
     { key: 'er', label: 'Engagement', render: (c) => (c.er_pct == null ? '' : `${fmtPct(c.er_pct)}`), sort: (c) => c.er_pct ?? 0, align: 'right' },
     { key: 'views', label: 'Avg views', render: (c) => (c.avg_views == null ? '' : fmtNum(c.avg_views)), sort: (c) => c.avg_views ?? 0, align: 'right' },
     { key: 'sent', label: 'Sentiment', render: (c) => (c.sentiment == null ? '' : c.sentiment), sort: (c) => c.sentiment ?? 0, align: 'right' },
-    { key: 'collabs', label: 'Worked with', render: (c) => <span className="flex -space-x-1.5">{(c.past_collabs || []).slice(0, 4).map((b) => <Avatar key={b.username} src={b.logo} name={b.username} size={22} className="ring-2 ring-[var(--bg)]" />)}</span> },
+    { key: 'collabs', label: 'Worked with', render: (c) => <Collabs list={c.past_collabs || []} /> },
     { key: 'price', label: 'From', render: (c) => (c.price ? <b className="whitespace-nowrap">{dirham(c.price.label)}</b> : <span className="text-[var(--mute)]">On request</span>), sort: (c) => c.price?.from_cents ?? 0, align: 'right' },
     { key: 'sel', label: '', render: (c) => (c.profile_id ? <SelectToggle profileId={c.profile_id} source="match" compact /> : null) },
   ]
@@ -307,7 +307,7 @@ function MatchCard({ c, rank, cmp, onCmp }: { c: MatchItem; rank: number; cmp: b
       </dl>
       <ul className="grid gap-1.5">{c.reasons.map((r) => <li key={r} className="flex items-start gap-2 text-[13px]"><Check className="mt-0.5 size-4 shrink-0" strokeWidth={2.5} />{r}</li>)}</ul>
       <div className="flex flex-wrap items-center gap-2 text-[12px] text-[var(--mute)]">
-        {(c.past_collabs || []).length > 0 && <span className="flex items-center gap-1.5">Worked with<span className="flex -space-x-1.5">{c.past_collabs!.slice(0, 4).map((b) => <Avatar key={b.username} src={b.logo} name={b.username} size={22} className="ring-2 ring-[var(--bg)]" />)}</span></span>}
+        {(c.past_collabs || []).length > 0 && <span className="flex items-center gap-1.5">Worked with<Collabs list={c.past_collabs!} /></span>}
         {c.posted_about_you && <span className="chip l !h-6">Posted about you</span>}
       </div>
       <div className="flex flex-wrap items-center gap-2 border-t border-[var(--line)] pt-4">
@@ -345,7 +345,9 @@ function CompareSheet({ ids, open, onClose }: { ids: string[]; open: boolean; on
                       <td className="border-t border-[var(--line)] py-3 pr-3 text-[13px] font-semibold text-[var(--mute)]">{r.label}</td>
                       {q.data!.creators.map((c) => { const v = r.values[c.username]
                         return <td key={c.username} className="border-t border-[var(--line)] px-2 py-2 tabular-nums"><span className={cn('inline-block rounded-full px-2.5 py-1', r.best === c.username && 'bg-[var(--lime)] font-bold text-[#111]')}>
-                          {v == null ? <span className="text-[var(--mute)]">{r.metric === 'price' ? 'On request' : 'Not known'}</span> : r.metric === 'price' ? dirham(String(v)) : r.metric === 'er_pct' ? `${v}%` : typeof v === 'number' ? fmtNum(v) : v}</span></td> })}
+                          {v == null || (Array.isArray(v) && !v.length) ? <span className="text-[var(--mute)]">{r.metric === 'price' ? 'On request' : 'Not known'}</span>
+                            : Array.isArray(v) ? <Collabs list={v as unknown[]} />
+                            : r.metric === 'price' ? dirham(String(v)) : r.metric === 'er_pct' ? fmtPct(Number(v)) : typeof v === 'number' ? fmtNum(v) : String(v)}</span></td> })}
                     </tr>))}</tbody>
                 </table>
               </div>
@@ -355,4 +357,10 @@ function CompareSheet({ ids, open, onClose }: { ids: string[]; open: boolean; on
       </SheetContent>
     </Sheet>
   )
+}
+
+/** Brands a creator worked with: logos from [{username, logo}], never the letters of a string. */
+function Collabs({ list }: { list: unknown[] }) {
+  const items = list.map((b) => (typeof b === 'string' ? { username: b, logo: null } : (b as { username: string; logo: string | null })))
+  return <span className="inline-flex -space-x-1.5">{items.slice(0, 4).map((b) => <Avatar key={b.username} src={b.logo} name={b.username} size={22} className="ring-2 ring-[var(--bg)]" />)}</span>
 }

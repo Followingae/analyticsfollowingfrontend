@@ -81,7 +81,7 @@ export function fmtKpi(k: Pick<Kpi, 'value' | 'unit'>) {
   }
 }
 
-const REASON: Record<string, string> = { no_reels_in_period: 'No Reels in this period', no_video_mentions: 'No video mentions in this period', no_comments_read: 'Comments are read weekly', comments_not_collected_for_tagged_posts: 'We do not read comments on tagged posts yet' }
+const REASON: Record<string, string> = { no_reels_in_period: 'No Reels in this period', no_video_mentions: 'No video mentions in this period', no_comments_read: 'Comments are read weekly', comments_not_collected_for_tagged_posts: 'Comment sentiment not collected for tagged posts' }
 
 /** KPI on a MetalForge ridge-card: value, change, percentile among peers, sparkline. */
 export function KpiCard({ k, lime = false, sub }: { k: Kpi; lime?: boolean; sub?: string }) {

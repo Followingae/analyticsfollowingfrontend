@@ -36,7 +36,7 @@ export interface BookingLine {
   cost_aed?: number | null
 }
 
-const aed = (n?: number | null) => (n == null ? null : `AED ${Math.round(n).toLocaleString("en-US")}`)
+const aed = (n?: number | null) => (n == null ? null : `⃃${Math.round(n).toLocaleString("en-US")}`)
 
 /** What a creator starts with when ticked: a reel if they have one, else their first priced
  *  deliverable, else their first package. Product-paid creators start on a reel. */

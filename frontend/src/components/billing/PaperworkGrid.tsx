@@ -190,14 +190,14 @@ export function InvoicesView({ data }: { data: Data }) {
         <div className="rounded-3xl bg-white p-8 sm:p-10 dark:bg-white/[0.03]">
           <p className="text-[14px] text-muted-foreground">Outstanding</p>
           <p className="mt-3 flex items-baseline gap-2 tabular-nums">
-            <span className="text-[18px] font-medium text-muted-foreground">AED</span>
+            <span className="text-[18px] font-medium text-muted-foreground">⃃</span>
             <span className="text-[52px] font-semibold leading-none tracking-[-0.035em]">{figure(owed)}</span>
           </p>
           <div className="mt-10 h-2 overflow-hidden rounded-full bg-black/[0.06] dark:bg-white/[0.08]">
             <div className="h-full rounded-full bg-[#111] dark:bg-white" style={{ width: `${share}%` }} />
           </div>
           <div className="mt-3 flex justify-between text-[13px] tabular-nums text-muted-foreground">
-            <span>Paid AED {figure(paidTotal)}</span>
+            <span>Paid ⃃{figure(paidTotal)}</span>
             <span>{open.length} to pay</span>
           </div>
         </div>
@@ -210,7 +210,7 @@ export function InvoicesView({ data }: { data: Data }) {
             </p>
             <p className="mt-3 truncate text-[15px] opacity-80">{shortTitle(next.title)}</p>
             <div className="mt-auto flex items-center justify-between pt-8">
-              <span className="text-[17px] font-semibold tabular-nums">AED {figure(next.amount)}</span>
+              <span className="text-[17px] font-semibold tabular-nums">⃃{figure(next.amount)}</span>
               {next.pay_url ? (
                 <a href={next.pay_url} target="_blank" rel="noopener noreferrer"
                    className="rounded-full bg-[#111] px-5 py-2.5 text-[14px] font-medium text-white">Pay</a>
@@ -275,7 +275,7 @@ function DueCard({ it }: { it: PaperItem }) {
       </div>
       <div className="flex shrink-0 flex-col items-end gap-3">
         <p className="text-[22px] font-semibold tabular-nums tracking-[-0.02em]">
-          <span className="mr-1 text-[13px] font-medium text-muted-foreground">AED</span>{figure(it.amount)}
+          <span className="mr-1 text-[13px] font-medium text-muted-foreground">⃃</span>{figure(it.amount)}
         </p>
         <div className="flex items-center gap-2">
           {it.url && (
@@ -304,7 +304,7 @@ function PaidTile({ it }: { it: PaperItem }) {
         </span>
       </div>
       <p className="mt-6 text-[19px] font-semibold tabular-nums tracking-[-0.02em]">
-        <span className="mr-1 text-[12px] font-medium text-muted-foreground">AED</span>{figure(it.amount)}
+        <span className="mr-1 text-[12px] font-medium text-muted-foreground">⃃</span>{figure(it.amount)}
       </p>
       <p className="mt-1 truncate text-[13px] text-muted-foreground">{shortTitle(it.title)}</p>
     </>

@@ -299,7 +299,7 @@ export function money(cents: number | null | undefined, currency = 'AED'): strin
   if (cents == null) return ''
   const v = cents / 100
   const whole = Number.isInteger(v)
-  return `${currency} ${v.toLocaleString('en-US', {
+  return `${currency === 'AED' ? '⃃' : currency + ' '}${v.toLocaleString('en-US', {
     minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2,
   })}`
 }

@@ -94,7 +94,7 @@ export const PLAN_AMOUNTS: Record<BillingCurrency, Record<PlanTier, PlanAmounts>
 
 const CURRENCY_PREFIX: Record<BillingCurrency, string> = {
   USD: '$',
-  AED: 'AED ',
+  AED: '⃃',
 }
 
 /** Mirrors ANNUAL_DISCOUNT in app/core/plan_pricing.py. */

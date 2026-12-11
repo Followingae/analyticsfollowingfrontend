@@ -31,7 +31,7 @@ export interface Compare {
   creators: { profile_id: string; username: string; full_name: string | null; avatar: string | null; followers: number | null; er_pct: number | null
     avg_views: number | null; avg_likes: number | null; avg_comments: number | null; posts_per_week: number | null; location: string | null
     gender: string | null; languages: string[]; categories: string[]; sentiment: number | null; price: PriceBand | null; prices: Record<string, string> | null }[]
-  rows: { metric: string; label: string; values: Record<string, number | string | null>; best: string | null }[]
+  rows: { metric: string; label: string; values: Record<string, number | string | null | { username: string; logo: string | null }[]>; best: string | null }[]
 }
 export interface CreatorDeep {
   window: Window; coverage: Coverage

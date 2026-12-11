@@ -105,9 +105,9 @@ export function CashbackPoolPanel() {
         highlights={[
           {
             icon: Wallet,
-            title: 'AED cashback wallet',
+            title: 'Cashback wallet',
             description:
-              'Top up your pool in AED and allocate funds across multiple influencer campaigns simultaneously.',
+              'Top up your pool in dirhams and allocate funds across multiple influencer campaigns simultaneously.',
           },
           {
             icon: TrendingUp,

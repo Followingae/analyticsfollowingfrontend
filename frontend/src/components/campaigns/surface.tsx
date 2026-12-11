@@ -241,7 +241,7 @@ export function Money({
   }
   return (
     <span className={cn('inline-flex items-baseline gap-ds-1 tabular-nums', className)} dir="ltr">
-      <span className="aed-currency text-[0.82em] font-medium text-muted-foreground">AED</span>
+      <span className="aed-currency text-[0.82em] font-medium text-muted-foreground">⃃</span>
       <span>
         {Number(amount).toLocaleString('en-AE', {
           minimumFractionDigits: decimals,
@@ -255,7 +255,7 @@ export function Money({
 /** The same, as a plain string, for a `title` attribute or a toast. */
 export function moneyText(amount: number | null | undefined, decimals: 0 | 2 = 0) {
   if (amount == null || !Number.isFinite(Number(amount))) return DASH
-  return `AED ${Number(amount).toLocaleString('en-AE', {
+  return `⃃${Number(amount).toLocaleString('en-AE', {
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
   })}`

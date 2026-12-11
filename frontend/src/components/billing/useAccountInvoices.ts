@@ -294,7 +294,9 @@ export function useAccountInvoices(enabled: boolean): AccountInvoicesResult {
 
 /** Money, or an em dash. There is no third answer. */
 export const money = (value: number | null, currency: string): string =>
-  value === null || value === undefined
+  currency === 'AED' && value != null
+    ? `⃃${value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+    : value === null || value === undefined
     ? '—'
     : new Intl.NumberFormat('en-AE', {
         style: 'currency',

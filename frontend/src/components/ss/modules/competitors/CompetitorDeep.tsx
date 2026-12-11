@@ -158,7 +158,7 @@ function ContentTab({ d }: { d: Deep }) {
       <Block title="When they post" line="Engagement by day and hour, Dubai time. Lime marks their best slots.">
         <Heatmap grid={c.heatmap} counts={c.counts} best={c.best_slots} />
       </Block>
-      <Block title={`Every post, ${c.posts.length}`} right={<Segmented options={['Table', 'Grid']} value={view} onChange={setView} />}>
+      <Block title={`Every post, ${c.posts.length}`} line={c.likes_hidden_share ? `${Math.round(c.likes_hidden_share * (c.likes_hidden_share <= 1 ? 100 : 1))}% of their posts hide likes${c.rank_basis === 'views' ? ', so we rank them by views' : ''}.` : undefined} right={<Segmented options={['Table', 'Grid']} value={view} onChange={setView} />}>
         {view === 'Grid' ? <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-8">{c.posts.map((x) => <PostThumb key={x.shortcode} post={x} href={open(x)} />)}</div>
           : <SortTable rows={c.posts} cols={shownCols} rowKey={(x) => x.shortcode} initial={{ key: 'posted', dir: -1 }} onRow={(x) => window.open(open(x), '_blank')} />}
       </Block>

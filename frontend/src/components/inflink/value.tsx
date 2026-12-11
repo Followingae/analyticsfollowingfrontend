@@ -107,7 +107,7 @@ export function Money({
   const dirhams = Math.round(fils / 100)
   return (
     <span className={cn("tabular-nums", className)}>
-      <span className="text-muted-foreground me-1">AED</span>
+      <span className="text-muted-foreground">⃃</span>
       {dirhams.toLocaleString("en-US")}
     </span>
   )

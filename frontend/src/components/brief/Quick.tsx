@@ -309,7 +309,7 @@ export function Quick({ a, set, startKey, onDone, onDetail, onExit }: Props) {
               <Pill key={v} on={picked === String(v)} onClick={() => tap(String(v), () => set('compensation.budget_aed', v))}>AED {v.toLocaleString('en')}</Pill>
             ))}
           </div>
-          <TextInput prefix="AED" inputMode="numeric" placeholder="Or type it"
+          <TextInput prefix="⃃" inputMode="numeric" placeholder="Or type it"
                      value={a.compensation?.budget_aed ? Number(a.compensation.budget_aed).toLocaleString('en') : ''}
                      onChange={v => set('compensation.budget_aed', Number(v.replace(/[^\d]/g, '')) || null)} />
         </div>
