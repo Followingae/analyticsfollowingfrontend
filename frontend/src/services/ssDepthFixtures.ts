@@ -111,7 +111,7 @@ function overview(range: Range) {
     ],
     oauth: OAUTH,
     follower_history: { tracking_since: '2026-01-09',
-      points: Array.from({ length: 12 }, (_, i) => { const t = NOW - (11 - i) * 30 * DAY; return { d: ymd(new Date(t)), v: followers(t) } }) },
+      points: [NOW - 336 * DAY, ...Array.from({ length: 9 }, (_, i) => NOW - (8 - i) * 7 * DAY)].map((t, i) => ({ d: ymd(new Date(t)), v: Math.round(followers(t) + (i % 3 === 1 ? -420 : i % 3 === 2 ? 260 : 0)) })) },
     drivers: [
       ['creator_collab', 'A creator tagged in the post', 41], ['format', 'Reels over single posts', 33], ['posting_hour', 'Posting 20:00 to 22:00', 25],
       ['first_second_product', 'Product in the first second', 19], ['arabic_caption', 'Arabic or mixed caption', 12],

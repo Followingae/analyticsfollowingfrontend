@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils'
 import { depthApi, followJob, type AccountOverview, type Kpi, type Post, type PostQuery, type Range } from '@/services/ssDepth'
 import { ActionButton, AgentWaypoints, CardCarousel, Segmented, SelectMenu, StatusPill, type WaypointsApi } from '../../mf'
 import { Avatar, ErrorState, TypeBadge, Write } from '../../ui'
-import { CadenceChart, FormatBars, Gauge, Heatmap, RankBars, SplitBar, StackedArea, TimeScatter, TrendArea, fmtDay, fmtNum, useNarrow, usePalette } from '../../depth/charts'
+import { CadenceChart, FormatBars, Gauge, Heatmap, RankBars, SplitBar, StackedArea, TimeScatter, ReportPoints, TrendArea, fmtDay, fmtNum, useNarrow, usePalette } from '../../depth/charts'
 import { Block, Delta, ExportMenu, KpiCard, OAuthTile, PostThumb, RangeControl, SortTable, useRange, type Col } from '../../depth/kit'
 
 const TABS = ['Overview', 'Content', 'Timing', 'Audience', 'Benchmarks'] as const
@@ -125,9 +125,9 @@ function Overview({ range, q, go }: { range: Range; q: UseQueryResult<AccountOve
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[1.15fr_1fr]">
-        <Block title="Follower growth" line={fh.tracking_since ? `Tracked since ${fmtDay(fh.tracking_since)}, one point per report` : undefined}
+        <Block title="Follower growth" line={`${fh.points.length} reading${fh.points.length === 1 ? '' : 's'}${fh.tracking_since ? ` since ${fmtDay(fh.tracking_since)}` : ''}. One dot per reading; more points each month.`}
           right={<Delta pct={d.kpis[0].delta_pct} />}>
-          {fh.points.length >= 2 ? <TrendArea data={fh.points} height={narrow ? 240 : 430} labelFmt={(s) => new Date(s).toLocaleDateString('en-GB', { month: 'short' })} />
+          {fh.points.length >= 2 ? <ReportPoints data={fh.points} height={narrow ? 240 : 380} />
             : <p className="py-12 text-center text-[14px] text-[var(--mute)]">The line starts with your second report.</p>}
         </Block>
 

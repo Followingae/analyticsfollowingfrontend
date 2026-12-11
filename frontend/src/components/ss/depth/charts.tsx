@@ -92,6 +92,31 @@ export function TrendArea({ data, height = 220, fmt, labelFmt = fmtDay }: {
   )
 }
 
+
+/** Follower growth from real readings only: a dot per reading on an axis that spans only the
+ *  real dates; the line breaks across any gap over 45 days, never drawn through empty months. */
+export function ReportPoints({ data, height = 260 }: { data: { d: string; v: number }[]; height?: number }) {
+  const p = usePalette()
+  const rows: { d: string; v: number | null }[] = []
+  data.forEach((x, i) => {
+    if (i > 0 && (+new Date(x.d) - +new Date(data[i - 1].d)) / 86_400_000 > 45) rows.push({ d: '', v: null })
+    rows.push(x)
+  })
+  const lbl = (s: string) => (s ? new Date(s).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '')
+  return (
+    <ResponsiveContainer width="99%" height={height}>
+      <LineChart data={rows} margin={{ top: 12, right: 16, bottom: 0, left: -8 }}>
+        <CartesianGrid vertical={false} stroke={p.grid} />
+        <XAxis dataKey="d" tickFormatter={lbl} tick={axisTick(p)} axisLine={false} tickLine={false} interval="preserveStartEnd" minTickGap={16} />
+        <YAxis tickFormatter={(v: number) => fmtNum(v)} tick={axisTick(p)} axisLine={false} tickLine={false} width={52} domain={['auto', 'auto']} />
+        <Tooltip content={<Tip labelFmt={lbl} />} cursor={{ stroke: p.axis }} />
+        <Line type="linear" dataKey="v" name="Followers" stroke={p.ink} strokeWidth={2} connectNulls={false} isAnimationActive={false}
+          dot={{ r: 5, fill: p.lime, stroke: p.ink, strokeWidth: 2 }} activeDot={{ r: 7, fill: p.lime, stroke: p.ink }} />
+      </LineChart>
+    </ResponsiveContainer>
+  )
+}
+
 /** Horizontal ranked bars with the value at the end; negative values run left in the bad tone. */
 export function RankBars({ rows, fmt = (v) => `${v > 0 ? '+' : ''}${v}%`, onPick, height }: {
   rows: { key: string; label: string; value: number; sub?: string }[]; fmt?: (v: number) => string; onPick?: (key: string) => void; height?: number
