@@ -102,7 +102,8 @@ const mentionItems = MENTIONERS.map((u, i) => ({
 /* ── Competitors ──────────────────────────────────────────────────────── */
 
 const RIVALS = [['dominos.uae.demo', "Domino's"], ['papajohns.uae.demo', 'Papa Johns'], ['pizzaexpress.uae.demo', 'PizzaExpress']]
-let compSet: any = null
+let compSet: any = SCENE === 'compnone' || SCENE === 'firstrun' ? null : { id: 'cs1', status: 'ready', built_at: '2026-12-04T08:00:00Z', next_refresh_at: '2026-12-17T00:00:00+00:00', steps: [], error: null }
+if (compSet) subs.competitors.status = 'on'
 const steps = (active: string | null) => [['profiles', 'Reading rival profiles'], ['posts', 'Reading their posts'],
   ['creators', 'Finding the creators who post for them'], ['share', 'Working out share of voice']].map(([key, label], i, all) => {
   const ai = active ? all.findIndex((x) => x[0] === active) : all.length

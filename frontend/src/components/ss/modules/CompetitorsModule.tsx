@@ -6,8 +6,9 @@ import { useQuery } from '@tanstack/react-query'
 import { ssApi, compactNum, SsCreditsError, type CompetitorsResponse, type RivalSuggestion } from '@/services/ssApi'
 import { cn } from '@/lib/utils'
 import { Skeleton } from '@/components/ui/skeleton'
-import { ActionButton, AgentWaypoints, ToggleSave, ssToast, type WaypointsApi } from '../mf'
-import { Avatar, CreditsShort, ErrorState, Icon, ModuleGate, SectionTitle, UpsellCard, useOverview, useSsInvalidate, Write } from '../ui'
+import { ActionButton, AgentWaypoints, ssToast, type WaypointsApi } from '../mf'
+import { CompetitorsOverview } from './competitors/CompetitorsOverview'
+import { Avatar, CreditsShort, ErrorState, Icon, ModuleGate, useOverview, useSsInvalidate, Write } from '../ui'
 
 const BUILD_COST = 150
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
@@ -25,7 +26,7 @@ function CompetitorsBody() {
   if (q.isLoading) return <Skeleton className="h-[480px] rounded-[32px]" />
   if (q.isError) return <ErrorState error={q.error} onRetry={() => q.refetch()} />
   const data = q.data!
-  if (data.state === 'ready' && !building) return <Ready data={data} />
+  if (data.state === 'ready' && !building) return <CompetitorsOverview />
   return <Build data={data} onBuilding={setBuilding} onDone={() => { setBuilding(false); q.refetch() }} />
 }
 
@@ -165,114 +166,6 @@ function Build({ data, onBuilding, onDone }: { data: CompetitorsResponse; onBuil
           <AgentWaypoints width={width} onReady={(a: WaypointsApi) => { card.current = a; setApi(a) }} />
         </div>
       </section>
-    </div>
-  )
-}
-
-/* ── results ───────────────────────────────────────────────────────────── */
-
-function Ready({ data }: { data: CompetitorsResponse }) {
-  const [grown, setGrown] = React.useState(false)
-  React.useEffect(() => { const t = setTimeout(() => setGrown(true), 80); return () => clearTimeout(t) }, [])
-  const max = Math.max(1, ...data.share_of_voice.map((s) => s.share_pct))
-  const top = [...data.rivals].sort((a, b) => (b.creators_per_month ?? 0) - (a.creators_per_month ?? 0))[0]
-  const [list, setList] = React.useState<Set<string>>(new Set())
-
-  return (
-    <div className="grid gap-8">
-      <section className="stage grid gap-6 p-4 sm:p-8 lg:grid-cols-[1.2fr_1fr]">
-        <div className="card p-5 sm:p-7">
-          <h2 className="text-[22px] font-bold">Share of voice{data.month_label ? `, ${data.month_label}` : ''}</h2>
-          <p className="mt-1 text-[14px] text-[var(--mute)]">Creator posts about each brand{data.scope_label ? `, ${data.scope_label}` : ''}</p>
-          <div className="mt-5 grid h-[240px] items-end gap-2 sm:h-[270px] sm:gap-3" style={{ gridTemplateColumns: `repeat(${data.share_of_voice.length}, minmax(0,1fr))` }}>
-            {data.share_of_voice.map((s) => (
-              <div key={s.username} className="grid justify-items-center gap-2 self-end" title={`${s.label} ${s.share_pct}%`}>
-                <small className="text-[13px] font-bold">{s.share_pct}%</small>
-                <i className="block w-full rounded-[10px_10px_4px_4px] transition-[height] duration-[1200ms] ease-[cubic-bezier(.2,.8,.2,1)]"
-                  style={{ height: grown ? `${(s.share_pct / max) * 170}px` : 0, background: s.is_you ? 'var(--lime)' : s === data.share_of_voice.filter((x) => !x.is_you)[0] ? 'var(--ink)' : 'var(--bar)' }} />
-                <Avatar src={s.logo} name={s.label} size={40} className="shadow-[0_0_0_1px_var(--line)]" />
-                <span className="max-w-full truncate text-[11px] font-semibold text-[var(--mute)]">{s.label}</span>
-              </div>
-            ))}
-          </div>
-          {data.gaps[0] && <div className="mt-5 flex items-center gap-2.5 rounded-[18px] bg-[var(--stage)] p-4 text-[15px] font-semibold"><Icon name="spark" />{data.gaps[0]}</div>}
-        </div>
-        <div className="grid content-start gap-4">
-          {top && (
-            <UpsellCard moment="competitor_gap" eyebrow="Competitors, a rival gap" icon="chart"
-              title={`${top.full_name || top.username} books ${top.creators_per_month ?? top.creators_count ?? 'several'} creators a month. Match them?`}
-              line={`${data.their_creators.length} of their creators are in our database.`} cta="Book creators with us" doneLabel="We will call you"
-              payload={{ rival: top.username }} />
-          )}
-          {data.gaps.slice(1).map((g) => (
-            <div key={g} className="card flex items-start gap-3 p-5 text-[15px] font-semibold"><Icon name="target" />{g}</div>
-          ))}
-          {data.updated_at && <p className="px-1 text-[13px] text-[var(--mute)]">Updated {new Date(data.updated_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}. Refreshes weekly while tracking is on.</p>}
-        </div>
-      </section>
-
-      <section>
-        <SectionTitle title="Your rivals" sub="One card each: who they are, how often they post, how many creators they use" />
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {data.rivals.map((r) => (
-            <article key={r.username} className="card grid gap-4 p-5">
-              <div className="flex items-center gap-3">
-                <Avatar src={r.logo} name={r.username} size={48} className="shadow-[0_0_0_1px_var(--line)]" />
-                <div className="min-w-0">
-                  <div className="truncate text-[17px] font-bold">{r.full_name || r.username}</div>
-                  <div className="text-[13px] text-[var(--mute)]">@{r.username} · {compactNum(r.followers)} followers</div>
-                </div>
-              </div>
-              <dl className="grid grid-cols-3 gap-2">
-                <Stat k="posts a week" v={r.posts_per_week != null ? String(r.posts_per_week) : '–'} />
-                <Stat k="creators" v={r.creators_count != null ? String(r.creators_count) : '–'} />
-                <Stat k="rehired" v={r.rehire_rate != null ? `${Math.round(r.rehire_rate * 100)}%` : '–'} />
-              </dl>
-              {r.top_posts && r.top_posts.length > 0 && (
-                <div className="grid grid-cols-3 gap-2">
-                  {r.top_posts.slice(0, 3).map((p) => (
-                    <a key={p.shortcode} href={`https://www.instagram.com/p/${p.shortcode}/`} target="_blank" rel="noreferrer" className="overflow-hidden rounded-xl bg-[var(--stage)]">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      {p.thumb ? <img src={p.thumb} alt="" className="aspect-[4/5] w-full object-cover" loading="lazy" /> : <div className="aspect-[4/5]" />}
-                    </a>
-                  ))}
-                </div>
-              )}
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <section>
-        <SectionTitle title="Their creators, in our database" sub="Shortlist any of them. Shortlisting is free." />
-        {data.their_creators.length === 0 ? <p className="rounded-[20px] bg-[var(--stage)] p-6 text-[15px] text-[var(--mute)]">None of their creators are in our database yet.</p> : (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {data.their_creators.map((c) => (
-              <div key={c.id} className="card flex items-center gap-3 p-4">
-                <Avatar src={c.avatar} name={c.username} size={44} />
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-[15px] font-semibold">@{c.username}</div>
-                  <div className="truncate text-[13px] text-[var(--mute)]">{compactNum(c.followers)} · posts for {c.brands.join(', ')}</div>
-                </div>
-                <Write><ToggleSave saveLabel="Shortlist" savedLabel="Shortlisted" on={list.has(c.id)}
-                  onChange={async (on: boolean) => {
-                    setList((l) => { const n = new Set(l); on ? n.add(c.id) : n.delete(c.id); return n })
-                    if (on) { try { await ssApi.match.shortlist([c.id]); ssToast(`@${c.username} shortlisted`) } catch { ssToast('Could not shortlist') } }
-                  }} /></Write>
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
-    </div>
-  )
-}
-
-function Stat({ k, v }: { k: string; v: string }) {
-  return (
-    <div className="rounded-2xl bg-[var(--stage)] p-3">
-      <dd className="disp text-[22px] font-extrabold leading-none">{v}</dd>
-      <dt className="mt-1 text-[12px] font-semibold text-[var(--mute)]">{k}</dt>
     </div>
   )
 }
