@@ -165,8 +165,22 @@ export function HoldToConfirm({ label, hint = 'Hold to confirm', doneLabel = 'Do
   label: string; hint?: string; doneLabel?: string; undoLabel?: string; onConfirm: () => void; onUndo?: () => void
   undoSeconds?: number; danger?: boolean
 }) {
+  // The element draws a trash can; keep it only for destructive holds (send, accept, approve are not).
+  const el = React.useRef<any>(null)
+  React.useEffect(() => {
+    if (danger) return
+    let mo: MutationObserver | null = null
+    const fix = () => {
+      const root: ShadowRoot | null = el.current?.shadowRoot
+      if (!root) return false
+      if (!root.querySelector('style[data-ss-noicon]')) { const st = document.createElement('style'); st.setAttribute('data-ss-noicon', ''); st.textContent = 'svg{display:none!important}'; root.appendChild(st) }
+      return true
+    }
+    const t = setInterval(() => { if (fix()) { clearInterval(t); mo = new MutationObserver(() => fix()); mo.observe(el.current.shadowRoot, { childList: true }) } }, 150)
+    return () => { clearInterval(t); mo?.disconnect() }
+  }, [danger])
   return (
-    <MfElement tag="hold-to-confirm" lib="ix"
+    <MfElement ref={el} tag="hold-to-confirm" lib="ix"
       attrs={{ ...BASE, label, hint, 'done-label': doneLabel, 'undo-label': undoLabel, 'undo-seconds': onUndo ? undoSeconds : 0,
                danger: danger ? '#e5484d' : INK, 'danger-tint': danger ? '#fce9e8' : '#f3fad6' }}
       on={{ confirm: () => onConfirm(), ...(onUndo ? { undo: () => onUndo() } : {}) }} />

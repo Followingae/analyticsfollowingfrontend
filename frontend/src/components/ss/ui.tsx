@@ -59,11 +59,13 @@ export function Write({ children }: { children: React.ReactNode }) {
 
 /* ── page frame ────────────────────────────────────────────────────────── */
 
+import { SelectionTray } from './selection/SelectionTray'
 export function SsPage({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
     <div className={cn('ss min-h-full', ssFont.variable)}>
       <Toast />
-      <div className={cn('mx-auto w-full max-w-[1240px] px-4 pb-16 pt-6 sm:px-8 sm:pt-10', className)}>{children}</div>
+      <div className={cn('mx-auto w-full max-w-[1240px] px-4 pb-28 pt-6 sm:px-8 sm:pt-10', className)}>{children}</div>
+      <SelectionTray />
     </div>
   )
 }
