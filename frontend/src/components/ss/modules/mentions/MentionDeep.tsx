@@ -1,5 +1,6 @@
 'use client'
 
+import { fmtFollowers } from '@/components/ss/depth/charts'
 /**
  * /mentions/[id]: one mention in full. The post, its numbers, the comments with their mood, the
  * creator, reuse rights, and the two next steps: ask to reuse, and invite to a paid campaign.
@@ -109,7 +110,7 @@ function Next({ d }: { d: MentionDetail }) {
         <section className="card grid content-start gap-4 p-5">
           <Link href={`${creatorHref(c.username)}?from=mentions`} className="flex items-center gap-3">
             <Avatar src={c.avatar} name={c.username} size={52} />
-            <span className="min-w-0"><b className="block truncate text-[16px]">@{c.username}</b><span className="text-[12px] text-[var(--mute)]">{fmtNum(c.followers)} followers, {c.mentions} mention{c.mentions === 1 ? '' : 's'} of you</span></span>
+            <span className="min-w-0"><b className="block truncate text-[16px]">@{c.username}</b><span className="text-[12px] text-[var(--mute)]">{fmtFollowers(c.followers, ', ')}{c.mentions} mention{c.mentions === 1 ? '' : 's'} of you</span></span>
           </Link>
           <p className="text-[13px] text-[var(--mute)]">{c.in_our_db ? 'Bookable through Following. Invite them to a paid campaign: select and get their price, free.' : 'Not in our database yet. Ask us and we will price them anyway.'}</p>
           {!readOnly && c.profile_id && (inTray ? <span className="text-[13px] font-semibold">In your selection. Get pricing from the bar below.</span>

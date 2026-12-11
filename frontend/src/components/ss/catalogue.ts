@@ -87,7 +87,7 @@ export const MODULES: ModuleInfo[] = [
     line: 'Tell us the goal. We rank the creators who fit, with the reasons.',
     does: ['Ranked from our creator database', 'Shortlist for free', 'Ask us for pricing, free'],
     cost: ['10 a search', 'Pricing request free'] },
-  { key: 'briefs', n: '06', title: 'Briefs', short: 'Briefs', href: '/briefs', icon: 'doc', monthly: false,
+  { key: 'briefs', n: '06', title: 'Briefs', short: 'Brief writer', href: '/briefs', icon: 'doc', monthly: false,
     line: 'Written for you from your data, then sent to our team for a quote.',
     does: ['Drafted from your report, plan and creators', 'The same brief our team uses', 'Approve it and our quote comes back in 24 hours'],
     cost: ['20 a draft'] },

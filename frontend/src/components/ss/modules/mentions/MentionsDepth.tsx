@@ -1,5 +1,6 @@
 'use client'
 
+import { fmtFollowers } from '@/components/ss/depth/charts'
 /**
  * /mentions: creators who posted about the brand unpaid. Tabs Overview (KPIs, timeline by format,
  * top creators), Wall (every mention, filtered), Creators (leaderboard with Select), Reuse
@@ -65,20 +66,21 @@ function Overview({ range, go }: { range: Range; go: (t: Tab, f?: WallFilter) =>
   return (
     <>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">{d.kpis.map((k, i) => <KpiCard key={k.key} k={k.key === 'est_value' ? { ...k, label: 'Estimated value' } : k} lime={k.key === 'est_value'} sub={k.key === 'est_value' ? 'What these posts would have cost' : i === 5 ? 'Bookable through Following' : undefined} />)}</div>
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-        <Block title="Mentions over time" line="By format. Stories are saved before they vanish once Instagram approves our app.">
-          <StackedArea bars rows={d.timeline.map((r) => ({ ...r, week: r.d }))} pct={false} height={240}
-            keys={(['reel', 'carousel', 'post', 'story'] as const).map((k) => ({ key: k, label: TYPE[k], color: p[k] }))} />
-        </Block>
+      <Block title="Mentions over time" line="By format. Stories are saved before they vanish once Instagram approves our app.">
+        <StackedArea bars rows={d.timeline.map((r) => ({ ...r, week: r.d }))} pct={false} height={220}
+          keys={(['reel', 'carousel', 'post', 'story'] as const).map((k) => ({ key: k, label: TYPE[k], color: p[k] }))} />
+      </Block>
+      {/* Chart full width; best posts and the leaderboard side by side, so no column runs empty. */}
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <Block className="overflow-hidden" title="Their best posts about you" line="Highest engagement in this period" action={<button type="button" onClick={() => go('Wall')} className="inline-flex items-center gap-1 text-[13px] font-semibold">See every mention<ArrowRight className="size-4" /></button>}>
           {featured.length ? <div className="grid justify-items-center"><DarkroomCard images={featured.map((m) => m.media!)} /></div> : <Skeleton className="h-[300px] rounded-[24px]" />}
         </Block>
+        <Block title="Who talks about you most" line="Tap a creator for their full profile" action={<button type="button" onClick={() => go('Creators')} className="inline-flex items-center gap-1 text-[13px] font-semibold">Every creator, {d.leaderboard.length}<ArrowRight className="size-4" /></button>}>
+          <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1 2xl:grid-cols-2">
+            {d.leaderboard.slice(0, 6).map((r, i) => <LeaderCard key={r.username} r={r} rank={i} />)}
+          </ul>
+        </Block>
       </div>
-      <Block title="Who talks about you most" line="Tap a creator for their full profile" action={<button type="button" onClick={() => go('Creators')} className="inline-flex items-center gap-1 text-[13px] font-semibold">Every creator, {d.leaderboard.length}<ArrowRight className="size-4" /></button>}>
-        <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-          {d.leaderboard.slice(0, 6).map((r, i) => <LeaderCard key={r.username} r={r} rank={i} />)}
-        </ul>
-      </Block>
       {notInvited.length > 0 && value?.value != null && (
         <UpsellCard moment="mentions" eyebrow="Turn fans into a campaign" icon="heart"
           title={`${notInvited.length} creators already love you. Their posts were worth ${dirham(fmtNum(Math.round(value.value / 100)))}.`}
@@ -94,7 +96,7 @@ function LeaderCard({ r, rank }: { r: LeaderRow; rank: number }) {
       <span className="w-5 text-center text-[13px] font-bold text-[var(--mute)]">{rank + 1}</span>
       <Link href={`${creatorHref(r.username)}?from=mentions`} className="flex min-w-0 flex-1 items-center gap-3">
         <Avatar src={r.avatar} name={r.username} size={40} />
-        <span className="min-w-0"><b className="block truncate text-[14px]">@{r.username}</b><span className="text-[12px] text-[var(--mute)]">{r.mentions} mention{r.mentions === 1 ? '' : 's'}, {fmtNum(r.followers)} followers</span></span>
+        <span className="min-w-0"><b className="block truncate text-[14px]">@{r.username}</b><span className="text-[12px] text-[var(--mute)]">{r.mentions} mention{r.mentions === 1 ? '' : 's'}, {fmtFollowers(r.followers)}</span></span>
       </Link>
       {r.profile_id && <SelectToggle profileId={r.profile_id} source="mention" compact />}
     </li>

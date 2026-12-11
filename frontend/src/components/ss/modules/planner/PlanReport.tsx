@@ -1,5 +1,6 @@
 'use client'
 
+import { fmtPct } from '@/components/ss/depth/charts'
 /**
  * /planner/[plan]/report: every posted post from the plan against its forecast range. The
  * range is the bar, the result is the dot; a row opens the post's own deep dive.
@@ -39,7 +40,7 @@ export function PlanReport({ planId }: { planId: string }) {
     { key: 'post', label: 'Post', render: (r) => <span className="flex min-w-0 items-center gap-2"><FormatDot type={r.type} /><span className="min-w-0"><b className="line-clamp-1">{r.title}</b><span className="text-[12px] text-[var(--mute)]">{FORMAT_LABEL[r.type]}</span></span></span> },
     { key: 'fc', label: 'Forecast', render: (r) => r.predicted ? <span className="tabular-nums">{fmtNum(r.predicted.low)} to {fmtNum(r.predicted.high)}</span> : <span className="text-[var(--mute)]">None</span>, sort: (r) => r.predicted?.value ?? -1, align: 'right' },
     { key: 'act', label: 'Result', render: (r) => r.actual_value != null ? <b className="tabular-nums">{fmtNum(r.actual_value)}</b> : <span className="text-[var(--mute)]">{r.predicted ? 'Reading' : 'Not read'}</span>, sort: (r) => r.actual_value ?? -1, align: 'right' },
-    { key: 'vs', label: 'Vs forecast', render: (r) => r.vs_predicted_pct != null ? <span className={cn('font-bold tabular-nums', r.vs_predicted_pct >= 0 ? 'text-[var(--good)]' : 'text-[#e5484d]')}>{r.vs_predicted_pct >= 0 ? '+' : ''}{r.vs_predicted_pct}%</span> : null, sort: (r) => r.vs_predicted_pct ?? -999, align: 'right' },
+    { key: 'vs', label: 'Vs forecast', render: (r) => r.vs_predicted_pct != null ? <span className={cn('font-bold tabular-nums', r.vs_predicted_pct >= 0 ? 'text-[var(--good)]' : 'text-[#e5484d]')}>{r.vs_predicted_pct >= 0 ? '+' : ''}{fmtPct(r.vs_predicted_pct)}</span> : null, sort: (r) => r.vs_predicted_pct ?? -999, align: 'right' },
     { key: 'res', label: '', render: (r) => r.result ? <span className={cn('whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-bold', RESULT[r.result].tone)}>{RESULT[r.result].label}</span> : null },
   ]
 

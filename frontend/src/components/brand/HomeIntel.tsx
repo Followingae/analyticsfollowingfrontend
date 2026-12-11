@@ -185,7 +185,7 @@ function tiles(i: Intel): TileState[] {
 const ORDER = ['max-md:order-[11]', 'max-md:order-[12]', 'max-md:order-[13]', 'max-md:order-[14]', 'max-md:order-[15]', 'max-md:order-[16]']
 
 const SPAN: Record<ModuleKey, string> = {
-  account: 'md:col-span-2 lg:row-span-2',
+  account: 'md:col-span-2',
   planner: 'md:col-span-2',
   mentions: '', competitors: '', match: '', briefs: '',
 }
@@ -223,10 +223,9 @@ export function IntelBento({ i, facts }: { i: Intel; facts?: React.ReactNode }) 
         <ModuleTile key={t.key} t={t} i={i} readOnly={view_only}
           style={arrived ? { animationDelay: `${n * 90}ms` } : undefined}
           className={cn(SPAN[t.key], ORDER[rank.indexOf(t.key)],
-                        !pitch && (t.key === 'match' || t.key === 'briefs') && 'lg:col-span-2',
                         arrived && 'animate-in fade-in slide-in-from-bottom-3 fill-mode-both duration-700')} />
       ))}
-      {pitch && <PitchTile i={i} className="max-md:order-[20] md:col-span-2" />}
+      {pitch && <PitchTile i={i} className="max-md:order-[20] md:col-span-2 lg:col-span-4" />}
     </>
   )
 }
@@ -239,7 +238,7 @@ function ModuleTile({ t, i, readOnly, className, style }: { t: TileState; i: Int
   const wide = t.key === 'planner'
   return (
     <article style={style} className={cn('group relative isolate flex min-h-[236px] flex-col overflow-hidden rounded-[24px] border bg-card',
-                           big && 'lg:min-h-[488px]', className)}>
+                           className)}>
       {!t.off && <CardEffect className="-z-10" />}
       <Link href={t.href} className="absolute inset-0 z-0 rounded-[24px] outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={info.title} />
       <div className="pointer-events-none relative z-10 flex flex-1 flex-col gap-4 p-5 sm:p-6">

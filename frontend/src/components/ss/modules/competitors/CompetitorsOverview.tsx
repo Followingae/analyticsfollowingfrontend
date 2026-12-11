@@ -1,5 +1,6 @@
 'use client'
 
+import { fmtFollowers } from '@/components/ss/depth/charts'
 /**
  * /competitors once built: you against your rivals. Tabs Share of voice, Content, Creators,
  * Head to head, and a change feed beside them. Every rival opens its own deep dive.
@@ -71,7 +72,7 @@ function BrandStrip({ brands }: { brands?: Brand[] }) {
       {you && (
         <div className="flex shrink-0 items-center gap-3 pr-2">
           <Avatar src={you.logo} name={you.username} size={52} className="ring-4 ring-[var(--lime)]" />
-          <span><b className="block text-[15px]">You</b><span className="text-[12px] text-[var(--mute)]">{fmtNum(you.followers)} followers</span></span>
+          <span><b className="block text-[15px]">You</b><span className="text-[12px] text-[var(--mute)]">{fmtFollowers(you.followers)}</span></span>
         </div>
       )}
       <span className="shrink-0 text-[13px] font-bold text-[var(--mute)]">vs</span>
@@ -203,7 +204,7 @@ function CreatorsTab({ d, range }: { d: CompetitorsExt; range: Range }) {
             {o.creators.map((c) => (
               <li key={c.username} className="flex flex-wrap items-center gap-3 rounded-2xl bg-[var(--stage)] p-3">
                 <Avatar src={c.avatar} name={c.username} size={44} />
-                <span className="min-w-0 flex-1"><b className="block truncate text-[14px]">@{c.username}</b><span className="text-[12px] text-[var(--mute)]">{fmtNum(c.followers)} followers{c.in_our_db ? ', bookable through us' : ''}</span></span>
+                <span className="min-w-0 flex-1"><b className="block truncate text-[14px]">@{c.username}</b><span className="text-[12px] text-[var(--mute)]">{fmtFollowers(c.followers)}{c.in_our_db ? ', bookable through us' : ''}</span></span>
                 <span className="flex -space-x-2">{c.rivals.map((r) => { const b = d.brands.find((x) => x.username === r); return <Avatar key={r} src={b?.logo} name={r} size={28} className={cn('ring-2 ring-[var(--stage)]', b?.is_you && '!ring-[var(--lime)]')} /> })}</span>
                 <span className="w-full text-[12px] text-[var(--mute)] sm:w-auto">{c.rivals.map(lbl).join(', ')}</span>
                 {c.profile_id ? <SelectToggle profileId={c.profile_id} source="competitor" compact /> : <span className="text-[12px] text-[var(--mute)]">Not in our database</span>}

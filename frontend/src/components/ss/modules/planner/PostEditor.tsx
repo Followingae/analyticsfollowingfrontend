@@ -1,5 +1,7 @@
 'use client'
 
+import { fmtPct } from '@/components/ss/depth/charts'
+import { fmtFollowers } from '@/components/ss/depth/charts'
 /**
  * The post editor drawer: caption with a live count, hashtags, format and slot, the reference
  * post, the creator, status, the forecast, the team's comments, regenerate, and approve with
@@ -120,7 +122,7 @@ function Body({ it, onClose, onPickCreator, neighbours, onNav }: {
             <div className="relative overflow-hidden rounded-2xl bg-[var(--stage)]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={it.thumb.url} alt="Your post this one is modelled on" className="aspect-[4/5] w-full object-cover" />
-              {it.thumb.er_pct != null && <span className="absolute bottom-2 left-2 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-semibold text-white">{it.thumb.er_pct}% engagement</span>}
+              {it.thumb.er_pct != null && <span className="absolute bottom-2 left-2 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-semibold text-white">{fmtPct(it.thumb.er_pct)} engagement</span>}
             </div>
           ) : <p className="rounded-2xl bg-[var(--stage)] p-4 text-[13px] text-[var(--mute)]">Stories have no reference post.</p>}
           <p className="text-[12px] text-[var(--mute)]">Files are added when this post goes into a brief.</p>
@@ -131,7 +133,7 @@ function Body({ it, onClose, onPickCreator, neighbours, onNav }: {
             {it.creator ? (
               <div className="flex items-center gap-3 rounded-2xl bg-[var(--stage)] p-3">
                 <Avatar src={it.creator.avatar} name={it.creator.username} size={40} />
-                <span className="min-w-0"><b className="block truncate text-[14px]">@{it.creator.username}</b><span className="text-[12px] text-[var(--mute)]">{fmtNum(it.creator.followers)} followers</span></span>
+                <span className="min-w-0"><b className="block truncate text-[14px]">@{it.creator.username}</b><span className="text-[12px] text-[var(--mute)]">{fmtFollowers(it.creator.followers)}</span></span>
               </div>
             ) : it.collab_slot ? (
               <button type="button" onClick={() => onPickCreator(it)} className="flex items-center gap-2 rounded-2xl border-2 border-dashed border-[var(--ink)] p-3 text-left text-[13px] font-bold hover:bg-[var(--lime)]">

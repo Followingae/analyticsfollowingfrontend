@@ -38,6 +38,10 @@ export type Palette = ReturnType<typeof usePalette>
 
 export const fmtNum = (n: number | null | undefined, d = 1) =>
   n == null ? '–' : Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: d }).format(n)
+/** "12K followers" plus an optional separator, or nothing at all when the count is unknown. */
+export const fmtFollowers = (n: number | null | undefined, sep = '') => (n == null ? '' : `${fmtNum(n)} followers${sep}`)
+/** One rate format everywhere: one decimal under 10%, none above (1.196 -> 1.2%, 17.9 -> 18%). */
+export const fmtPct = (n: number | null | undefined) => (n == null ? '–' : `${Math.abs(n) < 10 ? (Math.round(n * 10) / 10).toString() : Math.round(n).toString()}%`)
 export const fmtDay = (s: string) => new Date(`${s.slice(0, 10)}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
 export const fmtMonth = (s: string) => new Date(`${s.slice(0, 10)}T00:00:00`).toLocaleDateString('en-GB', { month: 'short' })
 
@@ -60,15 +64,18 @@ function Tip({ active, payload, label, fmt, labelFmt }: any) { // eslint-disable
   )
 }
 
-/** Sparkline: no axes, last point dotted. */
-export function Spark({ data, color, height = 36 }: { data: { d: string; v: number }[]; color?: string; height?: number }) {
+/** Sparkline: no axes. Only real points, joined; with four or fewer, every point is a dot. Never fragments. */
+export function Spark({ data, color, height = 36 }: { data: { d: string; v: number | null }[]; color?: string; height?: number }) {
   const p = usePalette()
-  if (data.length < 2) return <div style={{ height }} />
+  const pts = (data || []).filter((x) => x.v != null && Number.isFinite(x.v)) as { d: string; v: number }[]
+  if (pts.length < 2) return <div style={{ height }} />
+  const c = color || p.ink
+  const few = pts.length <= 4
   return (
     <ResponsiveContainer width="99%" height={height}>
-      <LineChart data={data} margin={{ top: 4, right: 4, bottom: 4, left: 4 }}>
-        <Line type="monotone" dataKey="v" stroke={color || p.ink} strokeWidth={1.75} isAnimationActive={false}
-          dot={(d: any) => d.index === data.length - 1 ? <circle key="e" cx={d.cx} cy={d.cy} r={2.5} fill={color || p.ink} /> : <g key={d.index} />} /> {/* eslint-disable-line @typescript-eslint/no-explicit-any */}
+      <LineChart data={pts} margin={{ top: 4, right: 4, bottom: 4, left: 4 }}>
+        <Line type={few ? 'linear' : 'monotone'} dataKey="v" stroke={c} strokeWidth={1.75} isAnimationActive={false} connectNulls
+          dot={(d: any) => few || d.index === pts.length - 1 ? <circle key={d.index} cx={d.cx} cy={d.cy} r={2.5} fill={c} /> : <g key={d.index} />} /> {/* eslint-disable-line @typescript-eslint/no-explicit-any */}
       </LineChart>
     </ResponsiveContainer>
   )
@@ -187,7 +194,7 @@ export function TimeScatter({ points, onPick, height = 300 }: {
         <Tooltip cursor={{ strokeDasharray: '3 3', stroke: p.axis }} content={({ active, payload }: any) => active && payload?.length ? ( // eslint-disable-line @typescript-eslint/no-explicit-any
           <div className="rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-[12px] shadow-lg tabular-nums">
             <div className="font-semibold">{payload[0].payload.label || `${String(Math.floor(payload[0].payload.hour)).padStart(2, '0')}:00`}</div>
-            <div className="text-[var(--mute)]">{payload[0].payload.er_pct}% engagement · {fmtNum(payload[0].payload.views)} views</div>
+            <div className="text-[var(--mute)]">{fmtPct(payload[0].payload.er_pct)} engagement · {fmtNum(payload[0].payload.views)} views</div>
           </div>) : null} />
         <Scatter data={norm} fill={p.ink} fillOpacity={0.28} stroke={p.ink} strokeOpacity={0.5} isAnimationActive={false}
           onClick={onPick ? (d: any) => onPick(d.shortcode) : undefined} cursor={onPick ? 'pointer' : undefined} /> {/* eslint-disable-line @typescript-eslint/no-explicit-any */}

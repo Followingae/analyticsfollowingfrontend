@@ -1,5 +1,6 @@
 'use client'
 
+import { fmtFollowers } from '@/components/ss/depth/charts'
 /** /mentions: Free mentions. Creators who posted about the brand without being paid. */
 import * as React from 'react'
 import { MentionsDepth } from './mentions/MentionsDepth'
@@ -85,7 +86,7 @@ export function MentionsBodyV1() {
                   <Avatar src={m.avatar} name={m.username} size={40} />
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-[15px] font-semibold">@{m.username}</div>
-                    <div className="text-[13px] text-[var(--mute)]">{compactNum(m.followers)} followers · {new Date(m.posted_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</div>
+                    <div className="text-[13px] text-[var(--mute)]">{fmtFollowers(m.followers, ' · ')}{new Date(m.posted_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</div>
                   </div>
                   <TypeBadge type={typeOf(m.type)} />
                 </div>

@@ -1,5 +1,6 @@
 'use client'
 
+import { fmtPct } from '@/components/ss/depth/charts'
 /** /intelligence: Account Intelligence. Connect, read, report. */
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -212,7 +213,7 @@ function ReportBody({ report }: { report: AccountReport }) {
             {report.what_lifts.map((l, i) => (
               <li key={l.label} className={cn('flex items-center justify-between gap-3 rounded-2xl px-4 py-3', i === 0 ? 'bg-[var(--lime)]' : 'bg-[var(--stage)]')}>
                 <span className="text-[15px] font-semibold">{l.label}</span>
-                <span className="disp text-[20px] font-extrabold">+{l.lift_pct}%</span>
+                <span className="disp text-[20px] font-extrabold">+{fmtPct(l.lift_pct)}</span>
               </li>
             ))}
           </ol>
@@ -291,7 +292,7 @@ function FormatMix({ report }: { report: AccountReport }) {
         {mix.map((f) => (
           <li key={f.type} className="flex items-center justify-between gap-3">
             <TypeBadge type={f.type} />
-            <span className="text-[14px] text-[var(--mute)]">{f.share_pct}% of posts{f.avg_reach != null && <> · <b className="text-[var(--ink)]">{compactNum(f.avg_reach)}</b> avg reach</>}</span>
+            <span className="text-[14px] text-[var(--mute)]">{fmtPct(f.share_pct)} of posts{f.avg_reach != null && <> · <b className="text-[var(--ink)]">{compactNum(f.avg_reach)}</b> avg reach</>}</span>
           </li>
         ))}
       </ul>

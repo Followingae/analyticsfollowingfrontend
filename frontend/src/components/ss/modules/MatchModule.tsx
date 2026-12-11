@@ -1,5 +1,6 @@
 'use client'
 
+import { fmtPct } from '@/components/ss/depth/charts'
 /**
  * /match: Creator Match. The brief (with filters), then the ranking seen working (creators reveal
  * as they rank), then the booster-pack reveal and the results as cards or a table. Every creator
@@ -209,7 +210,7 @@ function Running({ jobId, brief, onDone, onBack }: { jobId: string; brief: Brief
               <span className="w-6 text-center text-[13px] font-bold text-[var(--mute)]">{i + 1}</span>
               <Avatar src={c.avatar} name={c.username} size={40} />
               <span className="min-w-0 flex-1"><b className="block truncate text-[14px]">@{c.username}</b><span className="text-[12px] text-[var(--mute)]">{fmtNum(c.followers)}, {c.location}</span></span>
-              <span className="rounded-full bg-[var(--lime)] px-2.5 py-1 text-[12px] font-bold text-[#111]">{c.brand_fit_pct}%</span>
+              <span className="rounded-full bg-[var(--lime)] px-2.5 py-1 text-[12px] font-bold text-[#111]">{fmtPct(c.brand_fit_pct)}</span>
             </li>
           ))}
           {job?.status !== 'done' && !failed && Array.from({ length: items.length ? 2 : 4 }, (_, k) => <li key={`s${k}`}><Skeleton className="h-[64px] rounded-2xl" /></li>)}
@@ -247,9 +248,9 @@ function Results({ id }: { id: string }) {
   const bookable = items.filter((x) => x.profile_id)
   const cols: Col<MatchItem>[] = [
     { key: 'who', label: 'Creator', render: (c) => <Link href={creatorHref(c.username)} className="flex items-center gap-2.5"><Avatar src={c.avatar} name={c.username} size={34} /><span className="min-w-0"><b className="block truncate">@{c.username}</b><span className="text-[11px] text-[var(--mute)]">{c.location}</span></span></Link>, sort: (c) => c.username },
-    { key: 'fit', label: 'Brand fit', render: (c) => <b>{c.brand_fit_pct}%</b>, sort: (c) => c.brand_fit_pct, align: 'right' },
+    { key: 'fit', label: 'Brand fit', render: (c) => <b>{fmtPct(c.brand_fit_pct)}</b>, sort: (c) => c.brand_fit_pct, align: 'right' },
     { key: 'followers', label: 'Followers', render: (c) => fmtNum(c.followers), sort: (c) => c.followers ?? 0, align: 'right' },
-    { key: 'er', label: 'Engagement', render: (c) => (c.er_pct == null ? '' : `${c.er_pct}%`), sort: (c) => c.er_pct ?? 0, align: 'right' },
+    { key: 'er', label: 'Engagement', render: (c) => (c.er_pct == null ? '' : `${fmtPct(c.er_pct)}`), sort: (c) => c.er_pct ?? 0, align: 'right' },
     { key: 'views', label: 'Avg views', render: (c) => fmtNum(c.avg_views), sort: (c) => c.avg_views ?? 0, align: 'right' },
     { key: 'sent', label: 'Sentiment', render: (c) => (c.sentiment == null ? '' : c.sentiment), sort: (c) => c.sentiment ?? 0, align: 'right' },
     { key: 'collabs', label: 'Worked with', render: (c) => <span className="flex -space-x-1.5">{(c.past_collabs || []).slice(0, 4).map((b) => <Avatar key={b.username} src={b.logo} name={b.username} size={22} className="ring-2 ring-[var(--bg)]" />)}</span> },
@@ -296,10 +297,10 @@ function MatchCard({ c, rank, cmp, onCmp }: { c: MatchItem; rank: number; cmp: b
           <Avatar src={c.avatar} name={c.username} size={52} />
           <span className="min-w-0"><b className="block truncate text-[16px]">@{c.username}</b><span className="text-[12px] text-[var(--mute)]">{[c.full_name, c.location].filter(Boolean).join(', ')}</span></span>
         </Link>
-        <span className="grid justify-items-end"><b className="disp text-[24px] leading-none">{c.brand_fit_pct}%</b><span className="text-[11px] font-semibold text-[var(--mute)]">{rank === 0 ? 'Best fit' : 'brand fit'}</span></span>
+        <span className="grid justify-items-end"><b className="disp text-[24px] leading-none">{fmtPct(c.brand_fit_pct)}</b><span className="text-[11px] font-semibold text-[var(--mute)]">{rank === 0 ? 'Best fit' : 'brand fit'}</span></span>
       </div>
       <dl className="grid grid-cols-3 gap-2 text-center">
-        {[[fmtNum(c.followers), 'followers'], [c.er_pct != null ? `${c.er_pct}%` : '', 'engagement'], [fmtNum(c.avg_views), 'avg views']].map(([v, l]) => (
+        {[[fmtNum(c.followers), 'followers'], [c.er_pct != null ? `${fmtPct(c.er_pct)}` : '', 'engagement'], [fmtNum(c.avg_views), 'avg views']].map(([v, l]) => (
           <div key={l} className="rounded-2xl bg-[var(--stage)] px-2 py-2.5"><dd className="text-[16px] font-bold tabular-nums">{v}</dd><dt className="text-[11px] text-[var(--mute)]">{l}</dt></div>
         ))}
       </dl>

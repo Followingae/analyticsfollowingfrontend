@@ -1,5 +1,6 @@
 'use client'
 
+import { fmtPct } from '@/components/ss/depth/charts'
 /**
  * Building blocks of the depth pages: the range control, export, KPI cards (MetalForge
  * ridge-card), delta chips, the "after Instagram approval" tiles, the block frame (title, one
@@ -72,7 +73,7 @@ export function Delta({ pct, invert = false, className }: { pct: number | null |
 export function fmtKpi(k: Pick<Kpi, 'value' | 'unit'>) {
   if (k.value == null) return 'Not yet'
   switch (k.unit) {
-    case 'pct': return `${k.value.toFixed(2)}%`
+    case 'pct': return fmtPct(k.value)
     case 'per_week': return k.value.toFixed(1)
     case 'score': return `${k.value > 0 ? '+' : ''}${Math.round(k.value)}`
     case 'aed_cents': return `${'⃃'}${fmtNum(k.value / 100)}`
@@ -189,7 +190,7 @@ export function PostThumb({ post, href, metric = 'er', className }: { post: Post
       <img src={post.thumb} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
       <span className="absolute left-2 top-2"><TypeBadge type={TYPE_LABEL[post.type]} /></span>
       <span className="absolute bottom-2 left-2 rounded-full bg-black/70 px-2.5 py-1 text-[12px] font-bold text-white tabular-nums backdrop-blur">
-        {metric === 'views' && post.views != null ? `${fmtNum(post.views)} views` : `${post.er_pct}%`}
+        {metric === 'views' && post.views != null ? `${fmtNum(post.views)} views` : `${fmtPct(post.er_pct)}`}
       </span>
     </Link>
   )

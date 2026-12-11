@@ -1,5 +1,6 @@
 'use client'
 
+import { fmtPct } from '@/components/ss/depth/charts'
 /** /intelligence/post/[shortcode]: one post in full (DEPTH_SPEC, deep dives). */
 import * as React from 'react'
 import Link from 'next/link'
@@ -36,7 +37,7 @@ export function PostDeep({ shortcode }: { shortcode: string }) {
   if (q.isError || !q.data) return <><Crumbs items={crumbs} /><ErrorState error={q.error} onRetry={() => q.refetch()} /></>
   const d = q.data; const post = d.post
   const stats: [string, string, number | null][] = [
-    ['Engagement', `${post.er_pct}%`, d.vs_avg.er_pct], ['Likes', fmtNum(post.likes), d.vs_avg.likes],
+    ['Engagement', `${fmtPct(post.er_pct)}`, d.vs_avg.er_pct], ['Likes', fmtNum(post.likes), d.vs_avg.likes],
     ['Comments', fmtNum(post.comments), null], ['Views', fmtNum(post.views), d.vs_avg.views],
   ]
   return (

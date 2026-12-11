@@ -1,5 +1,7 @@
 'use client'
 
+import { fmtPct } from '@/components/ss/depth/charts'
+import { fmtFollowers } from '@/components/ss/depth/charts'
 /**
  * /competitors/[handle]: one rival in full. Tabs Content, Creators, Campaigns, Timing, Head to
  * head, Actions. Their creators come with our sell-price band (never cost) and Add to selection.
@@ -25,7 +27,7 @@ const TABS = ['Content', 'Creators', 'Campaigns', 'Timing', 'Head to head', 'Act
 type Tab = typeof TABS[number]
 const slug = (t: string) => t.toLowerCase().replace(/ /g, '')
 const day = (s: string) => { const d = new Date(s.length <= 10 ? `${s}T12:00:00` : s); return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) }) }
-const pct1 = (v: number | null | undefined) => (v == null ? '' : `${(+v).toFixed(1)}%`)
+const pct1 = (v: number | null | undefined) => (v == null ? '' : fmtPct(+v))
 const TYPE = { reel: 'Reel', carousel: 'Carousel', post: 'Post' } as const
 const fmtMetric = (k: string, v: number | null | undefined) => v == null ? 'Not posted' : k === 'er_pct' || k === 'reel_share_pct' ? `${(+v).toFixed(1)}%` : k === 'posts_per_week' ? String(v) : fmtNum(v)
 
@@ -82,7 +84,7 @@ function Header({ d, handle }: { d: Deep; handle: string }) {
         <Avatar src={d.profile.avatar} name={handle} size={72} className="shadow-[0_0_0_1px_var(--line)]" />
         <div className="min-w-[200px] flex-1">
           <h1 className="disp text-[30px] font-extrabold leading-tight sm:text-[40px]">{d.profile.full_name || `@${handle}`}</h1>
-          <p className="text-[14px] text-[var(--mute)]">@{handle}, {fmtNum(d.profile.followers)} followers. Read from {d.coverage.posts} of their posts since {day(d.coverage.from)}.</p>
+          <p className="text-[14px] text-[var(--mute)]">@{handle}, {fmtFollowers(d.profile.followers, '. ')}Read from {d.coverage.posts} of their posts since {day(d.coverage.from)}.</p>
         </div>
         <a href={`https://www.instagram.com/${handle}/`} target="_blank" rel="noreferrer" className="hidden h-10 items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--bg)] px-4 text-[13px] font-semibold sm:inline-flex">Instagram<ExternalLink className="size-3.5" /></a>
       </div>
@@ -91,7 +93,7 @@ function Header({ d, handle }: { d: Deep; handle: string }) {
         <span className="text-[13px] font-semibold text-[var(--mute)]">You against them:</span>
         {ahead.map((r) => (
           <span key={r.metric} className={cn('inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-semibold', (r.delta_pct ?? 0) >= 0 ? 'bg-[var(--lime)] text-[#111]' : 'bg-[var(--bg)]')}>
-            {r.label} <b className="tabular-nums">{(r.delta_pct ?? 0) > 0 ? '+' : ''}{r.delta_pct}%</b>
+            {r.label} <b className="tabular-nums">{(r.delta_pct ?? 0) > 0 ? '+' : ''}{fmtPct(r.delta_pct)}</b>
           </span>
         ))}
       </div>
@@ -112,7 +114,7 @@ function ContentTab({ d }: { d: Deep }) {
     { key: 'caption', label: 'Caption', render: (x) => <span className="line-clamp-1 max-w-[260px]">{x.caption}</span> },
     { key: 'likes', label: 'Likes', render: (x) => fmtNum(x.likes), sort: (x) => x.likes, align: 'right' },
     { key: 'views', label: 'Views', render: (x) => (x.views == null ? '' : fmtNum(x.views)), sort: (x) => x.views ?? -1, align: 'right' },
-    { key: 'er', label: 'Engagement', render: (x) => <b>{x.er_pct}%</b>, sort: (x) => x.er_pct, align: 'right' },
+    { key: 'er', label: 'Engagement', render: (x) => <b>{fmtPct(x.er_pct)}</b>, sort: (x) => x.er_pct, align: 'right' },
   ]
   return (
     <>

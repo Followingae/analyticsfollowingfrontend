@@ -1,5 +1,6 @@
 'use client'
 
+import { fmtFollowers } from '@/components/ss/depth/charts'
 /**
  * /match/creator/[handle]: one creator in full, from Match, mentions or a rival's creators.
  * Analytics from our stored posts, the brands they have worked with, why they fit, and their
@@ -81,7 +82,7 @@ function Header({ d, handle }: { d: Deep; handle: string }) {
           <h1 className="disp flex items-center gap-2 text-[26px] font-extrabold leading-tight [overflow-wrap:anywhere] sm:text-[42px]">@{handle}{d.profile.verified && <BadgeCheck className="size-7 shrink-0" />}</h1>
           <p className="text-[15px] font-semibold">{d.profile.full_name}</p>
           {d.profile.bio && <p className="mt-1 max-w-xl text-[14px] text-[var(--mute)]">{d.profile.bio}</p>}
-          <p className="mt-2 text-[12px] text-[var(--mute)]">{fmtNum(d.profile.followers)} followers. Read from {d.coverage.posts} posts.</p>
+          <p className="mt-2 text-[12px] text-[var(--mute)]">{fmtFollowers(d.profile.followers, '. ')}Read from {d.coverage.posts} posts.</p>
         </div>
         <span className="flex flex-wrap gap-2">
           {d.in_our_db && <span className="chip l">Bookable through Following</span>}

@@ -17,7 +17,7 @@ import { usePaperwork, type PaperItem } from '@/components/billing/PaperworkGrid
 
 const shortTitle = (t: string) => (t.includes(' × ') ? t.split(' × ').slice(1).join(' × ') : t)
 const aed = (n?: number | null) =>
-  n == null ? null : `AED ${Number(n).toLocaleString('en-AE', { maximumFractionDigits: 0 })}`
+  n == null ? null : `⃃${Number(n).toLocaleString('en-AE', { maximumFractionDigits: 0 })}`
 
 export function OpenQuotesCard() {
   const { items, loading, failed } = usePaperwork()

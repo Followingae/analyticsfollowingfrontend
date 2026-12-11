@@ -1,5 +1,6 @@
 'use client'
 
+import { fmtPct } from '@/components/ss/depth/charts'
 /**
  * /briefs/[id]: one brief in full. Where it is (stage track), how complete it is, the eight
  * sections with AI fill each, your quote with Hold to accept, versions, comments
@@ -74,7 +75,7 @@ function Header({ d }: { d: BriefDeepT }) {
           <p className="text-[14px] text-[var(--mute)]">{STAGE_LINE[b.stage]}. Started {day(b.created_at)}{b.submitted_at ? `, sent ${day(b.submitted_at)}` : ''}.</p>
         </div>
         <div className="grid w-full gap-2 sm:w-[260px]">
-          <span className="flex items-baseline justify-between"><span className="text-[13px] font-semibold">Complete</span><b className="disp text-[26px] tabular-nums">{d.completeness_pct}%</b></span>
+          <span className="flex items-baseline justify-between"><span className="text-[13px] font-semibold">Complete</span><b className="disp text-[26px] tabular-nums">{fmtPct(d.completeness_pct)}</b></span>
           <span className="h-2.5 overflow-hidden rounded-full bg-[var(--bg)]"><span className="block h-full rounded-full bg-[var(--lime)] transition-[width] duration-700" style={{ width: `${d.completeness_pct}%` }} /></span>
           <span className="flex flex-wrap gap-2 pt-1">
             {b.stage === 'draft' && !readOnly && <Link href={`/briefs?id=${encodeURIComponent(b.id)}`} className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[var(--ink)] px-4 text-[13px] font-semibold text-[var(--bg)]"><Pencil className="size-4" />Edit and send</Link>}
@@ -267,7 +268,7 @@ function Versions({ id, open, onClose }: { id: string; open: boolean; onClose: (
               <div className="flex flex-wrap gap-2">
                 {list.data.items.map((v) => (
                   <button key={v.n} type="button" onClick={() => setN(v.n)} className={cn('grid rounded-2xl border px-3 py-2 text-left', n === v.n ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--bg)]' : 'border-[var(--line)]')}>
-                    <b className="text-[13px]">Version {v.n}, {v.completeness_pct}%</b><span className="text-[11px] opacity-70">{v.note || v.who || 'Saved'}, {day(v.at)}</span>
+                    <b className="text-[13px]">Version {v.n}, {fmtPct(v.completeness_pct)}</b><span className="text-[11px] opacity-70">{v.note || v.who || 'Saved'}, {day(v.at)}</span>
                   </button>
                 ))}
               </div>

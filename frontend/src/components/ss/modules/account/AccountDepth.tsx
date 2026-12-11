@@ -1,5 +1,7 @@
 'use client'
 
+import { fmtPct } from '@/components/ss/depth/charts'
+import { fmtFollowers } from '@/components/ss/depth/charts'
 /**
  * /intelligence once the first report exists (DEPTH_SPEC §1): tabs Overview, Content, Timing,
  * Audience, Benchmarks over one date range. Numbers first, charts second, one line of words per
@@ -124,12 +126,21 @@ function Overview({ range, q, go }: { range: Range; q: UseQueryResult<AccountOve
         {d.oauth.map((o) => <OAuthTile key={o.key} label={o.label} />)}
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1.15fr_1fr]">
-        <Block title="Follower growth" line={`${fh.points.length} reading${fh.points.length === 1 ? '' : 's'}${fh.tracking_since ? ` since ${fmtDay(fh.tracking_since)}` : ''}. One dot per reading; more points each month.`}
-          right={<Delta pct={d.kpis[0].delta_pct} />}>
-          {fh.points.length >= 2 ? <ReportPoints data={fh.points} height={narrow ? 240 : 380} />
-            : <p className="py-12 text-center text-[14px] text-[var(--mute)]">The line starts with your second report.</p>}
-        </Block>
+      {/* One reading is a fact, not a chart: a slim card, and the space goes to what lifts reach. */}
+      {fh.points.length < 2 && (
+        <div className="card flex flex-wrap items-center gap-x-6 gap-y-1 px-5 py-4">
+          <b className="text-[15px]">Follower growth</b>
+          {d.kpis[0].value != null && <span className="disp text-[22px] font-extrabold tabular-nums">{fmtNum(d.kpis[0].value)}<span className="ml-1.5 text-[13px] font-semibold text-[var(--mute)]">followers</span></span>}
+          <span className="text-[13px] text-[var(--mute)]">{fh.points[0]?.d || fh.tracking_since ? `First reading ${fmtDay((fh.points[0]?.d || fh.tracking_since)!)}. ` : ''}The growth line starts with your next report.</span>
+        </div>
+      )}
+      <div className={cn('grid gap-6', fh.points.length >= 2 && 'lg:grid-cols-[1.15fr_1fr]')}>
+        {fh.points.length >= 2 && (
+          <Block title="Follower growth" line={`${fh.points.length} readings${fh.tracking_since ? ` since ${fmtDay(fh.tracking_since)}` : ''}. One dot per reading; more points each month.`}
+            right={<Delta pct={d.kpis[0].delta_pct} />}>
+            <ReportPoints data={fh.points} height={narrow ? 240 : 380} />
+          </Block>
+        )}
 
         <Block title="What lifts your reach" line="Engagement on posts with each trait vs without. Tap one for the posts."
           action={<>
@@ -179,7 +190,7 @@ function TopPosts({ range, onAll }: { range: Range; onAll: () => void }) {
                 <span className="text-[13px] text-[var(--mute)]">{fmtDay(cur.posted_at)}</span></div>
               <p className="line-clamp-2 text-[16px] font-semibold">{cur.caption}</p>
               <div className="grid grid-cols-3 gap-2">
-                {[['Engagement', `${cur.er_pct}%`], ['Likes', fmtNum(cur.likes)], [cur.views != null ? 'Views' : 'Comments', fmtNum(cur.views ?? cur.comments)]].map(([l, v]) => (
+                {[['Engagement', `${fmtPct(cur.er_pct)}`], ['Likes', fmtNum(cur.likes)], [cur.views != null ? 'Views' : 'Comments', fmtNum(cur.views ?? cur.comments)]].map(([l, v]) => (
                   <div key={l} className="rounded-2xl bg-[var(--stage)] p-3"><div className="text-[12px] text-[var(--mute)]">{l}</div><b className="text-[20px] tabular-nums">{v}</b></div>
                 ))}
               </div>
@@ -215,7 +226,7 @@ function Content({ range, filter, setFilter }: { range: Range; filter: Partial<P
     { key: 'views', label: 'Views', align: 'right', render: (r) => fmtNum(r.views), sort: (r) => r.views ?? -1 },
     { key: 'likes', label: 'Likes', align: 'right', render: (r) => fmtNum(r.likes), sort: (r) => r.likes },
     { key: 'comments', label: 'Comments', align: 'right', render: (r) => fmtNum(r.comments), sort: (r) => r.comments },
-    { key: 'er', label: 'ER', align: 'right', render: (r) => <b>{r.er_pct}%</b>, sort: (r) => r.er_pct },
+    { key: 'er', label: 'ER', align: 'right', render: (r) => <b>{fmtPct(r.er_pct)}</b>, sort: (r) => r.er_pct },
     { key: 'sent', label: 'Sentiment', align: 'right', render: (r) => r.sentiment ? <span style={{ color: r.sentiment.score >= 50 ? p.good : r.sentiment.score < 20 ? p.bad : undefined }}>{r.sentiment.score > 0 ? '+' : ''}{r.sentiment.score}</span> : '–', sort: (r) => r.sentiment?.score ?? -999 },
     { key: 'collab', label: 'Collab', render: (r) => (r.collab ? <span className="chip !py-1">@{r.collab_with[0]}</span> : <span className="text-[var(--mute)]">–</span>), sort: (r) => Number(r.collab) },
     { key: 'lang', label: 'Language', render: (r) => r.language.toUpperCase(), sort: (r) => r.language },
@@ -336,7 +347,7 @@ function Audience({ range }: { range: Range }) {
           <ul className="grid gap-2">{d.tagged_creators.map((c) => (
             <li key={c.username} className="flex items-center gap-3"><Avatar src={c.avatar} name={c.username} size={34} />
               <span className="min-w-0 flex-1"><span className="block truncate text-[14px] font-semibold">@{c.username}</span>
-                <span className="text-[12px] text-[var(--mute)]">{fmtNum(c.followers)} followers · {c.posts} posts with you</span></span>
+                <span className="text-[12px] text-[var(--mute)]">{fmtFollowers(c.followers, ' · ')}{c.posts} posts with you</span></span>
               {c.in_our_db && <span className="chip l !py-1">In our DB</span>}</li>))}
           </ul>
         </Block>
@@ -344,7 +355,7 @@ function Audience({ range }: { range: Range }) {
           <SortTable dense rows={d.hashtags} rowKey={(r) => r.tag} initial={{ key: 'er', dir: -1 }} cols={[
             { key: 'tag', label: 'Tag', render: (r) => <span className="font-semibold">{r.tag}</span> },
             { key: 'posts', label: 'Posts', align: 'right', render: (r) => r.posts, sort: (r) => r.posts },
-            { key: 'er', label: 'ER', align: 'right', render: (r) => `${r.avg_er}%`, sort: (r) => r.avg_er },
+            { key: 'er', label: 'ER', align: 'right', render: (r) => `${fmtPct(r.avg_er)}`, sort: (r) => r.avg_er },
           ]} />
         </Block>
       </div>
@@ -378,8 +389,8 @@ function Benchmarks({ range }: { range: Range }) {
               <span><span className="block">{r.full_name}</span><span className="text-[12px] font-normal text-[var(--mute)]">@{r.username}</span></span>
               {r.is_you && <span className="chip l !py-0.5">You</span>}</span>) },
           { key: 'followers', label: 'Followers', align: 'right', render: (r) => fmtNum(r.followers), sort: (r) => r.followers },
-          { key: 'er', label: 'ER', align: 'right', render: (r) => `${r.er_pct}%`, sort: (r) => r.er_pct },
-          { key: 'growth', label: 'Growth', align: 'right', render: (r) => (r.growth_pct == null ? '–' : `${r.growth_pct}%`), sort: (r) => r.growth_pct ?? -99 },
+          { key: 'er', label: 'ER', align: 'right', render: (r) => `${fmtPct(r.er_pct)}`, sort: (r) => r.er_pct },
+          { key: 'growth', label: 'Growth', align: 'right', render: (r) => (r.growth_pct == null ? '–' : `${fmtPct(r.growth_pct)}`), sort: (r) => r.growth_pct ?? -99 },
           { key: 'ppw', label: 'Posts a week', align: 'right', render: (r) => r.posts_per_week, sort: (r) => r.posts_per_week },
         ]} />
       </Block>

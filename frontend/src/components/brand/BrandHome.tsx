@@ -259,7 +259,7 @@ function PoolStrip({ pool }: { pool: { available: number; funded: number } | nul
   const pct = (pool.available / pool.funded) * 100
   if (pct >= 20) return null
   const empty = pool.available <= 0
-  const money = `AED ${Math.round(pool.available).toLocaleString()}`
+  const money = `⃃${Math.round(pool.available).toLocaleString()}`
   const title = empty ? 'Your cashback pool is empty' : pct < 5 ? `Cashback pool critically low, ${money} left` : `Cashback pool running low, ${money} left`
   return (
     <Link href="/cashback-pool/topup"

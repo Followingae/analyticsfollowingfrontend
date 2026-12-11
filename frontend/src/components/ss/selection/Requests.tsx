@@ -1,5 +1,6 @@
 'use client'
 
+import { fmtFollowers } from '@/components/ss/depth/charts'
 /**
  * /match/requests: every pricing request and where it is (Sent, Our team is on it, Quote ready,
  * Accepted). /match/requests/[id]: one request, its quote, Accept or Decline.
@@ -192,7 +193,7 @@ export function RequestDetail({ id }: { id: string }) {
             {r.items.map((it) => (
               <li key={it.profile_id} className="grid gap-2 rounded-2xl bg-[var(--stage)] p-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
                 <span className="flex min-w-0 items-center gap-3"><Avatar src={it.avatar} name={it.username || '?'} size={36} />
-                  <span className="min-w-0"><b className="block truncate text-[14px]">@{it.username}</b><span className="text-[12px] text-[var(--mute)]">{fmtNum(it.followers)} followers</span></span></span>
+                  <span className="min-w-0"><b className="block truncate text-[14px]">@{it.username}</b><span className="text-[12px] text-[var(--mute)]">{fmtFollowers(it.followers)}</span></span></span>
                 <span className="text-[13px]">{Object.entries(it.deliverables).filter(([, v]) => v).map(([k, v]) => `${v} ${((v || 0) > 1 ? DPLURAL[k] : DLABEL[k]) || k}`).join(', ') || 'To agree'}
                   <span className="block text-[12px] text-[var(--mute)]">{it.month ? new Date(`${it.month}-01T12:00:00`).toLocaleDateString('en-GB', { month: 'long' }) + ', ' : ''}{USAGE_LABEL[it.usage_rights || 'organic_30d']}</span></span>
               </li>

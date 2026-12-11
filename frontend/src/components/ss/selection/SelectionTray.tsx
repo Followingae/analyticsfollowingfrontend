@@ -1,5 +1,6 @@
 'use client'
 
+import { fmtFollowers } from '@/components/ss/depth/charts'
 /**
  * The selection tray: one bar at the bottom of every self-serve page, holding the creators picked
  * anywhere (Match, competitors, mentions, deep dives, planner slots). Its one action is
@@ -134,7 +135,7 @@ function PricingSheet({ open, onClose, items }: { open: boolean; onClose: () => 
                       <li key={c.profile_id} className="card grid gap-4 p-4">
                         <div className="flex items-center gap-3">
                           <Avatar src={c.avatar} name={c.username || '?'} size={44} />
-                          <span className="min-w-0 flex-1"><b className="block truncate text-[15px]">@{c.username}</b><span className="text-[12px] text-[var(--mute)]">{fmtNum(c.followers)} followers{c.source ? `, from ${c.source === 'match' ? 'Creator Match' : c.source === 'competitor' ? 'a competitor' : c.source === 'mention' ? 'your mentions' : c.source}` : ''}</span></span>
+                          <span className="min-w-0 flex-1"><b className="block truncate text-[15px]">@{c.username}</b><span className="text-[12px] text-[var(--mute)]">{fmtFollowers(c.followers)}{c.source ? `, from ${c.source === 'match' ? 'Creator Match' : c.source === 'competitor' ? 'a competitor' : c.source === 'mention' ? 'your mentions' : c.source}` : ''}</span></span>
                           <button type="button" aria-label={`Remove @${c.username}`} onClick={async () => qc.setQueryData(TRAY_KEY, await selectionApi.remove(c.profile_id))} className="grid size-8 place-items-center rounded-full text-[var(--mute)] hover:bg-[var(--stage)]"><X className="size-4" /></button>
                         </div>
                         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
