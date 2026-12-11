@@ -8,6 +8,7 @@ import type { Post, PostType, Range } from './ssDepth'
 import { plannerFixture } from './ssPlannerFixtures'
 import { selectionFixture } from './ssSelectionFixtures'
 import { competitorFixture } from './ssCompetitorFixtures'
+import { matchFixture } from './ssMatchFixtures'
 
 let seed = 7
 const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646 }
@@ -217,6 +218,8 @@ export function depthFixture(p: string, q: URLSearchParams, method: string, _bod
   if (se !== undefined) return se
   const co = competitorFixture(p, q, method, _body)
   if (co !== undefined) return co
+  const ma = matchFixture(p, q, method, _body)
+  if (ma !== undefined) return ma
   const range = (q.get('range') || '30d') as Range
   if (p === '/ss/account/overview') return overview(range)
   if (p === '/ss/account/posts') return posts(q)

@@ -15,6 +15,12 @@ export const CREATORS: Record<string, Omit<SelectedCreator, 'source' | 'added_at
   'cr-4': { profile_id: 'cr-4', username: 'friday.feast.fam', full_name: 'Noor H.', avatar: av(45), followers: 15000 },
   'cr-5': { profile_id: 'cr-5', username: 'the.kebab.king', full_name: 'Khalid R.', avatar: av(59), followers: 128000 },
   'cr-6': { profile_id: 'cr-6', username: 'mo_eats_uae', full_name: 'Mohammed S.', avatar: av(68), followers: 210000 },
+  'cr-7': { profile_id: 'cr-7', username: 'lina.bites', full_name: 'Lina', avatar: av(20), followers: 38000 },
+  'cr-8': { profile_id: 'cr-8', username: 'rana.eats.dxb', full_name: 'Rana', avatar: av(25), followers: 52000 },
+  'cr-9': { profile_id: 'cr-9', username: 'hessa.cooks', full_name: 'Hessa', avatar: av(47), followers: 23000 },
+  'cr-10': { profile_id: 'cr-10', username: 'mira.k.food', full_name: 'Mira', avatar: av(44), followers: 71000 },
+  'cr-11': { profile_id: 'cr-11', username: 'yasmin.snacks', full_name: 'Yasmin', avatar: av(41), followers: 19000 },
+  'cr-12': { profile_id: 'cr-12', username: 'dxb.food.run', full_name: 'Faisal', avatar: av(14), followers: 120000 },
 }
 let tray: SelectedCreator[] = SCENE === 'trayempty' ? [] : (['cr-1', 'cr-2', 'cr-3'] as const).map((id, k) => ({ ...CREATORS[id], source: (['match', 'competitor', 'mention'] as const)[k], added_at: '2026-12-10T10:00:00+04:00' }))
 const trayOut = () => ({ items: tray, count: tray.length })

@@ -189,7 +189,7 @@ function CreatorsTab({ d }: { d: Deep }) {
       <Block title="Everyone who posted for them" line="Prices are what the creator charges through Following, from our database. Tap a row for their profile."
         action={bookable.length && !readOnly ? <ActionButton label={`Select all ${bookable.length}`} busyLabel="Adding" doneLabel="Added" tone="lime" resetAfter={2}
           onAction={async () => { qc.setQueryData(TRAY_KEY, await selectionApi.add(bookable.map((c) => c.profile_id!), 'competitor')); ssToast(`${bookable.length} creators in your selection`) }} /> : undefined}>
-        <SortTable rows={d.creators} cols={cols} rowKey={(c) => c.username} initial={{ key: 'posts', dir: -1 }} onRow={(c) => window.location.assign(`/match/creator/${c.username}`)} />
+        <SortTable rows={d.creators} cols={cols} rowKey={(c) => c.username} initial={{ key: 'posts', dir: -1 }} onRow={(c) => window.location.assign(`/match/creator/${c.username}?from=competitors`)} />
       </Block>
       <Block title="Who they came back to" line="Each dot is a post for them; a line means the creator was rehired">
         <ul className="grid gap-2">
