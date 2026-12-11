@@ -2,6 +2,7 @@
 
 /** /briefs: drafted briefs with statuses, the editor, the stamp and the send. */
 import * as React from 'react'
+import { BriefsDepth } from './briefs/BriefsDepth'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ssApi, SsCreditsError, type Brief, type BriefStatus } from '@/services/ssApi'
@@ -44,10 +45,11 @@ function Flow({ step }: { step: number }) {
 function BriefsBody() {
   const params = useSearchParams()
   const id = params?.get('id') || null
-  return id ? <Editor id={id} /> : <List />
+  return id ? <Editor id={id} /> : <BriefsDepth />
 }
 
-function List() {
+/** v1 list, kept until v2 is live everywhere. */
+export function BriefsListV1() {
   const router = useRouter()
   const invalidate = useSsInvalidate()
   const [short, setShort] = React.useState<SsCreditsError | null>(null)
@@ -135,7 +137,7 @@ function Editor({ id }: { id: string }) {
   return (
     <div className="grid gap-6">
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" className="btn" onClick={() => router.push('/briefs')}><Icon name="left" className="!size-4" />All briefs</button>
+        <button type="button" className="btn" onClick={() => router.push(`/briefs/${encodeURIComponent(id)}`)}><Icon name="left" className="!size-4" />Back to the brief</button>
         <span className={cn('rounded-full px-3 py-1 text-[12px] font-bold', st.cls)}>{st.label}</span>
       </div>
       <section className="stage grid gap-5 p-3 sm:p-6"><Flow step={approved ? 4 : st.step} /></section>

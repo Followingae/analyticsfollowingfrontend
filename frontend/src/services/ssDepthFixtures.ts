@@ -10,6 +10,7 @@ import { selectionFixture } from './ssSelectionFixtures'
 import { competitorFixture } from './ssCompetitorFixtures'
 import { matchFixture } from './ssMatchFixtures'
 import { mentionFixture } from './ssMentionFixtures'
+import { briefFixture } from './ssBriefFixtures'
 
 let seed = 7
 const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646 }
@@ -223,6 +224,8 @@ export function depthFixture(p: string, q: URLSearchParams, method: string, _bod
   if (ma !== undefined) return ma
   const me = mentionFixture(p, q, method, _body)
   if (me !== undefined) return me
+  const br = briefFixture(p, method, _body)
+  if (br !== undefined) return br
   const range = (q.get('range') || '30d') as Range
   if (p === '/ss/account/overview') return overview(range)
   if (p === '/ss/account/posts') return posts(q)
