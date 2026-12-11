@@ -9,7 +9,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { ActionButton, CardCarousel, CopyButton, ProgressButton, Segmented, ssToast } from '../mf'
 import { CONTENT_TYPES, TONE } from '../catalogue'
 import { planCardImage } from '../canvasCards'
-import { CreditsShort, EmptyState, ErrorState, Icon, ModuleGate, UpsellCard, handleSsError, useSsInvalidate } from '../ui'
+import { CreditsShort, EmptyState, ErrorState, Icon, ModuleGate, UpsellCard, handleSsError, useSsInvalidate, Write, useReadOnly } from '../ui'
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 const VIEWS = ['Month', 'Quarter', 'Year'] as const
@@ -40,11 +40,11 @@ function Generate({ first }: { first?: boolean }) {
   const body = (
     <div className="grid justify-items-center gap-4">
       <Segmented options={['Month', 'Quarter', 'Year']} value={period[0].toUpperCase() + period.slice(1)} onChange={(v: string) => setPeriod(v.toLowerCase() as PlanPeriod)} />
-      <ActionButton label={`Draft a ${period}, ${COST[period]} credits`} busyLabel="Drafting your posts" doneLabel="Plan ready" icon="check" resetAfter={0}
+      <Write><ActionButton label={`Draft a ${period}, ${COST[period]} credits`} busyLabel="Drafting your posts" doneLabel="Plan ready" icon="check" resetAfter={0}
         onAction={async () => {
           try { const r = await ssApi.planner.generate(period); qc.setQueryData(KEY, r) } catch (e) { handleSsError(e, setShort) }
           invalidate()
-        }} />
+        }} /></Write>
       {short && <CreditsShort error={short} onDismiss={() => setShort(null)} />}
     </div>
   )
@@ -156,8 +156,8 @@ function Calendar({ data }: { data: PlannerResponse }) {
                 }} />
               <CopyButton value={typeof window !== 'undefined' ? `${window.location.origin}/planner` : '/planner'} label="Copy plan link" doneLabel="Copied" />
             </div>
-            <ActionButton label="Have Following produce these" busyLabel="Sending" doneLabel="Plan sent to our team" icon="send" resetAfter={0}
-              onAction={async () => { try { await ssApi.upsell('planner', { item_ids: vis.map((p) => p.id) }) } catch (e) { handleSsError(e) } }} />
+            <Write><ActionButton label="Have Following produce these" busyLabel="Sending" doneLabel="Plan sent to our team" icon="send" resetAfter={0}
+              onAction={async () => { try { await ssApi.upsell('planner', { item_ids: vis.map((p) => p.id) }) } catch (e) { handleSsError(e) } }} /></Write>
           </div>
         </div>
 
@@ -189,6 +189,7 @@ function MonthGrid({ anchor, items, sel, over, setOver, onSelect, onMove }: {
   anchor: Date; items: PlanItem[]; sel: string | null; over: string | null
   setOver: (d: string | null) => void; onSelect: (id: string) => void; onMove: (id: string, date: string) => void
 }) {
+  const ro = useReadOnly()
   const offset = (anchor.getDay() + 6) % 7
   const days = new Date(anchor.getFullYear(), anchor.getMonth() + 1, 0).getDate()
   const cells = Math.ceil((offset + days) / 7) * 7
@@ -204,10 +205,10 @@ function MonthGrid({ anchor, items, sel, over, setOver, onSelect, onMove }: {
         return (
           <div key={key} className={cn('day', !inMonth && 'out', key === today && 'today', over === key && 'over')}
             onDragOver={(e) => { e.preventDefault(); if (over !== key) setOver(key) }}
-            onDrop={(e) => { e.preventDefault(); setOver(null); const id = e.dataTransfer.getData('text/plain'); if (id) onMove(id, key) }}>
+            onDrop={(e) => { e.preventDefault(); setOver(null); if (ro) return; const id = e.dataTransfer.getData('text/plain'); if (id) onMove(id, key) }}>
             <span className="dn">{dt.getDate()}</span>
             {ps.map((p) => (
-              <button key={p.id} type="button" draggable className={cn('pc', p.id === sel && 'sel')} style={{ background: TONE[p.type][1] }}
+              <button key={p.id} type="button" draggable={!ro} className={cn('pc', p.id === sel && 'sel')} style={{ background: TONE[p.type][1] }}
                 aria-label={`${p.type}: ${p.title}`} onClick={() => onSelect(p.id)}
                 onDragStart={(e) => { e.dataTransfer.setData('text/plain', p.id); e.dataTransfer.effectAllowed = 'move' }}>
                 <span className="flex flex-none" style={{ color: TONE[p.type][0] }}><Icon name={p.type} /></span>
@@ -258,18 +259,18 @@ function Detail({ item }: { item: PlanItem | null }) {
       {item.caption && <p className="text-[14px] text-[var(--ink2)]">{item.caption}</p>}
       <div className="flex flex-wrap items-center gap-2">
         {item.status === 'in_brief' ? <span className="chip l">In the brief</span> : (
-          <ActionButton key={item.id} label="Add to brief" busyLabel="Adding" doneLabel="In the brief" icon="check" resetAfter={0} size={40}
+          <Write><ActionButton key={item.id} label="Add to brief" busyLabel="Adding" doneLabel="In the brief" icon="check" resetAfter={0} size={40}
             onAction={async () => {
               try { await ssApi.planner.toBrief(item.id) } catch (e) { handleSsError(e) }
               qc.setQueryData<PlannerResponse>(KEY, (d) => d && { ...d, items: d.items.map((p) => (p.id === item.id ? { ...p, status: 'in_brief' } : p)) })
-            }} />
+            }} /></Write>
         )}
         <CopyButton key={`c${item.id}`} value={item.caption || item.title} label="Copy caption" doneLabel="Copied" size={40} />
       </div>
-      <button type="button" className="justify-self-start text-[13px] font-semibold underline underline-offset-[3px]"
+<Write><button type="button" className="justify-self-start text-[13px] font-semibold underline underline-offset-[3px]"
         onClick={async () => { try { await ssApi.upsell('planner', { item_ids: [item.id] }); ssToast('Sent to our team. We reply within a day.') } catch { ssToast('Could not send') } }}>
         Have Following produce this post
-      </button>
+      </button></Write>
     </aside>
   )
 }

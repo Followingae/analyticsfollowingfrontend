@@ -43,6 +43,9 @@ export interface SsOverview {
   checklist: { instagram_connected: boolean; first_report: boolean; module_tried: boolean }
   modules: SsModule[]
   is_superadmin?: boolean
+  account?: { handle?: string | null; state?: string | null }
+  /** The server's one card for this screen (upsell.pick), or null. */
+  upsell?: { moment: string; eyebrow: string; title: string; line: string; cta: string } | null
 }
 
 export interface AccountStatus {
@@ -53,6 +56,7 @@ export interface AccountStatus {
   posts_total?: number | null
   posts_read?: number | null
   error?: string | null
+  last_report_at?: string | null
 }
 
 export interface Insight { value: string; label: string }
@@ -331,6 +335,14 @@ export const ssApi = {
       const r = await post('/ss/match/search', ad.matchQuery(q))
       return { search_id: r.search_id ?? null, results: (r.items || []).map(ad.matchResult) }
     }, { method: 'POST', body: JSON.stringify(q) }),
+    /** The team's latest saved search (free read), or null. */
+    last: () => ep<MatchResponse | null>('/ss/match/searches', async () => {
+      const list = await get('/ss/match/searches')
+      const first = (list.items || [])[0]
+      if (!first) return null
+      const r = await get(`/ss/match/searches/${first.id}`)
+      return { search_id: r.search_id ?? first.id, results: (r.items || []).map(ad.matchResult) }
+    }),
     shortlist: (creator_ids: string[]) => ep<{ list_id?: string; added?: number }>('/ss/match/shortlist',
       () => post('/ss/match/shortlist', { profile_ids: creator_ids }), P),
     pricingRequest: (creator_ids: string[], note?: string) => ep<{ request_id?: string; status?: string }>('/ss/match/pricing-request',

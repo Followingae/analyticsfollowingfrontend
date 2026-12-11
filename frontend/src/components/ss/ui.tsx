@@ -18,6 +18,7 @@ import { cn } from '@/lib/utils'
 import { ssApi, SsCreditsError, type ModuleKey, type SsModule, type SsOverview, type UpsellMoment } from '@/services/ssApi'
 import { ICONS, moduleInfo, type ModuleInfo } from './catalogue'
 import { ActionButton, Toast, ssToast } from './mf'
+import { useViewOnly } from '@/lib/viewOnly'
 
 export const ssFont = Inter_Tight({ subsets: ['latin'], weight: ['600', '700', '800'], variable: '--font-inter-tight', display: 'swap' })
 
@@ -43,6 +44,18 @@ export function useSsInvalidate() {
   return React.useCallback(() => qc.invalidateQueries({ queryKey: SS_KEY }), [qc])
 }
 
+/* ── view-only accounts ──────────────────────────────────────────────── */
+
+/** A view-only login (demo or prospect): the server refuses every write (view_only.py). */
+export function useReadOnly(): boolean {
+  return useViewOnly().view_only
+}
+
+/** Write controls render only for accounts that can write; view-only pages stay calm and complete. */
+export function Write({ children }: { children: React.ReactNode }) {
+  return useReadOnly() ? null : <>{children}</>
+}
+
 /* ── page frame ────────────────────────────────────────────────────────── */
 
 export function SsPage({ children, className }: { children: React.ReactNode; className?: string }) {
@@ -55,6 +68,7 @@ export function SsPage({ children, className }: { children: React.ReactNode; cla
 }
 
 export function ModuleHeader({ info, right }: { info: ModuleInfo; right?: React.ReactNode }) {
+  const ro = useReadOnly()
   return (
     <header className="mb-6 flex flex-wrap items-end justify-between gap-4 sm:mb-8">
       <div className="min-w-0">
@@ -63,7 +77,8 @@ export function ModuleHeader({ info, right }: { info: ModuleInfo; right?: React.
         <p className="mt-3 max-w-[52ch] text-[16px] text-[var(--mute)] sm:text-[17px]">{info.line}</p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        {right ?? info.cost.map((c, i) => <span key={c} className={cn('chip', i === 0 && /free/i.test(c) && 'l')}>{c}</span>)}
+        {ro ? <span className="chip">View only</span>
+          : right ?? info.cost.map((c, i) => <span key={c} className={cn('chip', i === 0 && /free/i.test(c) && 'l')}>{c}</span>)}
       </div>
     </header>
   )
@@ -158,8 +173,8 @@ export function LockedModule({ info, module, balance }: { info: ModuleInfo; modu
               </li>
             ))}
           </ul>
-          <ActionButton label={`Turn on ${info.short}`} busyLabel="Opening" doneLabel="Confirm" icon="none" resetAfter={1}
-            onAction={() => setOpen(true)} />
+          <Write><ActionButton label={`Turn on ${info.short}`} busyLabel="Opening" doneLabel="Confirm" icon="none" resetAfter={1}
+            onAction={() => setOpen(true)} /></Write>
         </div>
         <div className="card grid gap-3 p-6">
           <div className="flex items-center gap-3 text-[13px] font-semibold text-[var(--mute)]"><Icon name={info.icon} />What it costs</div>
@@ -247,6 +262,7 @@ export interface UpsellProps {
 
 export function UpsellCard({ moment, eyebrow, icon, title, line, cta, doneLabel = 'Sent to our team', payload, href, className, framed }: UpsellProps) {
   const router = useRouter()
+  if (useReadOnly()) return null // eslint-disable-line react-hooks/rules-of-hooks
   const body = (
     <div className={cn('grid h-full content-start gap-3 rounded-[24px] bg-white p-6', !framed && 'card', className)}
       style={{ gridTemplateRows: 'auto auto 1fr auto' }}>

@@ -7,7 +7,7 @@ import { ssApi, compactNum, dirhams, SsCreditsError, type MatchQuery, type Match
 import { cn } from '@/lib/utils'
 import { ActionButton, BoosterPack, PaperEnvelope, SelectMenu, ToggleSave, ssToast } from '../mf'
 import { creatorCardImage } from '../canvasCards'
-import { Avatar, CreditsShort, Icon, ModuleGate, SectionTitle, UpsellCard, handleSsError, useSsInvalidate } from '../ui'
+import { Avatar, CreditsShort, Icon, ModuleGate, SectionTitle, UpsellCard, handleSsError, useSsInvalidate, Write, useReadOnly } from '../ui'
 
 const GOALS = ['Awareness', 'Sales', 'Content for our page', 'A launch', 'Footfall']
 const BUDGETS = ['Under ⃃5K', '⃃5K to ⃃20K', '⃃20K to ⃃50K', 'Over ⃃50K']
@@ -29,6 +29,12 @@ function MatchBody() {
   React.useEffect(() => {
     try { const s = sessionStorage.getItem(STORE); if (s) { const v = JSON.parse(s); setResults(v.results); setQ((x) => ({ ...x, ...v.q })) } } catch { /* none kept */ }
   }, [])
+  // A view-only login cannot search (a search is a charged write): it sees the team's last one.
+  const ro = useReadOnly()
+  React.useEffect(() => {
+    if (!ro) return
+    ssApi.match.last().then((r) => { if (r) setResults(r.results) }).catch(() => { /* nothing kept */ })
+  }, [ro])
 
   const search = async () => {
     try {
@@ -59,7 +65,7 @@ function MatchBody() {
           </Field>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <ActionButton label={results ? 'Search again, 10 credits' : 'Find creators, 10 credits'} busyLabel="Matching" doneLabel="Matched" icon="check" resetAfter={2} onAction={search} />
+          <Write><ActionButton label={results ? 'Search again, 10 credits' : 'Find creators, 10 credits'} busyLabel="Matching" doneLabel="Matched" icon="check" resetAfter={2} onAction={search} /></Write>
           <span className="text-[13px] text-[var(--mute)]">Want prices? Ask us and our team replies within 24 hours, free.</span>
         </div>
         {short && <CreditsShort error={short} onDismiss={() => setShort(null)} />}
@@ -122,32 +128,32 @@ function Results({ results }: { results: MatchResult[] }) {
 
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <Step n={1} title="Shortlist them" line="Saved to your Creators list, free.">
-            <ToggleSave key={ids.join()} saveLabel={`Shortlist ${ids.length}`} savedLabel="Shortlisted" count={ids.length}
-              onChange={async (on: boolean) => { if (on && ids.length) { try { await ssApi.match.shortlist(ids); ssToast(`${ids.length} creators in your Lists`) } catch { ssToast('Could not shortlist') } } }} />
+            <Write><ToggleSave key={ids.join()} saveLabel={`Shortlist ${ids.length}`} savedLabel="Shortlisted" count={ids.length}
+              onChange={async (on: boolean) => { if (on && ids.length) { try { await ssApi.match.shortlist(ids); ssToast(`${ids.length} creators in your Lists`) } catch { ssToast('Could not shortlist') } } }} /></Write>
           </Step>
           <Step n={2} title="Get pricing" line="We reply with prices in 24 hours. Free.">
-            <ActionButton label="Request pricing" busyLabel="Sending" doneLabel="Request sent" icon="send" resetAfter={4}
+            <Write><ActionButton label="Request pricing" busyLabel="Sending" doneLabel="Request sent" icon="send" resetAfter={4}
               onAction={async () => {
                 if (!ids.length) { ssToast('Tick at least one creator'); throw new Error('none') }
                 try { await ssApi.match.pricingRequest(ids) } catch (e) { handleSsError(e) }
                 setSent((n) => n + 1)
                 setTimeout(() => envRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 300)
                 ssToast('Pricing request sent. Our quote in 24 hours.')
-              }} />
+              }} /></Write>
           </Step>
           <Step n={3} title="Draft the brief" line="Written from your report and plan. 20 credits.">
-            <ActionButton label="Draft the brief" busyLabel="Writing" doneLabel="Brief ready" icon="check" resetAfter={0}
+            <Write><ActionButton label="Draft the brief" busyLabel="Writing" doneLabel="Brief ready" icon="check" resetAfter={0}
               onAction={async () => {
                 let id = ''
                 try { id = (await ssApi.briefs.draft({ creator_ids: ids })).id } catch (e) { handleSsError(e) }
                 router.push(`/briefs?id=${encodeURIComponent(id)}`)
-              }} />
+              }} /></Write>
           </Step>
           <Step n={4} title="Book, or hand it to us" line="Run it yourself, or we run it end to end." lime>
             <div className="flex flex-wrap gap-2">
               <ActionButton label="Book" busyLabel="Opening" doneLabel="Opening" resetAfter={1} onAction={() => router.push('/campaigns')} />
-              <ActionButton label="Have us run it" busyLabel="Sending" doneLabel="Sent to our team" icon="send" tone="light" resetAfter={0}
-                onAction={async () => { try { await ssApi.upsell('pricing_request', { creator_ids: ids, ask: 'managed' }) } catch (e) { handleSsError(e) } }} />
+              <Write><ActionButton label="Have us run it" busyLabel="Sending" doneLabel="Sent to our team" icon="send" tone="light" resetAfter={0}
+                onAction={async () => { try { await ssApi.upsell('pricing_request', { creator_ids: ids, ask: 'managed' }) } catch (e) { handleSsError(e) } }} /></Write>
             </div>
           </Step>
         </div>

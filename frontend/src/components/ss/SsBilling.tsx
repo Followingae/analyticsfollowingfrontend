@@ -15,7 +15,7 @@ import { cn } from '@/lib/utils'
 import { ssApi, dirhams, SsCreditsError, type ModuleKey, type SsBilling as Billing } from '@/services/ssApi'
 import { MODULES, moduleInfo } from './catalogue'
 import { ActionButton, HoldToConfirm, QuantityStepper, Segmented, SwitchRow, ssToast } from './mf'
-import { CreditsShort, ErrorState, Icon, SectionTitle, ssFont, useOverview, useSsInvalidate } from './ui'
+import { CreditsShort, ErrorState, Icon, SectionTitle, ssFont, useOverview, useSsInvalidate, Write } from './ui'
 import './ss.css'
 
 const go = (url?: string | null) => { if (url && url !== '#') window.location.href = url }
@@ -51,8 +51,8 @@ function Body({ b, refetch, onSeeInvoices }: { b: Billing; refetch: () => void; 
             <div className="text-[16px] font-semibold">Your credits will not cover the next monthly charge</div>
             <div className="text-[14px] text-[var(--ink2)]">{b.credits.next_charge} credits are due{b.credits.next_charge_at ? ` on ${new Date(b.credits.next_charge_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}` : ''}; you have {b.credits.balance}. Modules pause if it cannot be taken.</div>
           </div>
-          <ActionButton label="Top up now" busyLabel="Opening" doneLabel="Opening" resetAfter={1}
-            onAction={() => document.getElementById('topup')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} />
+          <Write><ActionButton label="Top up now" busyLabel="Opening" doneLabel="Opening" resetAfter={1}
+            onAction={() => document.getElementById('topup')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} /></Write>
         </div>
       )}
 
@@ -73,8 +73,8 @@ function Body({ b, refetch, onSeeInvoices }: { b: Billing; refetch: () => void; 
             {ends && <span className="chip">{b.plan.cancel_at_period_end ? `Ends ${ends}` : `Renews ${ends}`}</span>}
           </div>
           <div className="flex flex-wrap gap-2">
-            <ActionButton label="Change plan" busyLabel="Opening" doneLabel="Below" resetAfter={1}
-              onAction={() => document.getElementById('plans')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} />
+            <Write><ActionButton label="Change plan" busyLabel="Opening" doneLabel="Below" resetAfter={1}
+              onAction={() => document.getElementById('plans')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} /></Write>
             {onSeeInvoices && <ActionButton label="Invoices" tone="light" busyLabel="Opening" doneLabel="Opening" resetAfter={1} onAction={onSeeInvoices} />}
           </div>
         </div>
@@ -135,8 +135,8 @@ function Body({ b, refetch, onSeeInvoices }: { b: Billing; refetch: () => void; 
                 </div>
                 <div className="text-[15px] font-semibold">{p.credits_month.toLocaleString('en')} credits a month</div>
                 {current && (b.plan.interval || 'monthly') === interval ? <span className="text-[13px] text-[var(--mute)]">You are on this plan.</span> : (
-                  <ActionButton label={current ? `Switch to ${interval}` : `Move to ${p.label}`} busyLabel="Opening checkout" doneLabel="Opening" icon="none" resetAfter={3}
-                    onAction={async () => { const r = await ssApi.billing.checkoutPlan(p.key, interval); go(r.url) }} />
+                  <Write><ActionButton label={current ? `Switch to ${interval}` : `Move to ${p.label}`} busyLabel="Opening checkout" doneLabel="Opening" icon="none" resetAfter={3}
+                    onAction={async () => { const r = await ssApi.billing.checkoutPlan(p.key, interval); go(r.url) }} /></Write>
                 )}
               </div>
             )
@@ -153,8 +153,8 @@ function Body({ b, refetch, onSeeInvoices }: { b: Billing; refetch: () => void; 
                 <div className="disp text-[30px] font-extrabold leading-none">{t.credits.toLocaleString('en')} credits</div>
                 <div className="mt-1.5 text-[14px] text-[var(--mute)]">{dirhams(t.price_cents)} · {dirhams(Math.round(t.price_cents / t.credits))} a credit</div>
               </div>
-              <QuantityStepper price={t.price_cents / 100} addLabel="Buy" checkoutLabel="Pay" doneLabel="Opening Stripe" max={10}
-                onCheckout={async (qty: number) => { const r = await ssApi.billing.topup(t.key, qty); go(r.url) }} />
+              <Write><QuantityStepper price={t.price_cents / 100} addLabel="Buy" checkoutLabel="Pay" doneLabel="Opening Stripe" max={10}
+                onCheckout={async (qty: number) => { const r = await ssApi.billing.topup(t.key, qty); go(r.url) }} /></Write>
             </div>
           ))}
         </div>
@@ -170,8 +170,8 @@ function Body({ b, refetch, onSeeInvoices }: { b: Billing; refetch: () => void; 
             </div>
           ) : <p className="text-[14px] text-[var(--mute)]">No card on file. Add one when you choose a plan.</p>}
           {b.can_manage_card !== false && (
-            <ActionButton label={b.payment_method ? 'Update card' : 'Add a card'} busyLabel="Opening Stripe" doneLabel="Opening" resetAfter={3}
-              onAction={async () => { const r = await ssApi.billing.portal(); go(r.url) }} />
+            <Write><ActionButton label={b.payment_method ? 'Update card' : 'Add a card'} busyLabel="Opening Stripe" doneLabel="Opening" resetAfter={3}
+              onAction={async () => { const r = await ssApi.billing.portal(); go(r.url) }} /></Write>
           )}
         </div>
         <CancelCard b={b} refetch={refetch} />
@@ -197,16 +197,16 @@ function CancelCard({ b, refetch }: { b: Billing; refetch: () => void }) {
       {b.plan.cancel_at_period_end ? (
         <>
           <p className="text-[15px]">Your plan ends on {ends}. Everything keeps working until then.</p>
-          <ActionButton label="Keep my plan" busyLabel="Saving" doneLabel="Kept" icon="check" resetAfter={0}
-            onAction={async () => { await ssApi.billing.resume(); ssToast('Your plan carries on.'); refetch(); invalidate() }} />
+          <Write><ActionButton label="Keep my plan" busyLabel="Saving" doneLabel="Kept" icon="check" resetAfter={0}
+            onAction={async () => { await ssApi.billing.resume(); ssToast('Your plan carries on.'); refetch(); invalidate() }} /></Write>
         </>
       ) : (
         <>
           <p className="text-[15px]">Cancel at any time. Your plan keeps working until {ends}.</p>
-          <HoldToConfirm label="Cancel my plan" hint="Hold to cancel" doneLabel="Cancelled" danger
+          <Write><HoldToConfirm label="Cancel my plan" hint="Hold to cancel" doneLabel="Cancelled" danger
             onConfirm={async () => {
               try { await ssApi.billing.cancel(); ssToast(`Cancelled. Your plan works until ${ends}.`); refetch(); invalidate() } catch (e) { ssToast(e instanceof Error ? e.message : 'Could not cancel') }
-            }} />
+            }} /></Write>
         </>
       )}
     </div>
@@ -252,8 +252,8 @@ function ModuleSwitches({ balance }: { balance: number }) {
               {m?.kind === 'per_use' || (!m?.kind && !m?.monthly_credits) ? (
                 <span className="chip col-span-2 justify-self-start sm:col-span-1 sm:justify-self-end">Pay as you go</span>
               ) : (
-                <div className="col-span-2 sm:col-span-1"><SwitchRow label={on ? 'On' : 'Off'} offLabel="" on={on} width={140}
-                  onChange={(next: boolean) => { if (next && (m?.monthly_credits ?? 0) > 0) setAsk(mi.key); else void flip(mi.key, next) }} /></div>
+                <Write><div className="col-span-2 sm:col-span-1"><SwitchRow label={on ? 'On' : 'Off'} offLabel="" on={on} width={140}
+                  onChange={(next: boolean) => { if (next && (m?.monthly_credits ?? 0) > 0) setAsk(mi.key); else void flip(mi.key, next) }} /></div></Write>
               )}
             </div>
           )

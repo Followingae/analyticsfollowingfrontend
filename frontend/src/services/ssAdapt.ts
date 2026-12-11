@@ -32,6 +32,8 @@ export function overview(d: A): SsOverview {
     credits: { balance: Number(d.credits?.balance || 0), next_charge: Number(d.credits?.next_monthly_charge || 0) },
     checklist: { instagram_connected: !!d.checklist?.connected, first_report: !!d.checklist?.first_report, module_tried: !!d.checklist?.tried_module },
     modules: (d.modules || []).map(ssModule),
+    account: { handle: d.account?.handle ?? null, state: d.account?.state ?? null },
+    upsell: d.upsell ?? null,
   }
 }
 
@@ -43,6 +45,7 @@ export function accountStatus(d: A): AccountStatus {
     state, username: d.handle ?? null, avatar: d.avatar_url ?? null,
     posts_read: num(d.posts_read), posts_total: num(d.posts_target),
     error: state === 'failed' ? d.message || null : null,
+    last_report_at: d.last_report_at ?? null,
   }
 }
 

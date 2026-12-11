@@ -12,8 +12,11 @@
  * Inflink card for posting a creator RFP. A number we could not load is a dash, never a
  * confident zero.
  *
- * `?scene=quote|content|report|live|quiet` (only with `?home=new`) renders the cloud with
- * sample values, so each state can be reviewed on one account before this ships.
+ * `?scene=quote|content|report|live|quiet|multi` renders the cloud with sample values, so each
+ * state can be reviewed on one account. The self-serve modules add `mentions|plan|insight|intel`
+ * (HomeIntel.tsx): their cards rank after the four above, their doors sit under the four
+ * numbers, the next posts and mentions are compact rows, and one quiet strip carries the
+ * managed upsell.
  */
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
@@ -35,12 +38,12 @@ import { OpenQuotesCard } from '@/components/brand/OpenQuotesCard'
 import { useViewOnly } from '@/lib/viewOnly'
 import { useReviewCount } from '@/components/brand/review/ReviewQueue'
 import { brandReviewApi } from '@/services/brandReviewApi'
-import { SsHome } from '@/components/ss/SsHome'
+import { useIntel, intelHeroes, INTEL_SAMPLE, IntelDoors, IntelRows, IntelStrip } from '@/components/brand/HomeIntel'
 
 type Waiting = { id: string; title: string; cover?: string | null; quote: boolean; creators?: number | null }
 type Hero = { icon: typeof Users; title: string; line: string; cta: string; href: string; cover?: string | null
               stats?: { value: string; label: string }[]; soon?: string }
-type Scene = 'quote' | 'content' | 'report' | 'live' | 'quiet' | 'multi'
+type Scene = 'quote' | 'content' | 'report' | 'live' | 'quiet' | 'multi' | 'mentions' | 'plan' | 'insight' | 'intel'
 const WAITING = ['sent', 'in_review', 'more_requested']
 const DASH = '–'
 const RECENT_DAYS = 30
@@ -72,11 +75,13 @@ export function BrandHome() {
   const reviewCount = useReviewCount()
   /* Briefs from their own account, where the server has them on. */
   const [briefsOn, setBriefsOn] = useState(false)
+  /* The self-serve modules: cloud candidates, doors, rows and the one strip. */
+  const intel = useIntel()
   useEffect(() => { brandReviewApi.briefs().then(b => setBriefsOn(b.enabled)).catch(() => setBriefsOn(false)) }, [])
 
   useEffect(() => {
     const s = new URLSearchParams(window.location.search).get('scene')
-    if (s && ['quote', 'content', 'report', 'live', 'quiet', 'multi'].includes(s)) setScene(s as Scene)
+    if (s && ['quote', 'content', 'report', 'live', 'quiet', 'multi', 'mentions', 'plan', 'insight', 'intel'].includes(s)) setScene(s as Scene)
 
     brandProposalViewApi.listProposals({ limit: 50 })
       .then(r => {
@@ -148,10 +153,13 @@ export function BrandHome() {
     cta: 'Open campaign', href: `/campaigns/${running.id}`,
     stats: [{ value: compact(running.creators_count), label: 'creators' }, { value: compact(running.posts_count), label: 'posts so far' },
             { value: compact(running.total_reach), label: 'reach' }] })
+  /* The modules' news ranks after everything above: a client waiting on us comes first. */
+  if (!viewer) pendingList.push(...intelHeroes(intel))
   const real: Hero[] | null = !ready ? null : pendingList.length ? pendingList.slice(0, 3) : [QUIET]
 
   /* Review-only samples, one per state. Never shown without ?home=new&scene=. */
-  const SAMPLE: Record<Exclude<Scene, 'multi'>, Hero> = {
+  const SAMPLE: Record<Exclude<Scene, 'multi' | 'intel'>, Hero> = {
+    ...INTEL_SAMPLE,
     quote: { icon: FileText, title: 'Your quote is ready', line: 'Ramadan 2027 · 14 creators', cta: 'Review', href: '/proposals' },
     content: { icon: PlayCircle, title: '6 to approve', line: 'Summer Launch 2026', cta: 'Review content', href: '/campaigns' },
     report: { icon: BarChart3, title: 'Your results are in', line: 'National Day 2026', cta: 'See results', href: '/campaigns',
@@ -160,7 +168,8 @@ export function BrandHome() {
             href: '/campaigns', stats: [{ value: '12', label: 'creators' }, { value: '21', label: 'posts so far' }, { value: '860K', label: 'reach' }] },
     quiet: { icon: Sparkles, title: "You're all caught up", line: 'Post a brief and UAE creators send you their quotes.', cta: 'Post a brief', href: '/inflink/new', soon: 'Discover, coming soon' },
   }
-  const heroes: Hero[] | null = scene === 'multi' ? [SAMPLE.quote, SAMPLE.content, SAMPLE.live]
+  const heroes: Hero[] | null = scene === 'multi' ? [SAMPLE.quote, SAMPLE.content, SAMPLE.mentions]
+    : scene === 'intel' ? [SAMPLE.mentions, SAMPLE.plan, SAMPLE.insight]
     : scene ? [SAMPLE[scene]] : real
   const quietOnly = !!heroes && heroes.length === 1 && !!heroes[0].soon
 
@@ -180,9 +189,6 @@ export function BrandHome() {
       />
 
       {!viewer && <PoolStrip pool={pool} />}
-
-      {/* Self-serve intelligence: checklist, headline insights, modules, next posts, one upsell. */}
-      {!viewer && <SsHome />}
 
       <section aria-label="Right now" className="flex min-h-0 flex-1 flex-col gap-4">
         {/* The cloud: one card, or up to three when several things are waiting. */}
@@ -219,6 +225,11 @@ export function BrandHome() {
                 value={profilesLoading ? null : profilesError ? DASH : String(unlockedProfilesCount ?? DASH)} />
         </div>
 
+        {/* The self-serve modules: six doors in the same tile language, then the next posts
+            and the latest mentions as compact rows. */}
+        <IntelDoors i={intel} />
+        <IntelRows i={intel} />
+
         {/* Inflink: post a brief, creators quote you. Not repeated when the cloud already says it. */}
         {!(quietOnly && !liveRfps.length) && <Link href={liveRfps.length ? '/inflink' : '/inflink/new'}
               className="group flex flex-wrap items-center gap-4 rounded-[20px] border bg-card p-4 pr-5 transition-colors hover:border-foreground/30">
@@ -237,6 +248,7 @@ export function BrandHome() {
             {liveRfps.length ? 'See quotes' : briefsOn ? 'Get creator quotes' : 'Post a brief'}<ArrowRight className="size-4" strokeWidth={2} />
           </span>
         </Link>}
+        <IntelStrip i={intel} />
         <OpenQuotesCard />
         </>}
       </section>

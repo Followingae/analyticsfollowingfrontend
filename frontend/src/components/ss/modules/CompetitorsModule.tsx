@@ -7,7 +7,7 @@ import { ssApi, compactNum, SsCreditsError, type CompetitorsResponse, type Rival
 import { cn } from '@/lib/utils'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ActionButton, AgentWaypoints, ToggleSave, ssToast, type WaypointsApi } from '../mf'
-import { Avatar, CreditsShort, ErrorState, Icon, ModuleGate, SectionTitle, UpsellCard, useOverview, useSsInvalidate } from '../ui'
+import { Avatar, CreditsShort, ErrorState, Icon, ModuleGate, SectionTitle, UpsellCard, useOverview, useSsInvalidate, Write } from '../ui'
 
 const BUILD_COST = 150
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
@@ -155,7 +155,7 @@ function Build({ data, onBuilding, onDone }: { data: CompetitorsResponse; onBuil
                     ))}</div>
                   )}
                   <div className="flex flex-wrap items-center gap-3">
-                    <ActionButton label={`Build my list, ${BUILD_COST} credits`} busyLabel="Building" doneLabel="Built" icon="check" resetAfter={0} onAction={start} />
+                    <Write><ActionButton label={`Build my list, ${BUILD_COST} credits`} busyLabel="Building" doneLabel="Built" icon="check" resetAfter={0} onAction={start} /></Write>
                     <span className="text-[13px] text-[var(--mute)]">{picked.size} picked. Then 100 credits a month to track weekly.</span>
                   </div>
                 </>
@@ -254,11 +254,11 @@ function Ready({ data }: { data: CompetitorsResponse }) {
                   <div className="truncate text-[15px] font-semibold">@{c.username}</div>
                   <div className="truncate text-[13px] text-[var(--mute)]">{compactNum(c.followers)} · posts for {c.brands.join(', ')}</div>
                 </div>
-                <ToggleSave saveLabel="Shortlist" savedLabel="Shortlisted" on={list.has(c.id)}
+                <Write><ToggleSave saveLabel="Shortlist" savedLabel="Shortlisted" on={list.has(c.id)}
                   onChange={async (on: boolean) => {
                     setList((l) => { const n = new Set(l); on ? n.add(c.id) : n.delete(c.id); return n })
                     if (on) { try { await ssApi.match.shortlist([c.id]); ssToast(`@${c.username} shortlisted`) } catch { ssToast('Could not shortlist') } }
-                  }} />
+                  }} /></Write>
               </div>
             ))}
           </div>

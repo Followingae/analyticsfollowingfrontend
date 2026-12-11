@@ -213,7 +213,8 @@ export async function fixtureRaw(path: string, init: RequestInit = {}): Promise<
   if (p === '/ss/overview') {
     return { plan: { tier: 'growth', name: 'Growth' }, credits: { balance, next_monthly_charge: nextCharge(), low: balance < nextCharge() },
       modules: modulesState(), checklist: { connected: link.state !== 'idle', first_report: true, tried_module: true },
-      account: { handle: link.handle, state: link.state }, upsell: null }
+      account: { handle: link.handle, state: link.state },
+      upsell: { moment: 'mentions_repay', eyebrow: 'Free mentions', title: 'Pay them to post again?', line: '3 creators posted about you for free. We book them for you.', cta: 'Ask us to book them' } }
   }
   const mod = p.match(/^\/ss\/modules\/(\w+)(\/toggle)?$/)
   if (mod && method === 'POST') {
@@ -282,6 +283,8 @@ export async function fixtureRaw(path: string, init: RequestInit = {}): Promise<
   }
 
   if (p === '/ss/match/search') { spend(10); await wait(900); return { search_id: 's1', items: matchItems } }
+  if (p === '/ss/match/searches') return { items: [{ id: 's1', query: { goal: 'awareness' }, results_count: matchItems.length, created_at: '2026-12-09T09:00:00+00:00' }] }
+  if (p.startsWith('/ss/match/searches/')) return { search_id: 's1', items: matchItems }
   if (p === '/ss/match/shortlist') return { list_id: 'l1', added: (body.profile_ids || []).length }
   if (p === '/ss/match/pricing-request') return { request_id: 'rq2', status: 'sent' }
 

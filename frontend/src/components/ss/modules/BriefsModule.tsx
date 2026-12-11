@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ActionButton, HoldToConfirm, StampPage, ssToast } from '../mf'
 import { briefPageImage } from '../canvasCards'
-import { Avatar, CreditsShort, EmptyState, ErrorState, Icon, ModuleGate, SectionTitle, UpsellCard, handleSsError, useSsInvalidate } from '../ui'
+import { Avatar, CreditsShort, EmptyState, ErrorState, Icon, ModuleGate, SectionTitle, UpsellCard, handleSsError, useSsInvalidate, Write, useReadOnly } from '../ui'
 
 const STATUS: Record<BriefStatus, { label: string; cls: string; step: number }> = {
   draft: { label: 'Draft', cls: 'bg-[var(--stage)]', step: 3 },
@@ -54,13 +54,13 @@ function List() {
   const q = useQuery({ queryKey: ['ss', 'briefs'], queryFn: ssApi.briefs.list })
 
   const draftBtn = (
-    <ActionButton label="Draft a brief, 20 credits" busyLabel="Writing your brief" doneLabel="Brief ready" icon="check" resetAfter={0}
+    <Write><ActionButton label="Draft a brief, 20 credits" busyLabel="Writing your brief" doneLabel="Brief ready" icon="check" resetAfter={0}
       onAction={async () => {
         let id = ''
         try { id = (await ssApi.briefs.draft({})).id } catch (e) { handleSsError(e, setShort) }
         invalidate()
         router.push(`/briefs?id=${encodeURIComponent(id)}`)
-      }} />
+      }} /></Write>
   )
 
   return (
@@ -124,10 +124,11 @@ function Editor({ id }: { id: string }) {
   // The stamped page is the SAVED brief, so typing does not redraw the shader.
   const image = React.useMemo(() => (q.data && typeof document !== 'undefined' ? briefPageImage(q.data) : ''), [q.data])
 
+  const ro = useReadOnly()
   if (q.isLoading || (!form && !q.isError)) return <Skeleton className="h-[640px] rounded-[32px]" />
   if (q.isError || !form) return <ErrorState title="This brief did not load" error={q.error} onRetry={() => q.refetch()} />
 
-  const editable = form.status === 'draft'
+  const editable = !ro && (form.status === 'draft')
   const st = STATUS[form.status]
   const set = (k: keyof Brief, v: unknown) => setForm((f) => (f ? { ...f, [k]: v } : f))
 

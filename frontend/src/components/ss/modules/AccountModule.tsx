@@ -7,7 +7,7 @@ import { ssApi, compactNum, type AccountReport, type AccountStatus } from '@/ser
 import { cn } from '@/lib/utils'
 import { ActionButton, AuroraBorder, RidgeCard, StatusPill, ssToast } from '../mf'
 import { TONE } from '../catalogue'
-import { Avatar, ErrorState, Icon, ModuleGate, SectionTitle, TypeBadge, UpsellCard, handleSsError, useSsInvalidate } from '../ui'
+import { Avatar, ErrorState, Icon, ModuleGate, SectionTitle, TypeBadge, UpsellCard, handleSsError, useSsInvalidate, Write } from '../ui'
 import { Skeleton } from '@/components/ui/skeleton'
 
 export function AccountModule() {
@@ -50,14 +50,14 @@ function Welcome() {
             <div className="text-[13px] font-semibold text-[var(--mute)]">The plan you picked</div>
             <div className="disp text-[22px] font-bold">{PLAN_LABEL[w.plan]}, {w.interval}</div>
           </div>
-          <ActionButton label={`Start ${PLAN_LABEL[w.plan]}`} busyLabel="Opening checkout" doneLabel="Opening" resetAfter={3}
+          <Write><ActionButton label={`Start ${PLAN_LABEL[w.plan]}`} busyLabel="Opening checkout" doneLabel="Opening" resetAfter={3}
             onAction={async () => {
               try {
                 const r = await ssApi.billing.checkoutPlan(w.plan!, w.interval)
                 localStorage.removeItem('ss-intended-plan')
                 if (r.url && r.url !== '#') window.location.href = r.url
               } catch (e) { handleSsError(e) }
-            }} />
+            }} /></Write>
         </div>
       )}
     </div>
@@ -138,12 +138,12 @@ function ConnectCard({ status, onChanged }: { status: AccountStatus; onChanged: 
                   className="h-full w-full bg-transparent pl-1 outline-none" autoCapitalize="off" autoCorrect="off" spellCheck={false} />
               </span>
             </label>
-            <ActionButton label="Connect Instagram" busyLabel="Connecting" doneLabel="Connected" icon="check" resetAfter={0}
+            <Write><ActionButton label="Connect Instagram" busyLabel="Connecting" doneLabel="Connected" icon="check" resetAfter={0}
               onAction={async () => {
                 if (!handle) { ssToast('Type your Instagram handle first'); throw new Error('handle') }
                 try { await ssApi.account.connect(handle) } catch (e) { handleSsError(e) }
                 onChanged(); invalidate()
-              }} />
+              }} /></Write>
           </>
         ) : null}
         {connected && <StatusPill state={pillState} total={total} left={left} onRetry={() => onChanged()} />}

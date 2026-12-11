@@ -7,7 +7,7 @@ import { ssApi, compactNum, dirhams, type Mention } from '@/services/ssApi'
 import { cn } from '@/lib/utils'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ActionButton, DarkroomCard, Segmented, ssToast } from '../mf'
-import { Avatar, EmptyState, ErrorState, Icon, ModuleGate, SectionTitle, TypeBadge, UpsellCard, handleSsError } from '../ui'
+import { Avatar, EmptyState, ErrorState, Icon, ModuleGate, SectionTitle, TypeBadge, UpsellCard, handleSsError, Write } from '../ui'
 
 export function MentionsModule() {
   return <ModuleGate moduleKey="mentions">{() => <MentionsBody />}</ModuleGate>
@@ -63,14 +63,14 @@ function MentionsBody() {
         {picked.size > 0 && (
           <div className="mb-3 flex flex-wrap items-center gap-3 rounded-[20px] bg-[var(--lime2)] p-4">
             <span className="text-[15px] font-semibold">{picked.size} selected</span>
-            <ActionButton label={`Invite ${picked.size} to a campaign`} busyLabel="Sending" doneLabel="Sent to our team" icon="send" resetAfter={2}
+            <Write><ActionButton label={`Invite ${picked.size} to a campaign`} busyLabel="Sending" doneLabel="Sent to our team" icon="send" resetAfter={2}
               onAction={async () => {
                 const ids = [...picked]
                 try { await ssApi.mentions.invite(ids) } catch (e) { handleSsError(e) }
                 setLocal((l) => ({ ...l, ...Object.fromEntries(ids.map((i) => [i, 'invited' as const])) }))
                 setPicked(new Set())
                 ssToast('Invite request sent. Our team arranges it.')
-              }} />
+              }} /></Write>
           </div>
         )}
         {items.length === 0 ? <p className="rounded-[20px] bg-[var(--stage)] p-6 text-[15px] text-[var(--mute)]">No {filter.toLowerCase()} this month.</p> : (
@@ -78,8 +78,8 @@ function MentionsBody() {
             {items.map((m) => (
               <article key={m.id} className={cn('card grid gap-3 p-4', picked.has(m.id) && 'ring-2 ring-[var(--ink)]')}>
                 <div className="flex items-center gap-3">
-                  <input type="checkbox" aria-label={`Select @${m.username}`} checked={picked.has(m.id)} onChange={() => toggle(m.id)}
-                    className="size-4 accent-[#0d0f12]" disabled={status(m) === 'invited'} />
+                  <Write><input type="checkbox" aria-label={`Select @${m.username}`} checked={picked.has(m.id)} onChange={() => toggle(m.id)}
+                    className="size-4 accent-[#0d0f12]" disabled={status(m) === 'invited'} /></Write>
                   <Avatar src={m.avatar} name={m.username} size={40} />
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-[15px] font-semibold">@{m.username}</div>
@@ -96,11 +96,11 @@ function MentionsBody() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-[13px] text-[var(--mute)]">Worth about <b className="text-[var(--ink)]">{dirhams(m.est_value_cents, { compact: true })}</b></span>
                   {status(m) === 'new' ? (
-                    <ActionButton label="Ask to reuse" busyLabel="Asking" doneLabel="Request sent" icon="send" resetAfter={0} size={38}
+                    <Write><ActionButton label="Ask to reuse" busyLabel="Asking" doneLabel="Request sent" icon="send" resetAfter={0} size={38}
                       onAction={async () => {
                         try { await ssApi.mentions.reuse(m.id) } catch (e) { handleSsError(e) }
                         setLocal((l) => ({ ...l, [m.id]: 'asked' }))
-                      }} />
+                      }} /></Write>
                   ) : (
                     <span className="chip">{status(m) === 'asked' ? 'Reuse asked' : 'Invited'}</span>
                   )}
