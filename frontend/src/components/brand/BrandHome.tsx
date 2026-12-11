@@ -232,7 +232,7 @@ export function BrandHome() {
           <span className={cn('inline-flex size-12 shrink-0 items-center justify-center rounded-full', LIME)}>
             <Send className="size-5" strokeWidth={1.75} />
           </span>
-          <span className="flex min-w-0 flex-1 flex-col">
+          <span className="flex min-w-[12rem] flex-1 basis-[14rem] flex-col">
             <span className="text-[15px] font-semibold tracking-[-0.01em]">Creator RFP <span className="font-normal text-muted-foreground">on Inflink</span></span>
             <span className="text-[13px] text-muted-foreground">
               {liveRfps.length
