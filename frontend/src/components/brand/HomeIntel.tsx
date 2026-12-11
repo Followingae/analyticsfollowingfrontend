@@ -114,8 +114,10 @@ type TileState = {
   off: boolean; urgency: number; body?: React.ReactNode
 }
 
-function turnOnLabel(m?: SsModule) {
-  const n = m?.monthly_credits || 0
+/** The first charge: a build price where the module has one (Competitors: 150 to build, then 100 a month). */
+function turnOnLabel(m?: SsModule, k?: ModuleKey) {
+  const build = k ? /to build/.test(moduleInfo(k).cost[0]) ? parseInt(moduleInfo(k).cost[0], 10) : 0 : 0
+  const n = build || m?.monthly_credits || 0
   return n > 0 ? `Turn on, ${n} credits` : 'Turn on'
 }
 
@@ -132,7 +134,7 @@ function tiles(i: Intel): TileState[] {
     const word = off(k) ? 'Off' : paused(k) ? 'Paused'
       : s === 'ready' ? 'Report ready' : s === 'reading' ? 'Reading your posts' : s === 'failed' ? 'Read failed' : s === 'none' ? 'Connect Instagram' : DASH
     out.push({ key: k, value: word, sub: i.status?.username ? `@${i.status.username}` : undefined,
-      action: off(k) ? turnOnLabel(mod(k)) : s === 'ready' ? 'Open report' : s === 'none' ? 'Connect' : 'Open',
+      action: off(k) ? turnOnLabel(mod(k), k) : s === 'ready' ? 'Open report' : s === 'none' ? 'Connect' : 'Open',
       href: '/intelligence', off: off(k),
       urgency: s === 'reading' || (s === 'ready' && i.status?.last_report_at && Date.now() - new Date(i.status.last_report_at).getTime() < 7 * DAY) ? 3 : 1 })
   }
@@ -141,13 +143,13 @@ function tiles(i: Intel): TileState[] {
     const k = 'planner'; const n = i.upcoming.length; const drafts = i.upcoming.filter((p) => p.status === 'draft').length
     out.push({ key: k, value: off(k) ? 'Off' : !i.planLoaded ? DASH : n ? `Plan: ${n} posts` : 'No plan yet',
       sub: drafts ? `${drafts} to approve` : undefined,
-      action: off(k) ? turnOnLabel(mod(k)) : n ? 'Open planner' : 'Make a plan', href: '/planner', off: off(k), urgency: drafts ? 4 : 1 })
+      action: off(k) ? turnOnLabel(mod(k), k) : n ? 'Open planner' : 'Make a plan', href: '/planner', off: off(k), urgency: drafts ? 4 : 1 })
   }
   // Free mentions
   {
     const k = 'mentions'; const badge = mod(k)?.badge || 0; const c = i.mentions?.summary.count_month
     out.push({ key: k, value: off(k) ? 'Off' : c == null ? DASH : `${c} this month`, sub: badge ? `${badge} new` : undefined,
-      action: off(k) ? turnOnLabel(mod(k)) : 'See them', href: '/mentions', off: off(k), urgency: badge ? 5 : 1 })
+      action: off(k) ? turnOnLabel(mod(k), k) : 'See them', href: '/mentions', off: off(k), urgency: badge ? 5 : 1 })
   }
   // Competitors
   {
@@ -155,7 +157,7 @@ function tiles(i: Intel): TileState[] {
     const n = c?.share_of_voice.filter((s) => !s.is_you).length ?? 0
     out.push({ key: k, value: off(k) ? 'Off' : !c ? DASH : c.state === 'ready' ? `${n} tracked` : c.state === 'building' ? 'Building' : 'Pick your rivals',
       sub: c?.month_label || undefined,
-      action: off(k) ? turnOnLabel(mod(k)) : 'Open', href: '/competitors', off: off(k), urgency: c?.state === 'building' ? 2 : 1 })
+      action: off(k) ? turnOnLabel(mod(k), k) : 'Open', href: '/competitors', off: off(k), urgency: c?.state === 'building' ? 2 : 1 })
   }
   // Creator Match
   {
@@ -163,14 +165,14 @@ function tiles(i: Intel): TileState[] {
     const n = last?.results?.length
     out.push({ key: k, value: off(k) ? 'Off' : n ? `${n} matches` : `${mod(k)?.unit_credits ?? 10} credits a search`,
       sub: n ? 'Your last search' : undefined,
-      action: off(k) ? turnOnLabel(mod(k)) : 'New search', href: '/match', off: off(k), urgency: 0 })
+      action: off(k) ? turnOnLabel(mod(k), k) : 'New search', href: '/match', off: off(k), urgency: 0 })
   }
   // Briefs
   {
     const k = 'briefs'; const b = i.briefs
     const drafts = (b || []).filter((x) => x.status === 'draft').length
     out.push({ key: k, value: off(k) ? 'Off' : b == null ? DASH : drafts ? `${drafts} draft${drafts === 1 ? '' : 's'}` : b.length ? `${b.length} brief${b.length === 1 ? '' : 's'}` : 'None yet',
-      action: off(k) ? turnOnLabel(mod(k)) : b?.length ? 'Open briefs' : 'Write a brief', href: '/briefs', off: off(k), urgency: drafts ? 2 : 0 })
+      action: off(k) ? turnOnLabel(mod(k), k) : b?.length ? 'Open briefs' : 'Write a brief', href: '/briefs', off: off(k), urgency: drafts ? 2 : 0 })
   }
   for (const t of out) if (t.off) t.urgency = -1
   return out
@@ -273,13 +275,49 @@ function Insights({ i }: { i: Intel }) {
   const ins = i.report?.headline_insights?.slice(0, 3) || []
   if (!ins.length) return null
   return (
-    <div className="grid flex-1 gap-2.5 sm:grid-cols-3 lg:max-h-[200px]">
+    <div className="grid flex-1 content-start gap-2.5">
+      <div className="grid gap-2.5 sm:grid-cols-3">
       {ins.map((x) => (
         <div key={x.label} className="flex flex-col justify-end gap-2 rounded-[18px] border bg-card/85 p-4 backdrop-blur-sm sm:p-5">
           <span className="text-[30px] font-medium leading-none tracking-[-0.03em] tabular-nums sm:text-[36px]">{x.value}</span>
           <span className="text-[13px] leading-snug text-muted-foreground">{x.label}</span>
         </div>
       ))}
+      </div>
+      <ReportMore i={i} />
+    </div>
+  )
+}
+
+/** Account, under the insights: the format mix as one bar, and the best time to post. */
+function ReportMore({ i }: { i: Intel }) {
+  const r = i.report
+  const mix = (r?.format_mix || []).filter((f) => f.share_pct > 0)
+  const when = [r?.best_day, r?.best_time].filter(Boolean).join(', ')
+  if (!mix.length && !when) return null
+  return (
+    <div className="ss-tones grid gap-3 rounded-[18px] border bg-card/85 p-4 backdrop-blur-sm sm:grid-cols-[1fr_auto] sm:items-center sm:p-5">
+      {mix.length > 0 && (
+        <div className="grid gap-2">
+          <span className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">Format mix</span>
+          <div className="flex h-2.5 overflow-hidden rounded-full">
+            {mix.map((f) => <span key={f.type} style={{ width: `${f.share_pct}%`, background: TONE[f.type][0] }} />)}
+          </div>
+          <div className="flex flex-wrap gap-x-4 gap-y-1">
+            {mix.map((f) => (
+              <span key={f.type} className="inline-flex items-center gap-1.5 text-[12px] text-muted-foreground">
+                <span className="size-2 rounded-full" style={{ background: TONE[f.type][0] }} />{f.type} {Math.round(f.share_pct)}%
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+      {when && (
+        <div className="grid gap-1 sm:border-l sm:pl-5">
+          <span className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">Best time to post</span>
+          <span className="text-[20px] font-medium leading-none tracking-[-0.02em]">{when}</span>
+        </div>
+      )}
     </div>
   )
 }
