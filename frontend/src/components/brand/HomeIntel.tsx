@@ -19,8 +19,8 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useQuery } from '@tanstack/react-query'
-import { ArrowRight, AtSign, BarChart3, CalendarDays, FileText, Headset, Sparkles, Target, UserSearch } from 'lucide-react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { ArrowRight, AtSign, BarChart3, CalendarDays, Check, FileText, Headset, Lock, Sparkles, Target, UserSearch } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { LIME } from '@/components/merchant/bits'
 import { ssApi, type ModuleKey, type PlanItem, type SsModule } from '@/services/ssApi'
@@ -28,6 +28,8 @@ import { useViewOnly } from '@/lib/viewOnly'
 import { moduleInfo, TONE, ICONS } from '@/components/ss/catalogue'
 import { CardEffect } from '@/components/ss/mf/CardEffect'
 import { ActionButton } from '@/components/ss/mf'
+import { ConnectCard } from '@/components/ss/modules/AccountModule'
+import { ssFont } from '@/components/ss/ui'
 import '@/components/ss/ss.css'
 
 export type IntelHero = { icon: typeof Sparkles; title: string; line: string; cta: string; href: string
@@ -46,7 +48,8 @@ export function useIntel() {
   const st = (k: string) => ov.data?.modules.find((m) => m.key === k)?.status
   const on = (k: string) => st(k) === 'on'
   const today = ymd(new Date())
-  const status = useQuery({ queryKey: ['ss', 'account', 'status'], queryFn: ssApi.account.status, enabled: on('account'), staleTime: 60_000 })
+  const status = useQuery({ queryKey: ['ss', 'account', 'status'], queryFn: ssApi.account.status, enabled: on('account'), staleTime: 60_000,
+                            refetchInterval: (q) => (q.state.data?.state === 'reading' ? 2000 : false) })
   const report = useQuery({ queryKey: ['ss', 'account', 'report'], queryFn: ssApi.account.report,
                             enabled: on('account') && status.data?.state === 'ready', staleTime: 300_000, retry: 0 })
   const mentions = useQuery({ queryKey: ['ss', 'mentions'], queryFn: ssApi.mentions.list, enabled: on('mentions'), staleTime: 60_000 })
@@ -57,7 +60,7 @@ export function useIntel() {
   const upcoming: PlanItem[] = (plan.data?.items || []).filter((p) => p.date >= today)
     .sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')))
   return {
-    ov: ov.data ?? null, ovLoading: ov.isLoading, status: status.data ?? null, report: report.data ?? null,
+    ov: ov.data ?? null, ovLoading: ov.isLoading, status: status.data ?? null, refetchStatus: status.refetch, report: report.data ?? null,
     mentions: mentions.data ?? null, competitors: competitors.data ?? null, upcoming, planLoaded: plan.isSuccess,
     briefs: briefs.data?.items ?? null, match: match.data ?? null, today,
   }
@@ -67,7 +70,7 @@ type Intel = ReturnType<typeof useIntel>
 /** Cloud candidates from the modules, most urgent first. */
 export function intelHeroes(i: Intel): IntelHero[] {
   const out: IntelHero[] = []
-  if (!i.ov) return out
+  if (!i.ov || isFirstRun(i)) return out
   const newMentions = i.ov.modules.find((m) => m.key === 'mentions')?.badge || 0
   if (newMentions > 0) out.push({
     icon: AtSign, title: `${newMentions} new mention${newMentions === 1 ? '' : 's'}`, line: 'Creators posted about you, unpaid.',
@@ -187,11 +190,27 @@ const SPAN: Record<ModuleKey, string> = {
   mentions: '', competitors: '', match: '', briefs: '',
 }
 
-export function IntelBento({ i }: { i: Intel }) {
+/** Nothing read yet: Account is on (its first report is free) and Instagram is not connected, or is being read. */
+export function isFirstRun(i: Intel) {
+  const acct = i.ov?.modules.find((m) => m.key === 'account')
+  return !!acct && acct.status !== 'off' && !!i.status && i.status.state !== 'ready'
+}
+
+export function IntelBento({ i, facts }: { i: Intel; facts?: React.ReactNode }) {
   const { view_only } = useViewOnly()
+  const qc = useQueryClient()
+  const first = isFirstRun(i)
+  /* The report landing: the home turns into the wired bento, tiles rising in one by one. */
+  const wasFirst = React.useRef(first)
+  const [arrived, setArrived] = React.useState(false)
+  React.useEffect(() => {
+    if (wasFirst.current && !first) { setArrived(true); qc.invalidateQueries({ queryKey: ['ss', 'overview'] }) }
+    wasFirst.current = first
+  }, [first, qc])
+  if (first) return <FirstRun i={i} facts={facts} readOnly={view_only} />
   if (!i.ov) {
-    if (!i.ovLoading) return null
-    return <>{(['md:col-span-2 lg:row-span-2', 'md:col-span-2', '', '', '', ''] as const).map((c, n) =>
+    if (!i.ovLoading) return <>{facts}</>
+    return <>{facts}{(['md:col-span-2 lg:row-span-2', 'md:col-span-2', '', '', '', ''] as const).map((c, n) =>
       <div key={n} className={cn('min-h-[200px] animate-pulse rounded-[24px] bg-muted/60', c)} />)}</>
   }
   const list = tiles(i)
@@ -199,24 +218,27 @@ export function IntelBento({ i }: { i: Intel }) {
   const pitch = !view_only && i.ov.upsell
   return (
     <>
-      {list.map((t) => (
+      {facts}
+      {list.map((t, n) => (
         <ModuleTile key={t.key} t={t} i={i} readOnly={view_only}
+          style={arrived ? { animationDelay: `${n * 90}ms` } : undefined}
           className={cn(SPAN[t.key], ORDER[rank.indexOf(t.key)],
-                        !pitch && (t.key === 'match' || t.key === 'briefs') && 'lg:col-span-2')} />
+                        !pitch && (t.key === 'match' || t.key === 'briefs') && 'lg:col-span-2',
+                        arrived && 'animate-in fade-in slide-in-from-bottom-3 fill-mode-both duration-700')} />
       ))}
       {pitch && <PitchTile i={i} className="max-md:order-[20] md:col-span-2" />}
     </>
   )
 }
 
-function ModuleTile({ t, i, readOnly, className }: { t: TileState; i: Intel; readOnly: boolean; className?: string }) {
+function ModuleTile({ t, i, readOnly, className, style }: { t: TileState; i: Intel; readOnly: boolean; className?: string; style?: React.CSSProperties }) {
   const router = useRouter()
   const info = moduleInfo(t.key)
   const Icon = ICON[t.key]
   const big = t.key === 'account'
   const wide = t.key === 'planner'
   return (
-    <article className={cn('group relative isolate flex min-h-[236px] flex-col overflow-hidden rounded-[24px] border bg-card',
+    <article style={style} className={cn('group relative isolate flex min-h-[236px] flex-col overflow-hidden rounded-[24px] border bg-card',
                            big && 'lg:min-h-[488px]', className)}>
       {!t.off && <CardEffect className="-z-10" />}
       <Link href={t.href} className="absolute inset-0 z-0 rounded-[24px] outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={info.title} />
@@ -254,6 +276,79 @@ function ModuleTile({ t, i, readOnly, className }: { t: TileState; i: Intel; rea
         </div>
       </div>
     </article>
+  )
+}
+
+/* ── first run: nothing connected yet ──────────────────────────────────── */
+
+const LOCKED: ModuleKey[] = ['mentions', 'competitors', 'planner', 'match', 'briefs']
+
+function FirstRun({ i, facts, readOnly }: { i: Intel; facts?: React.ReactNode; readOnly: boolean }) {
+  const s = i.status!
+  const steps = [
+    { label: 'Connect your Instagram', line: 'Your public handle, nothing else', state: s.state === 'none' || s.state === 'failed' ? 'now' : 'done' },
+    { label: 'Your first report, free', line: s.state === 'reading' ? 'Reading your posts now' : 'A few minutes after you connect', state: s.state === 'reading' ? 'now' : 'todo' },
+    { label: 'Try a module', line: 'Mentions, competitors, a plan or a creator search', state: 'todo' },
+  ] as const
+  return (
+    <>
+      <article className="relative isolate flex flex-col gap-6 overflow-hidden rounded-[24px] border bg-card p-5 sm:p-8 md:col-span-2 lg:row-span-2">
+        <span className="flex flex-col gap-1.5">
+          <span className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">Start here</span>
+          <span className="text-[28px] font-medium leading-[1.1] tracking-[-0.03em] sm:text-[34px]">
+            {s.state === 'reading' ? 'Your first report is on its way' : 'Start with a free report on your own Instagram'}</span>
+          <span className="max-w-md text-[14px] text-muted-foreground">
+            {s.state === 'reading' ? 'We are reading your posts. This page updates by itself when the report is ready.'
+              : 'What lifts your reach, your best hour and day, and the format that works for you. It unlocks every module.'}</span>
+        </span>
+        <div className={cn('ss mt-auto max-w-[460px] bg-transparent', ssFont.variable)}>
+          {readOnly ? <p className="text-[14px] text-muted-foreground">Ask an editor on your team to connect Instagram.</p>
+            : <ConnectCard status={s} onChanged={() => { i.refetchStatus() }} />}
+        </div>
+      </article>
+
+      <article className="flex flex-col gap-4 rounded-[24px] border bg-card p-5 sm:p-6 md:col-span-2">
+        <span className="text-[15px] font-semibold tracking-[-0.01em]">Three steps to your first insight</span>
+        <ol className="grid flex-1 gap-3 sm:grid-cols-3">
+          {steps.map((st, n) => (
+            <li key={st.label} className={cn('flex flex-col gap-2 rounded-[18px] border p-4 sm:p-5 lg:justify-end', st.state === 'now' && 'border-foreground/40')}>
+              <span className={cn('inline-flex size-8 items-center justify-center rounded-full text-[13px] font-semibold tabular-nums',
+                                  st.state === 'done' ? LIME : st.state === 'now' ? 'bg-foreground text-background' : 'bg-muted text-muted-foreground')}>
+                {st.state === 'done' ? <Check className="size-4" strokeWidth={2.2} /> : n + 1}
+              </span>
+              <span className="mt-auto text-[15px] font-semibold leading-tight">{st.label}</span>
+              <span className="text-[12px] leading-snug text-muted-foreground">{st.line}</span>
+            </li>
+          ))}
+        </ol>
+      </article>
+
+      {LOCKED.map((k) => <LockedTile key={k} k={k} className={k === 'planner' ? 'md:col-span-2' : ''} />)}
+
+      {facts}
+    </>
+  )
+}
+
+/** A module before Instagram is connected: what it is, and that it unlocks after. */
+function LockedTile({ k, className }: { k: ModuleKey; className?: string }) {
+  const info = moduleInfo(k)
+  const Icon = ICON[k]
+  return (
+    <Link href={info.href} className={cn('flex min-h-[200px] flex-col gap-4 rounded-[24px] border border-dashed bg-card/60 p-5 transition-colors hover:border-foreground/30 sm:p-6', className)}>
+      <span className="flex items-start gap-3">
+        <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
+          <Icon className="size-[18px]" strokeWidth={1.75} />
+        </span>
+        <span className="flex min-w-0 flex-col">
+          <span className="text-[15px] font-semibold leading-tight tracking-[-0.01em]">{info.title}</span>
+          <span className="text-[13px] leading-snug text-muted-foreground">{PLAIN[k]}</span>
+        </span>
+      </span>
+      <span className="mt-auto inline-flex w-fit items-center gap-1.5 rounded-full bg-muted px-3 py-1.5 text-[12px] font-semibold text-muted-foreground">
+        <Lock className="size-3.5" strokeWidth={2} />Unlocks after you connect
+      </span>
+    </Link>
   )
 }
 

@@ -19,6 +19,7 @@ import { ssApi, SsCreditsError, type ModuleKey, type SsModule, type SsOverview, 
 import { ICONS, TONE, moduleInfo, type ModuleInfo } from './catalogue'
 import { ActionButton, Toast, ssToast } from './mf'
 import { useViewOnly } from '@/lib/viewOnly'
+import { ModuleIntro, WhatIsThis, useModuleIntro } from './ModuleIntro'
 
 export const ssFont = Inter_Tight({ subsets: ['latin'], weight: ['600', '700', '800'], variable: '--font-inter-tight', display: 'swap' })
 
@@ -67,7 +68,7 @@ export function SsPage({ children, className }: { children: React.ReactNode; cla
   )
 }
 
-export function ModuleHeader({ info, right }: { info: ModuleInfo; right?: React.ReactNode }) {
+export function ModuleHeader({ info, right, onWhat }: { info: ModuleInfo; right?: React.ReactNode; onWhat?: () => void }) {
   const ro = useReadOnly()
   return (
     <header className="mb-6 flex flex-wrap items-end justify-between gap-4 sm:mb-8">
@@ -75,6 +76,7 @@ export function ModuleHeader({ info, right }: { info: ModuleInfo; right?: React.
         <span className="num mb-3">{info.n}</span>
         <h1 className="text-[34px] font-extrabold leading-none sm:text-[48px]">{info.title}</h1>
         <p className="mt-3 max-w-[52ch] text-[16px] text-[var(--mute)] sm:text-[17px]">{info.line}</p>
+        {onWhat && <WhatIsThis onClick={onWhat} />}
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {ro ? <span className="chip">View only</span>
@@ -214,15 +216,20 @@ export function ModuleGate({ moduleKey, children }: {
 }) {
   const info = moduleInfo(moduleKey)
   const ov = useOverview()
+  const intro = useModuleIntro(moduleKey, !!ov.data)
+  const m0 = ov.data?.modules.find((x) => x.key === moduleKey)
+  const dialog = <ModuleIntro moduleKey={moduleKey} module={m0} overview={ov.data} open={intro.open} onOpenChange={intro.setOpen} />
+  const what = () => intro.setOpen(true)
   if (ov.isLoading) return <><ModuleHeader info={info} /><PageSkeleton /></>
   if (ov.isError || !ov.data) return <><ModuleHeader info={info} /><ErrorState error={ov.error} onRetry={() => ov.refetch()} /></>
   const m = ov.data.modules.find((x) => x.key === moduleKey) || { key: moduleKey, status: 'off', monthly_credits: 0 } as SsModule
   if (m.status === 'off' && !ov.data.is_superadmin) {
-    return <><ModuleHeader info={info} /><LockedModule info={info} module={m} balance={ov.data.credits.balance} /></>
+    return <><ModuleHeader info={info} onWhat={what} /><LockedModule info={info} module={m} balance={ov.data.credits.balance} />{dialog}</>
   }
   return (
     <>
-      <ModuleHeader info={info} />
+      <ModuleHeader info={info} onWhat={what} />
+      {dialog}
       {m.status === 'paused' && <PausedBanner info={info} module={m} />}
       {children({ module: m, overview: ov.data })}
     </>

@@ -40,7 +40,7 @@ function MentionsBody() {
 
   return (
     <div className="grid gap-8">
-      <section className="stage grid items-center gap-6 p-4 sm:p-8 lg:grid-cols-2">
+      <section className="stage grid items-center gap-6 overflow-hidden p-4 sm:p-8 lg:grid-cols-2">
         <div className="grid justify-items-center gap-3">
           {images.length > 0 ? <DarkroomCard images={images} /> : null}
           <span className="text-[13px] text-[var(--mute)]">Their real posts, as they appeared</span>

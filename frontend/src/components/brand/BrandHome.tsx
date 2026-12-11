@@ -214,16 +214,18 @@ export function BrandHome() {
         {/* The bento: four bold numbers, each a door, then the modules. */}
         {!viewer && <>
         <div className="grid grid-flow-row-dense grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
-          <Fact href="/proposals" icon={FileText} tone="lime" label="waiting on you"
-                value={!loaded.proposals ? null : pending == null ? DASH : String(pending)} />
-          <Fact href="/campaigns" icon={Megaphone} tone="mist" label="live campaigns"
-                value={campaignsLoading && !content ? null : live == null ? DASH : String(live)} />
-          <Fact href="/content-review"
-                icon={PlayCircle} tone="forest" label="content to approve"
-                value={!loaded.content && reviewCount == null ? null : awaiting == null ? DASH : String(awaiting)} />
-          <Fact href="/creators" icon={Users} tone="paper" label="creators unlocked"
-                value={profilesLoading ? null : profilesError ? DASH : String(unlockedProfilesCount ?? DASH)} />
-          <IntelBento i={intel} />
+          {/* First run (nothing connected): the connect tile leads and these facts follow it. */}
+          <IntelBento i={intel} facts={<>
+            <Fact href="/proposals" icon={FileText} tone="lime" label="waiting on you"
+                  value={!loaded.proposals ? null : pending == null ? DASH : String(pending)} />
+            <Fact href="/campaigns" icon={Megaphone} tone="mist" label="live campaigns"
+                  value={campaignsLoading && !content ? null : live == null ? DASH : String(live)} />
+            <Fact href="/content-review"
+                  icon={PlayCircle} tone="forest" label="content to approve"
+                  value={!loaded.content && reviewCount == null ? null : awaiting == null ? DASH : String(awaiting)} />
+            <Fact href="/creators" icon={Users} tone="paper" label="creators unlocked"
+                  value={profilesLoading ? null : profilesError ? DASH : String(unlockedProfilesCount ?? DASH)} />
+            </>} />
         </div>
 
         {/* Inflink: post a brief, creators quote you. Not repeated when the cloud already says it. */}

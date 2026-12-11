@@ -5,7 +5,7 @@ import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ssApi, compactNum, type AccountReport, type AccountStatus } from '@/services/ssApi'
 import { cn } from '@/lib/utils'
-import { ActionButton, AuroraBorder, RidgeCard, StatusPill, ssToast } from '../mf'
+import { ActionButton, AuroraBorder, RidgeCard, StatusPill } from '../mf'
 import { TONE } from '../catalogue'
 import { Avatar, ErrorState, Icon, ModuleGate, SectionTitle, TypeBadge, UpsellCard, handleSsError, useSsInvalidate, Write } from '../ui'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -103,8 +103,18 @@ function AccountBody() {
 
 /* ── connect ───────────────────────────────────────────────────────────── */
 
-function ConnectCard({ status, onChanged }: { status: AccountStatus; onChanged: () => void }) {
+/** Instagram's own rule: 1 to 30 of a-z, 0-9, dot and underscore; no dot at either end, no two dots together. */
+export function handleError(h: string): string | null {
+  if (!h) return 'Type your Instagram handle first'
+  if (h.length > 30) return 'Instagram handles are at most 30 characters'
+  if (!/^[a-z0-9._]+$/.test(h)) return 'Only letters, numbers, dots and underscores'
+  if (/^.|.$|../.test(h)) return 'A handle cannot start or end with a dot, or have two dots together'
+  return null
+}
+
+export function ConnectCard({ status, onChanged }: { status: AccountStatus; onChanged: () => void }) {
   const [handle, setHandle] = React.useState(status.username || '')
+  const [err, setErr] = React.useState<string | null>(null)
   const invalidate = useSsInvalidate()
   const connected = status.state !== 'none'
   const pillState = status.state === 'reading' ? 'busy' : status.state === 'ready' ? 'done' : status.state === 'failed' ? 'fail' : 'idle'
@@ -132,15 +142,18 @@ function ConnectCard({ status, onChanged }: { status: AccountStatus; onChanged: 
           <>
             <label className="grid w-full gap-1.5 text-[13px] font-semibold text-[var(--mute)]">
               Your Instagram handle
-              <span className="flex h-12 items-center rounded-full border border-[var(--line)] px-4 text-[16px] text-[var(--ink)] focus-within:border-[var(--ink)]">
+              <span className={cn('flex h-12 items-center rounded-full border px-4 text-[16px] text-[var(--ink)] focus-within:border-[var(--ink)]', err ? 'border-[#d4483b]' : 'border-[var(--line)]')}>
                 <span className="text-[var(--mute)]">@</span>
-                <input value={handle} onChange={(e) => setHandle(e.target.value.replace(/^@/, '').trim())} placeholder="yourbrand"
+                <input data-ig-handle value={handle} aria-invalid={!!err} onChange={(e) => { setHandle(e.target.value.replace(/^@/, '').trim().toLowerCase()); setErr(null) }} placeholder="yourbrand"
                   className="h-full w-full bg-transparent pl-1 outline-none" autoCapitalize="off" autoCorrect="off" spellCheck={false} />
               </span>
+              {err && <span role="alert" className="text-[13px] font-semibold text-[#d4483b]">{err}</span>}
             </label>
+            <p className="-mt-1 text-[13px] text-[var(--mute)]">Your account needs to be public. Business and Creator accounts work best.</p>
             <Write><ActionButton label="Connect Instagram" busyLabel="Connecting" doneLabel="Connected" icon="check" resetAfter={0}
               onAction={async () => {
-                if (!handle) { ssToast('Type your Instagram handle first'); throw new Error('handle') }
+                const bad = handleError(handle)
+                if (bad) { setErr(bad); throw new Error('handle') }
                 try { await ssApi.account.connect(handle) } catch (e) { handleSsError(e) }
                 onChanged(); invalidate()
               }} /></Write>

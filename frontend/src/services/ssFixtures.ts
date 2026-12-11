@@ -42,7 +42,17 @@ const nextCharge = () => modulesState().reduce((a, m) => a + (m.status === 'on' 
 
 /* ── Account Intelligence ─────────────────────────────────────────────── */
 
-let link = { state: 'ready', handle: 'pizzahutuae', posts_read: 60, posts_target: 60 }
+/* ?scene=firstrun: nothing connected yet. ?scene=connecting: reading, then the report lands. */
+const SCENE = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('scene')
+let link = SCENE === 'firstrun' ? { state: 'idle', handle: '', posts_read: 0, posts_target: 60 }
+  : SCENE === 'connecting' ? { state: 'reading', handle: 'pizzahutuae', posts_read: 12, posts_target: 60 }
+  : { state: 'ready', handle: 'pizzahutuae', posts_read: 60, posts_target: 60 }
+if (SCENE === 'connecting') {
+  const t = setInterval(() => {
+    link = { ...link, posts_read: Math.min(60, link.posts_read + 8) }
+    if (link.posts_read >= 60) { link = { ...link, state: 'ready' }; clearInterval(t) }
+  }, 1500)
+}
 const report = {
   handle: 'pizzahutuae', generated_at: '2026-12-09T08:00:00+00:00', version: 1,
   profile: { full_name: 'Pizza Hut UAE', followers: 214000, following: 180, posts_count: 2140, avatar_url: av(5) },
@@ -212,7 +222,7 @@ export async function fixtureRaw(path: string, init: RequestInit = {}): Promise<
 
   if (p === '/ss/overview') {
     return { plan: { tier: 'growth', name: 'Growth' }, credits: { balance, next_monthly_charge: nextCharge(), low: balance < nextCharge() },
-      modules: modulesState(), checklist: { connected: link.state !== 'idle', first_report: true, tried_module: true },
+      modules: modulesState(), checklist: { connected: link.state !== 'idle', first_report: link.state === 'ready', tried_module: link.state === 'ready' },
       account: { handle: link.handle, state: link.state },
       upsell: { moment: 'mentions_repay', eyebrow: 'Free mentions', title: 'Pay them to post again?', line: '3 creators posted about you for free. We book them for you.', cta: 'Ask us to book them' } }
   }
@@ -226,7 +236,7 @@ export async function fixtureRaw(path: string, init: RequestInit = {}): Promise<
     return { module: modulesState().find((m) => m.key === mod[1]), charged }
   }
 
-  if (p === '/ss/account/status') return { connected: true, handle: link.handle, state: link.state, posts_read: link.posts_read, posts_target: link.posts_target,
+  if (p === '/ss/account/status') return { connected: link.state !== 'idle', handle: link.handle || null, state: link.state, posts_read: link.posts_read, posts_target: link.posts_target,
     message: link.state === 'ready' ? 'Your report is ready.' : 'Reading your posts.', last_report_at: report.generated_at, avatar_url: av(5), oauth_available: false }
   if (p === '/ss/account/connect') {
     link = { state: 'reading', handle: String(body.username || '').replace(/^@/, '').toLowerCase(), posts_read: 0, posts_target: 60 }
