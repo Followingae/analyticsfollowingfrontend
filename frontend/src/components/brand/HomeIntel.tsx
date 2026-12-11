@@ -421,8 +421,13 @@ function Insights({ i }: { i: Intel }) {
       <div className="grid gap-2.5 sm:grid-cols-3">
       {ins.map((x) => (
         <div key={x.label} className="flex flex-col justify-end gap-2 rounded-[18px] border bg-card/85 p-4 backdrop-blur-sm sm:p-5">
-          <span className="text-[30px] font-medium leading-none tracking-[-0.03em] tabular-nums sm:text-[36px]">{x.value}</span>
-          <span className="text-[13px] leading-snug text-muted-foreground">{x.label}</span>
+          {x.value != null ? <>
+            <span className="text-[30px] font-medium leading-none tracking-[-0.03em] tabular-nums sm:text-[36px]">{x.value}</span>
+            <span className="text-[13px] leading-snug text-muted-foreground">{x.label}</span>
+          </> : <>
+            <span className="text-[18px] font-medium leading-tight tracking-[-0.02em] sm:text-[20px]">{x.label}</span>
+            <span className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">Few posts</span>
+          </>}
         </div>
       ))}
       </div>

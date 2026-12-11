@@ -16,6 +16,7 @@ import { fixturesOn } from '@/services/ssApi'
 import { PopoverMenu, RidgeCard, Segmented, ssToast } from '../mf'
 import { Icon, TypeBadge } from '../ui'
 import { Spark, fmtNum, usePalette } from './charts'
+import { FormatIcon, FORMAT_INK, FORMAT_VAR } from '../modules/planner/bits'
 
 const RANGE_LABEL: Record<Range, string> = { '7d': '7 days', '30d': '30 days', '90d': '90 days', '12m': '12 months' }
 
@@ -186,8 +187,7 @@ export function PostThumb({ post, href, metric = 'er', className }: { post: Post
   return (
     <Link ref={ref} href={href} onPointerMove={move} onPointerLeave={() => { if (ref.current) ref.current.style.transform = '' }}
       className={cn('group relative block aspect-[4/5] overflow-hidden rounded-[18px] bg-[var(--stage)] transition-transform duration-200 will-change-transform', className)}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={post.thumb} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
+      <Thumb src={post.thumb} type={post.type} className="absolute inset-0 size-full" />
       <span className="absolute left-2 top-2"><TypeBadge type={TYPE_LABEL[post.type]} /></span>
       <span className="absolute bottom-2 left-2 rounded-full bg-black/70 px-2.5 py-1 text-[12px] font-bold text-white tabular-nums backdrop-blur">
         {metric === 'views' && post.views != null ? `${fmtNum(post.views)} views` : `${fmtPct(post.er_pct)}`}
@@ -208,4 +208,13 @@ export function Crumbs({ items }: { items: { label: string; href?: string }[] })
       ))}
     </nav>
   )
+}
+
+/** A post image, or the format-tinted tile with its icon when there is none or it fails to load. Never a blank. */
+export function Thumb({ src, type, className }: { src?: string | null; type?: string | null; className?: string }) {
+  const [bad, setBad] = React.useState(false)
+  const f = (type === 'reel' || type === 'carousel' || type === 'story' ? type : 'post') as 'reel' | 'carousel' | 'story' | 'post'
+  if (!src || bad) return <span className={cn('ss-tones grid place-items-center', className)} style={{ background: FORMAT_INK[f], color: FORMAT_VAR[f] }}><FormatIcon type={f} className="size-[40%] max-h-8 max-w-8" /></span>
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={src} alt="" loading="lazy" onError={() => setBad(true)} className={cn('object-cover', className)} />
 }

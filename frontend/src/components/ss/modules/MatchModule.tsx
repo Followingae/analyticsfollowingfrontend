@@ -359,8 +359,16 @@ function CompareSheet({ ids, open, onClose }: { ids: string[]; open: boolean; on
   )
 }
 
-/** Brands a creator worked with: logos from [{username, logo}], never the letters of a string. */
+/** Brands a creator worked with: a logo where we hold one, else a small @handle chip. Three, then +N. No initials. */
 function Collabs({ list }: { list: unknown[] }) {
-  const items = list.map((b) => (typeof b === 'string' ? { username: b, logo: null } : (b as { username: string; logo: string | null })))
-  return <span className="inline-flex -space-x-1.5">{items.slice(0, 4).map((b) => <Avatar key={b.username} src={b.logo} name={b.username} size={22} className="ring-2 ring-[var(--bg)]" />)}</span>
+  const items = list.map((b) => (typeof b === 'string' ? { username: b, logo: null } : (b as { username: string; logo: string | null }))).filter((b) => b.username)
+  const shown = items.slice(0, 3)
+  return (
+    <span className="inline-flex flex-wrap items-center gap-1">
+      {shown.map((b) => b.logo
+        ? <Avatar key={b.username} src={b.logo} name={b.username} size={22} className="ring-2 ring-[var(--bg)]" />
+        : <span key={b.username} className="max-w-[110px] truncate rounded-full bg-[var(--stage)] px-2 py-0.5 text-[11px] font-semibold text-[var(--ink)]">@{b.username}</span>)}
+      {items.length > 3 && <span className="text-[11px] font-semibold text-[var(--mute)]">+{items.length - 3}</span>}
+    </span>
+  )
 }

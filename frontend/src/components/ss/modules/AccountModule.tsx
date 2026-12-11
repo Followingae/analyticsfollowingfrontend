@@ -176,7 +176,7 @@ function Headlines({ report }: { report: AccountReport }) {
     <div className="grid w-full gap-3">
       {report.headline_insights.slice(0, 3).map((h, i) => (
         <RidgeCard key={h.label} lime={i === 0} className="h-[140px]">
-          <div className="rc"><b>{h.value}</b><span>{h.label}</span></div>
+          <div className="rc">{h.value != null ? <><b>{h.value}</b><span>{h.label}</span></> : <><b className="!text-[20px] !leading-tight">{h.label}</b><span>Few posts</span></>}</div>
         </RidgeCard>
       ))}
     </div>

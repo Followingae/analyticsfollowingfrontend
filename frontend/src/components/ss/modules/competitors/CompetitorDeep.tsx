@@ -18,7 +18,7 @@ import type { Post } from '@/services/ssDepth'
 import { selectionApi, TRAY_KEY, dirham } from '@/services/ssSelection'
 import { ActionButton, Segmented, SwitchRow, ssToast } from '../../mf'
 import { ssApi } from '@/services/ssApi'
-import { Block, Crumbs, Delta, ExportMenu, KpiCard, PostThumb, RangeControl, SortTable, useRange, type Col } from '../../depth/kit'
+import { Block, Crumbs, Delta, ExportMenu, KpiCard, PostThumb, RangeControl, SortTable, useRange, type Col, Thumb } from '../../depth/kit'
 import { FormatBars, Heatmap, SplitBar, fmtNum, usePalette } from '../../depth/charts'
 import { Avatar, ErrorState, useReadOnly } from '../../ui'
 import { SelectToggle } from '../../selection/SelectionTray'
@@ -107,7 +107,7 @@ function ContentTab({ d }: { d: Deep }) {
   const c = d.content
   const open = (x: Post) => x.url && x.url !== '#' ? x.url : `https://www.instagram.com/p/${x.shortcode}/`
   const cols: Col<Post>[] = [
-    { key: 'thumb', label: '', render: (x) => <img src={x.thumb} alt="" className="h-12 w-10 rounded-lg object-cover" loading="lazy" /> }, // eslint-disable-line @next/next/no-img-element
+    { key: 'thumb', label: '', render: (x) => <Thumb src={x.thumb} type={x.type} className="h-12 w-10 overflow-hidden rounded-lg" /> },
     { key: 'posted', label: 'Posted', render: (x) => day(x.posted_at), sort: (x) => x.posted_at },
     { key: 'type', label: 'Format', render: (x) => TYPE[x.type], sort: (x) => x.type },
     { key: 'theme', label: 'Theme', render: (x) => x.theme, sort: (x) => x.theme },

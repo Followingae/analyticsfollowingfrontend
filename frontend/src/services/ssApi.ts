@@ -59,7 +59,8 @@ export interface AccountStatus {
   last_report_at?: string | null
 }
 
-export interface Insight { value: string; label: string }
+/** value is null when the sample is too small: show the label as the line, never "null". */
+export interface Insight { value: string | null; label: string }
 export interface FormatShare { type: ContentType; share_pct: number; avg_reach?: number | null }
 export interface TopPost { shortcode: string; thumb?: string | null; type: ContentType; reach?: number | null; likes?: number | null; posted_at?: string | null; caption?: string | null }
 export interface Lift { label: string; lift_pct: number; detail?: string | null }

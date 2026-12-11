@@ -62,7 +62,7 @@ export function accountReport(d: A): AccountReport {
   const lifts = (d.what_lifts || []) as A[]
   return {
     headline_insights: (d.headline_insights || []).map((h: A) => ({
-      value: h.unit === '%' ? `${String(h.key || '').startsWith('best_format') ? '' : '+'}${h.value}%` : String(h.value),
+      value: h.value == null || h.small_sample ? null : h.unit === '%' || h.unit === 'lift_pct' ? `${String(h.key || '').startsWith('best_format') || Number(h.value) < 0 ? '' : '+'}${h.value}%` : String(h.value),
       label: h.unit === 'posts' ? 'posts a week' : h.title || h.line,
     })),
     best_time: slot ? hourLabel(Number(slot.hour)) : null,
