@@ -22,6 +22,8 @@ import { CreditsShort, useSsInvalidate } from '../../ui'
 import { Crumbs } from '../../depth/kit'
 import { useNarrow } from '../../depth/charts'
 import { FormatDot } from './bits'
+import { SetupPreview } from './SetupPreview'
+import { CreditCost } from '../../credits'
 
 const STEPS = ['Period', 'Goals', 'What you sell', 'Offers', 'Audience', 'Key dates', 'Formats', 'Brand voice', 'What worked', 'Creators', 'Review'] as const
 const GOAL_INFO: Record<Goal, { icon: typeof Rocket; label: string; line: string }> = {
@@ -55,6 +57,8 @@ export function PlannerNew() {
   const [why, setWhy] = React.useState(() => q.get('why') || (q.get('like') ? 'Your post that did best' : ''))
   React.useEffect(() => { setS((x) => ({ ...x, voice: { ...x.voice, inspiration: why ? (q.get('like') ? `More posts like ${q.get('like')}: ${why}` : why) : undefined } })) }, [why]) // eslint-disable-line react-hooks/exhaustive-deps
   const [jobId, setJobId] = React.useState<string | null>(null)
+  const [maxStep, setMaxStep] = React.useState(0)
+  React.useEffect(() => setMaxStep((m) => Math.max(m, step)), [step])
   const defaults = useQuery({ queryKey: ['ss', 'planner', 'defaults', s.period, s.start], queryFn: () => plannerApi.defaults(s.period, s.start), staleTime: 300_000 })
   /* Key dates start ticked once they load for the chosen window. */
   const seeded = React.useRef('')
@@ -81,51 +85,63 @@ export function PlannerNew() {
   const cost = defaults.data?.costs?.[s.period] ?? { month: 40, quarter: 100, year: 300 }[s.period]
   const last = step === STEPS.length - 1
   return (
-    <div className="mx-auto grid w-full max-w-[920px] gap-6">
+    <div className="grid w-full gap-5">
       <Crumbs items={[{ label: 'Content Planner', href: '/planner' }, { label: 'New plan' }]} />
       {(why || q.get('slots') === 'best') && (
-        <div className="flex flex-wrap items-center gap-2 rounded-[22px] bg-[var(--lime)] p-4 text-[#111]">
+        <div className="flex flex-wrap items-center gap-2 rounded-[22px] bg-[var(--lime)] p-4 text-[#0d0f12]">
           <span className="text-[13px] font-semibold">Built around</span>
-          {why && <span className="inline-flex items-center gap-1.5 rounded-full bg-white/70 py-1 pl-3 pr-1 text-[13px] font-semibold">{why}<button type="button" aria-label="Drop this" onClick={() => setWhy('')} className="grid size-6 place-items-center rounded-full hover:bg-black/10">&times;</button></span>}
-          {q.get('slots') === 'best' && <span className="rounded-full bg-white/70 px-3 py-1 text-[13px] font-semibold">Your best times to post</span>}
+          {why && <span className="inline-flex items-center gap-1.5 rounded-full bg-white py-1 pl-3 pr-1 text-[13px] font-semibold">{why}<button type="button" aria-label="Drop this" onClick={() => setWhy('')} className="grid size-6 place-items-center rounded-full hover:bg-black/10">&times;</button></span>}
+          {q.get('slots') === 'best' && <span className="rounded-full bg-white px-3 py-1 text-[13px] font-semibold">Your best times to post</span>}
         </div>
       )}
-      <header className="grid gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <span className="text-[13px] font-semibold text-[var(--mute)]">Step {step + 1} of {STEPS.length}</span>
-          <span className="chip l tabular-nums">{cost} credits</span>
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[200px_minmax(0,1fr)] xl:grid-cols-[210px_minmax(0,1fr)_400px]">
+        {/* the step rail: every question, where you are, jump back to any answered one */}
+        <nav aria-label="Steps" className="hidden lg:block lg:sticky lg:top-6">
+          <ol className="grid gap-0.5">
+            {STEPS.map((l, n) => (
+              <li key={l}>
+                <button type="button" onClick={() => n <= maxStep && setStep(n)} disabled={n > maxStep} aria-current={n === step ? 'step' : undefined}
+                  className={cn('flex h-10 w-full items-center gap-3 rounded-full px-3 text-left text-[14px] font-semibold transition-colors',
+                    n === step ? 'bg-[var(--ink)] text-[var(--bg)]' : n <= maxStep ? 'text-[var(--ink)] hover:bg-[var(--stage)]' : 'cursor-default text-[var(--mute)]')}>
+                  <span className={cn('grid size-6 shrink-0 place-items-center rounded-full text-[11px] tabular-nums',
+                    n === step ? 'bg-[var(--lime)] text-[#0d0f12]' : n < maxStep || (n < step) ? 'bg-[var(--ink)] text-[var(--bg)]' : 'border border-[var(--line2)] text-[var(--mute)]')}>
+                    {n < step ? <Check className="size-3.5" strokeWidth={2.6} /> : n + 1}</span>
+                  {l}
+                </button>
+              </li>
+            ))}
+          </ol>
+        </nav>
+
+        <div className="grid min-w-0 gap-5">
+          <div className="flex items-center justify-between gap-3 lg:hidden">
+            <span className="text-[13px] font-semibold text-[var(--mute)]">Step {step + 1} of {STEPS.length}: {STEPS[step]}</span>
+            <CreditCost n={cost} size="sm" />
+          </div>
+          <div className="h-1.5 overflow-hidden rounded-full bg-[var(--line)] lg:hidden"><div className="h-full rounded-full bg-[var(--ink)] transition-all duration-500" style={{ width: `${((step + 1) / STEPS.length) * 100}%` }} /></div>
+          <section key={step} className="card grid min-h-[560px] content-start gap-6 p-5 sm:p-8 animate-in fade-in slide-in-from-right-3 duration-300 motion-reduce:animate-none">
+            {step === 0 && <StepPeriod s={s} setS={setS} cost={cost} end={defaults.data?.end} dates={defaults.data?.key_dates ?? []} />}
+            {step === 1 && <StepGoals s={s} setS={setS} />}
+            {step === 2 && <StepSell s={s} setS={setS} themes={defaults.data?.what_worked?.themes ?? []} />}
+            {step === 3 && <StepOffers s={s} setS={setS} />}
+            {step === 4 && <StepAudience s={s} setS={setS} />}
+            {step === 5 && <StepDates s={s} setS={setS} loading={defaults.isLoading} />}
+            {step === 6 && <StepFormats s={s} setS={setS} bestLine={defaults.data?.best_line ?? null} best={defaults.data?.cadence_best} />}
+            {step === 7 && <StepVoice s={s} setS={setS} tones={defaults.data?.tones ?? []} />}
+            {step === 8 && <StepWorked s={s} setS={setS} w={defaults.data?.what_worked ?? null} loading={defaults.isLoading} />}
+            {step === 9 && <StepCreators s={s} setS={setS} />}
+            {step === 10 && <StepReview s={s} cost={cost} end={defaults.data?.end} onStart={start} />}
+          </section>
+          <footer className="flex items-center justify-between gap-3">
+            {step > 0 ? <button type="button" onClick={() => setStep((n) => Math.max(0, n - 1))}
+              className="h-11 rounded-full px-4 text-[14px] font-semibold text-[var(--ink2)] hover:text-[var(--ink)]">Back</button> : <span />}
+            {!last && <ActionButton label={`Next: ${STEPS[step + 1]}`} busyLabel="Next" doneLabel="Next" resetAfter={0.2}
+              onAction={() => { if (step === 1 && !s.goals.length) { ssToast('Pick at least one goal'); return } setStep((n) => Math.min(STEPS.length - 1, n + 1)) }} />}
+          </footer>
         </div>
-        <ol className="flex gap-1.5" aria-label="Steps">
-          {STEPS.map((l, n) => (
-            <li key={l} className="flex-1">
-              <button type="button" onClick={() => n < step && setStep(n)} disabled={n >= step} aria-current={n === step ? 'step' : undefined}
-                className={cn('h-1.5 w-full rounded-full transition-colors', n < step ? 'bg-[var(--ink)]' : n === step ? 'bg-[var(--lime)]' : 'bg-[var(--line)]')}>
-                <span className="sr-only">{l}</span></button>
-            </li>
-          ))}
-        </ol>
-      </header>
 
-      <section key={step} className="card grid gap-6 p-5 sm:p-8 animate-in fade-in slide-in-from-bottom-2 duration-300">
-        {step === 0 && <StepPeriod s={s} setS={setS} cost={cost} end={defaults.data?.end} dates={defaults.data?.key_dates ?? []} />}
-        {step === 1 && <StepGoals s={s} setS={setS} />}
-        {step === 2 && <StepSell s={s} setS={setS} themes={defaults.data?.what_worked?.themes ?? []} />}
-        {step === 3 && <StepOffers s={s} setS={setS} />}
-        {step === 4 && <StepAudience s={s} setS={setS} />}
-        {step === 5 && <StepDates s={s} setS={setS} loading={defaults.isLoading} />}
-        {step === 6 && <StepFormats s={s} setS={setS} bestLine={defaults.data?.best_line ?? null} best={defaults.data?.cadence_best} />}
-        {step === 7 && <StepVoice s={s} setS={setS} tones={defaults.data?.tones ?? []} />}
-        {step === 8 && <StepWorked s={s} setS={setS} w={defaults.data?.what_worked ?? null} loading={defaults.isLoading} />}
-        {step === 9 && <StepCreators s={s} setS={setS} />}
-        {step === 10 && <StepReview s={s} cost={cost} end={defaults.data?.end} onStart={start} />}
-      </section>
-
-      <footer className="flex items-center justify-between gap-3">
-        <button type="button" onClick={() => setStep((n) => Math.max(0, n - 1))} disabled={step === 0}
-          className="h-11 rounded-full px-4 text-[14px] font-semibold text-[var(--mute)] hover:text-[var(--ink)] disabled:opacity-0">Back</button>
-        {!last && <ActionButton label={`Next: ${STEPS[step + 1]}`} busyLabel="Next" doneLabel="Next" resetAfter={0.2}
-          onAction={() => { if (step === 1 && !s.goals.length) { ssToast('Pick at least one goal'); return } setStep((n) => Math.min(STEPS.length - 1, n + 1)) }} />}
-      </footer>
+        <div className="lg:col-span-2 xl:col-span-1"><SetupPreview s={s} d={defaults.data} step={step} cost={cost} end={defaults.data?.end} /></div>
+      </div>
     </div>
   )
 }
@@ -176,7 +192,7 @@ function StepPeriod({ s, setS, cost, end, dates }: StepProps & { cost: number; e
           <span className="text-[13px] font-semibold text-[var(--mute)]">Your plan</span>
           <b className="disp text-[22px] font-extrabold">{fmtLong(s.start)}{end ? ` to ${fmtLong(end)}` : ''}</b>
         </div>
-        <div className="text-right"><b className="disp text-[34px] font-extrabold tabular-nums leading-none">{cost}</b><span className="block text-[13px] text-[var(--mute)]">credits, charged only when the plan is ready</span></div>
+        <CreditCost n={cost} note="charged when the plan is ready" />
       </div>
     </>
   )
@@ -194,7 +210,7 @@ function StepGoals({ s, setS }: StepProps) {
             <button key={g} type="button" aria-pressed={on} onClick={() => toggle(g)}
               className={cn('relative grid gap-3 rounded-[22px] border p-5 text-left transition-all', on ? 'border-[var(--ink)] bg-[var(--lime)] text-[#111]' : 'border-[var(--line)] hover:border-[var(--ink)]')}>
               <span className={cn('inline-flex size-10 items-center justify-center rounded-full', on ? 'bg-[#111] text-[var(--lime)]' : 'bg-[var(--stage)]')}><I className="size-[18px]" strokeWidth={1.9} /></span>
-              <span><b className="block text-[16px]">{GOAL_INFO[g].label}</b><span className={cn('text-[13px]', on ? 'text-[#111]/70' : 'text-[var(--mute)]')}>{GOAL_INFO[g].line}</span></span>
+              <span><b className="block text-[16px]">{GOAL_INFO[g].label}</b><span className={cn('text-[13px]', on ? 'text-[#3a3f47]' : 'text-[var(--mute)]')}>{GOAL_INFO[g].line}</span></span>
               {on && <Check className="absolute right-4 top-4 size-5" strokeWidth={2.4} />}
             </button>
           )
@@ -222,7 +238,7 @@ function StepDates({ s, setS, loading }: StepProps & { loading: boolean }) {
               className={cn('inline-flex h-11 items-center gap-2 rounded-full border px-4 text-[14px] font-semibold transition-colors',
                             on(k.date) ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--bg)]' : 'border-[var(--line)] text-[var(--mute)] hover:border-[var(--ink)]')}>
               {on(k.date) ? <Check className="size-4" strokeWidth={2.4} /> : <Plus className="size-4" strokeWidth={2.2} />}
-              {k.name}<span className="font-medium opacity-70">{fmtShort(k.date)}{k.approx ? ', approx' : ''}</span>
+              {k.name}<span className="font-medium">{fmtShort(k.date)}{k.approx ? ', approx' : ''}</span>
             </button>
           ))}
         </div>
@@ -237,9 +253,9 @@ function StepDates({ s, setS, loading }: StepProps & { loading: boolean }) {
         ))}
         <div className="flex flex-wrap gap-2">
           <input type="date" value={d} onChange={(e) => setD(e.target.value)} className="h-11 rounded-full border border-[var(--line)] bg-[var(--bg)] px-4 text-[14px]" aria-label="Date" />
-          <input value={n} onChange={(e) => setN(e.target.value)} placeholder="Launch of the new menu" className="h-11 min-w-0 flex-1 rounded-full border border-[var(--line)] bg-[var(--bg)] px-4 text-[14px]" aria-label="Name" />
+          <input value={n} onChange={(e) => setN(e.target.value)} placeholder="Launch of the new menu" className="h-11 min-w-0 flex-1 rounded-full border border-[var(--line2)] bg-[var(--bg)] px-4 text-[14px] placeholder:text-[var(--mute)]" aria-label="Name" />
           <button type="button" disabled={!d || !n.trim()} onClick={() => { setS((x) => ({ ...x, key_dates: [...x.key_dates, { date: d, name: n.trim(), own: true }] })); setD(''); setN('') }}
-            className="h-11 rounded-full bg-[var(--ink)] px-5 text-[14px] font-semibold text-[var(--bg)] disabled:opacity-40">Add</button>
+            className="h-11 rounded-full bg-[var(--ink)] px-5 text-[14px] font-semibold text-[var(--bg)] disabled:bg-[var(--line2)] disabled:text-[var(--ink2)]">Add</button>
         </div>
       </div>
     </>
@@ -254,12 +270,11 @@ function StepFormats({ s, setS, bestLine, best }: StepProps & { bestLine: string
       {bestLine && <span className="chip l w-fit">{bestLine}</span>}
       <div className="grid gap-4">
         {FORMATS.map((f) => (
-          <label key={f} className="grid grid-cols-[110px_1fr_92px] items-center gap-4">
+          <div key={f} className="grid grid-cols-[110px_minmax(0,1fr)_92px] items-center gap-4">
             <span className="flex items-center gap-2 text-[15px] font-semibold"><FormatDot type={f} />{FORMAT_PLURAL[f]}</span>
-            <input type="range" min={0} max={7} value={s.cadence[f] ?? 0} onChange={(e) => setS((x) => ({ ...x, cadence: { ...x.cadence, [f]: Number(e.target.value) } }))}
-              className="w-full accent-[var(--ink)]" aria-label={`${FORMAT_PLURAL[f]} a week`} />
+            <Segmented options={['0', '1', '2', '3', '4', '5', '6', '7']} value={String(s.cadence[f] ?? 0)} onChange={(v: string) => setS((x) => ({ ...x, cadence: { ...x.cadence, [f]: Number(v) } }))} />
             <span className="text-right text-[14px] tabular-nums"><b className="text-[18px]">{s.cadence[f] ?? 0}</b> a week{best && best[f] === (s.cadence[f] ?? 0) ? <span className="block text-[11px] text-[var(--mute)]">your usual</span> : null}</span>
-          </label>
+          </div>
         ))}
       </div>
       <p className="stage p-4 text-[14px]"><b>{total} posts a week</b> <span className="text-[var(--mute)]">({total - (s.cadence.story ?? 0)} on the feed, {s.cadence.story ?? 0} stories)</span></p>
@@ -270,7 +285,7 @@ function StepFormats({ s, setS, bestLine, best }: StepProps & { bestLine: string
 function StepVoice({ s, setS, tones }: StepProps & { tones: string[] }) {
   const v = s.voice
   const set = (k: keyof Setup['voice'], val: string | string[]) => setS((x) => ({ ...x, voice: { ...x.voice, [k]: val } }))
-  const field = 'w-full rounded-2xl border border-[var(--line)] bg-[var(--bg)] px-4 py-3 text-[14px]'
+  const field = 'w-full rounded-2xl border border-[var(--line2)] bg-[var(--bg)] px-4 py-3 text-[14px] placeholder:text-[var(--mute)]'
   return (
     <>
       <Head title="How does your brand sound?" line="We write every caption in this voice and keep to your rules." />
@@ -350,7 +365,7 @@ function StepReview({ s, cost, end, onStart }: { s: Setup; cost: number; end?: s
         ))}
       </dl>
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <p className="text-[13px] text-[var(--mute)]"><b className="text-[var(--ink)]">{cost} credits</b>, charged only when the plan is ready. Cancel any time while it drafts.</p>
+        <div className="grid gap-1.5"><CreditCost n={cost} state={short ? 'short' : 'cost'} balance={short ? short.balance : undefined} /><span className="text-[13px] text-[var(--mute)]">Charged only when the plan is ready. Cancel any time while it drafts.</span></div>
         <HoldToConfirm label={`Draft my plan, ${cost} credits`} doneLabel="Drafting" undoSeconds={0}
           onConfirm={() => { onStart().catch((e) => { if (e instanceof SsCreditsError) setShort(e); else ssToast('Could not start the plan. Try again.') }) }} />
       </div>
@@ -361,7 +376,7 @@ function StepReview({ s, cost, end, onStart }: { s: Setup; cost: number; end?: s
 
 const BUDGETS: [Brief['budget'], string][] = [['none', 'No budget yet'], ['under_10k', 'Under ⃃10k'], ['10k_50k', '⃃10k to ⃃50k'], ['over_50k', 'Over ⃃50k']]
 const COUNTRIES = ['UAE', 'Saudi Arabia', 'Qatar', 'Kuwait', 'Bahrain', 'Oman']
-const field = 'w-full rounded-2xl border border-[var(--line)] bg-[var(--bg)] px-4 py-3 text-[14px]'
+const field = 'w-full rounded-2xl border border-[var(--line2)] bg-[var(--bg)] px-4 py-3 text-[14px] placeholder:text-[var(--mute)]'
 const setBrief = (setS: StepProps['setS'], k: keyof Brief, v: Brief[keyof Brief]) => setS((x) => ({ ...x, brief: { ...x.brief, [k]: v } }))
 
 function StepSell({ s, setS, themes }: StepProps & { themes: string[] }) {
@@ -426,7 +441,7 @@ function StepWorked({ s, setS, w, loading }: StepProps & { w: WhatWorked | null;
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {posts.map((p) => (
             <button key={p.shortcode} type="button" aria-pressed={on(p.shortcode)} onClick={() => setBrief(setS, 'worked', on(p.shortcode) ? s.brief.worked.filter((x) => x !== p.shortcode) : [...s.brief.worked, p.shortcode])}
-              className={cn('relative grid content-start gap-2 overflow-hidden rounded-[18px] border p-2 text-left transition-all', on(p.shortcode) ? 'border-[var(--ink)] ring-2 ring-[var(--ink)]' : 'border-[var(--line)] opacity-70 hover:opacity-100')}>
+              className={cn('relative grid content-start gap-2 overflow-hidden rounded-[18px] border p-2 text-left transition-all', on(p.shortcode) ? 'border-[var(--ink)] ring-2 ring-[var(--ink)]' : 'border-[var(--line)] hover:border-[var(--ink)]')}>
               <span className="relative block aspect-square overflow-hidden rounded-[12px]" style={{ background: `var(--${p.type === 'carousel' ? 'car' : p.type})` }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {p.thumb && <img src={p.thumb} alt="" className="absolute inset-0 size-full object-cover" loading="lazy" />}
@@ -446,7 +461,7 @@ function StepWorked({ s, setS, w, loading }: StepProps & { w: WhatWorked | null;
               const sel = s.brief.worked_formats.includes(f.type)
               return <button key={f.type} type="button" aria-pressed={sel} onClick={() => setBrief(setS, 'worked_formats', sel ? s.brief.worked_formats.filter((x) => x !== f.type) : [...s.brief.worked_formats, f.type])}
                 className={cn('inline-flex h-10 items-center gap-2 rounded-full border px-4 text-[14px] font-semibold', sel ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--bg)]' : 'border-[var(--line)] text-[var(--mute)]')}>
-                <FormatDot type={f.type} />{FORMAT_PLURAL[f.type]}{f.avg_er != null && <span className="font-medium opacity-70 tabular-nums">{f.avg_er.toFixed(1)}%</span>}</button>
+                <FormatDot type={f.type} />{FORMAT_PLURAL[f.type]}{f.avg_er != null && <span className="font-medium tabular-nums">{f.avg_er.toFixed(1)}%</span>}</button>
             })}
           </div>
         </div>

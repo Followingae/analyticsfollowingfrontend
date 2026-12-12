@@ -4,6 +4,7 @@
  * Shared pieces for the six self-serve modules: icons, the page frame, the five states
  * (loading, error, empty, locked, populated), the credits-short card and the one UpsellCard.
  */
+import { CreditCost } from './credits'
 import './ss.css'
 import * as React from 'react'
 import Link from 'next/link'
@@ -140,7 +141,7 @@ export function CreditsShort({ error, onDismiss }: { error: SsCreditsError; onDi
       <span className="grid size-11 place-items-center rounded-xl bg-[var(--lime)]"><Icon name="coins" /></span>
       <div className="min-w-0 flex-1">
         <div className="text-[16px] font-semibold">You need {error.required || 'more'} credits for this</div>
-        <div className="text-[14px] text-[var(--ink2)]">You have {error.balance}. Nothing was charged.</div>
+        <div className="mt-1.5 flex flex-wrap items-center gap-2"><CreditCost n={error.required || 0} state="short" balance={error.balance} size="sm" /><span className="text-[13px] text-[var(--ink2)]">Nothing was charged.</span></div>
       </div>
       <ActionButton label="Top up credits" busyLabel="Opening" doneLabel="Opening" icon="none" resetAfter={2}
         onAction={() => router.push('/billing?tab=overview#topup')} />
@@ -186,6 +187,7 @@ export function LockedModule({ info, module, balance }: { info: ModuleInfo; modu
           <div className="flex items-center gap-3 text-[13px] font-semibold text-[var(--mute)]"><Icon name={info.icon} />What it costs</div>
           <div className="disp text-[44px] font-extrabold leading-none">{monthly > 0 ? monthly : info.cost[0].replace(/\D+$/, '')}<span className="ml-2 font-sans text-[16px] font-semibold tracking-normal text-[var(--mute)]">credits{monthly > 0 ? ' a month' : ''}</span></div>
           {info.cost.length > 1 && <p className="text-[14px] font-semibold">{info.cost.join(', ')}</p>}
+          {monthly > 0 && <CreditCost n={monthly} balance={balance} note="then each month while on" size="sm" className="w-fit" />}
           <p className="text-[14px] text-[var(--mute)]">You have {balance} credits. 1 credit is about {'⃃'}1.</p>
         </div>
       </div>

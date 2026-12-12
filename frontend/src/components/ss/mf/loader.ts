@@ -15,6 +15,7 @@ export const MF_SRC = {
   'booster-pack': '/mfc/booster-pack.js',
   'paper-envelope': '/mfc/paper-envelope.js',
   'stamp-page': '/mfc/stamp-page.js',
+  'learning-capsule': '/mfc/learning-capsule.js',
 } as const
 
 export type MfKey = keyof typeof MF_SRC
