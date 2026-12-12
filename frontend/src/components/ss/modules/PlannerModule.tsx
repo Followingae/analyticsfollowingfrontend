@@ -9,6 +9,8 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { ActionButton } from '../mf'
 import { ErrorState, ModuleGate, Write } from '../ui'
 import { PlannerWorkspace } from './planner/PlannerWorkspace'
+import { NotConnected } from './planner/PlannerNew'
+import { SsError } from '@/services/ssApi'
 
 export function PlannerModule() {
   return <ModuleGate moduleKey="planner">{() => <PlannerBody />}</ModuleGate>
@@ -16,7 +18,11 @@ export function PlannerModule() {
 
 function PlannerBody() {
   const q = useQuery({ queryKey: ['ss', 'planner', 'v2', 'items'], queryFn: () => plannerApi.items() })
+  const st = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('state')
+  if (st === 'no-instagram') return <NotConnected />
+  if (st === 'setup') return <NoPlan />
   if (q.isLoading) return <Skeleton className="h-[640px] rounded-[32px]" />
+  if (q.isError && q.error instanceof SsError && q.error.status === 409) return <NotConnected />
   if (q.isError) return <ErrorState error={q.error} onRetry={() => q.refetch()} />
   if (!q.data!.items.length) return <NoPlan />
   return <PlannerWorkspace data={q.data!} />

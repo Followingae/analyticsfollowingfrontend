@@ -12,8 +12,10 @@ import { cn } from '@/lib/utils'
 import { depthApi, followJob, type Job } from '@/services/ssDepth'
 import {
   plannerApi, addDays, fmtShort, parse, weekStart, ymd, DAYS, MONTHS, FORMAT_LABEL, FORMAT_PLURAL,
-  type DraftPartial, type Format, type Goal, type Period, type PlanJobResult, type Setup,
+  EMPTY_BRIEF, type Brief, type DraftPartial, type Format, type Goal, type Period, type PlanJobResult, type Setup, type WhatWorked,
 } from '@/services/ssPlanner'
+import { Instagram } from 'lucide-react'
+import Link from 'next/link'
 import { SsCreditsError, fixturesOn } from '@/services/ssApi'
 import { ActionButton, AgentWaypoints, HoldToConfirm, Segmented, ssToast, type WaypointsApi } from '../../mf'
 import { CreditsShort, useSsInvalidate } from '../../ui'
@@ -21,7 +23,7 @@ import { Crumbs } from '../../depth/kit'
 import { useNarrow } from '../../depth/charts'
 import { FormatDot } from './bits'
 
-const STEPS = ['Period', 'Goals', 'Key dates', 'Formats', 'Brand voice', 'Creators', 'Review'] as const
+const STEPS = ['Period', 'Goals', 'What you sell', 'Offers', 'Audience', 'Key dates', 'Formats', 'Brand voice', 'What worked', 'Creators', 'Review'] as const
 const GOAL_INFO: Record<Goal, { icon: typeof Rocket; label: string; line: string }> = {
   awareness: { icon: Megaphone, label: 'Awareness', line: 'More people seeing the brand' },
   launches: { icon: Rocket, label: 'Launches', line: 'New products and menus' },
@@ -46,8 +48,8 @@ export function PlannerNew() {
   const [s, setS] = React.useState<Setup>(() => ({
     period: 'quarter', start: monthStarts()[0], goals: ['awareness', 'sales'], key_dates: [],
     cadence: { reel: 3, carousel: 1, post: 1, story: 3 },
-    voice: { tones: ['Playful', 'Warm'], languages: 'Both', must_say: 'Order on the app', never_say: '', products: 'Stuffed crust, Hot honey pepperoni' },
-    collab_slots: 2, creator_ids: [],
+    voice: { tones: ['Warm'], languages: 'Both', must_say: '', never_say: '', products: '' },
+    collab_slots: 2, creator_ids: [], brief: { ...EMPTY_BRIEF },
   }))
   /* Arrived from a report driver or a post: the plan is built around it. */
   const [why, setWhy] = React.useState(() => q.get('why') || (q.get('like') ? 'Your post that did best' : ''))
@@ -61,8 +63,11 @@ export function PlannerNew() {
     const k = `${s.period}|${s.start}`; if (seeded.current === k) return
     const first = !seeded.current
     seeded.current = k
+    const w = d.what_worked
+    const topFmt = w?.formats.slice().sort((a, b) => (b.avg_er ?? 0) - (a.avg_er ?? 0))[0]?.type
     setS((x) => ({ ...x, key_dates: [...d.key_dates.map((kd) => ({ date: kd.date, name: kd.name })), ...x.key_dates.filter((kd) => kd.own)],
-                   cadence: first ? { ...d.cadence_best } : x.cadence }))
+                   cadence: first ? { ...d.cadence_best } : x.cadence,
+                   brief: first && w ? { ...x.brief, worked: w.top_posts.slice(0, 3).map((p) => p.shortcode), worked_formats: topFmt ? [topFmt] : [] } : x.brief }))
   }, [defaults.data, s.period, s.start])
   const start = async () => {
     const r = await plannerApi.start(s)
@@ -72,6 +77,7 @@ export function PlannerNew() {
   React.useEffect(() => { if (fixturesOn() && q.get('go') === '1' && !jobId) void start() }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (jobId) return <Generating jobId={jobId} setup={s} />
+  if (defaults.data?.connected === false || q.get('state') === 'no-instagram') return <NotConnected />
   const cost = defaults.data?.costs?.[s.period] ?? { month: 40, quarter: 100, year: 300 }[s.period]
   const last = step === STEPS.length - 1
   return (
@@ -103,11 +109,15 @@ export function PlannerNew() {
       <section key={step} className="card grid gap-6 p-5 sm:p-8 animate-in fade-in slide-in-from-bottom-2 duration-300">
         {step === 0 && <StepPeriod s={s} setS={setS} cost={cost} end={defaults.data?.end} dates={defaults.data?.key_dates ?? []} />}
         {step === 1 && <StepGoals s={s} setS={setS} />}
-        {step === 2 && <StepDates s={s} setS={setS} loading={defaults.isLoading} />}
-        {step === 3 && <StepFormats s={s} setS={setS} bestLine={defaults.data?.best_line ?? null} best={defaults.data?.cadence_best} />}
-        {step === 4 && <StepVoice s={s} setS={setS} tones={defaults.data?.tones ?? []} />}
-        {step === 5 && <StepCreators s={s} setS={setS} />}
-        {step === 6 && <StepReview s={s} cost={cost} end={defaults.data?.end} onStart={start} />}
+        {step === 2 && <StepSell s={s} setS={setS} themes={defaults.data?.what_worked?.themes ?? []} />}
+        {step === 3 && <StepOffers s={s} setS={setS} />}
+        {step === 4 && <StepAudience s={s} setS={setS} />}
+        {step === 5 && <StepDates s={s} setS={setS} loading={defaults.isLoading} />}
+        {step === 6 && <StepFormats s={s} setS={setS} bestLine={defaults.data?.best_line ?? null} best={defaults.data?.cadence_best} />}
+        {step === 7 && <StepVoice s={s} setS={setS} tones={defaults.data?.tones ?? []} />}
+        {step === 8 && <StepWorked s={s} setS={setS} w={defaults.data?.what_worked ?? null} loading={defaults.isLoading} />}
+        {step === 9 && <StepCreators s={s} setS={setS} />}
+        {step === 10 && <StepReview s={s} cost={cost} end={defaults.data?.end} onStart={start} />}
       </section>
 
       <footer className="flex items-center justify-between gap-3">
@@ -279,10 +289,9 @@ function StepVoice({ s, setS, tones }: StepProps & { tones: string[] }) {
         <Segmented options={LANGS} value={v.languages} onChange={(x: string) => set('languages', x)} />
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
-        <label className="grid gap-1.5 text-[13px] font-semibold">Always say<textarea rows={2} className={field} value={v.must_say} onChange={(e) => set('must_say', e.target.value)} placeholder="Order on the app" /></label>
-        <label className="grid gap-1.5 text-[13px] font-semibold">Never say<textarea rows={2} className={field} value={v.never_say} onChange={(e) => set('never_say', e.target.value)} placeholder="Cheap, discount" /></label>
+        <label className="grid gap-1.5 text-[13px] font-semibold">Always say<textarea rows={2} className={field} value={v.must_say} onChange={(e) => set('must_say', e.target.value)} placeholder="Order on the app, link in bio" /></label>
+        <label className="grid gap-1.5 text-[13px] font-semibold">Words to avoid<textarea rows={2} className={field} value={v.never_say} onChange={(e) => set('never_say', e.target.value)} placeholder="Cheap, discount" /></label>
       </div>
-      <label className="grid gap-1.5 text-[13px] font-semibold">Products to feature<input className={field} value={v.products} onChange={(e) => set('products', e.target.value)} placeholder="Stuffed crust, Hot honey pepperoni" /></label>
     </>
   )
 }
@@ -300,15 +309,25 @@ function StepCreators({ s, setS }: StepProps) {
         <div className="grid gap-2">
           <span className="text-[13px] font-semibold text-[var(--mute)]">Who</span>
           <Segmented options={['Suggest creators for me', 'From my shortlist']} value={mode} onChange={setMode} />
-          <p className="text-[13px] text-[var(--mute)]">{mode === 'From my shortlist' ? 'Your shortlist in Creator Match is empty, so we will suggest creators for each slot.' : 'Each collab slot gets a "Pick a creator" button with matches ready.'}</p>
+          <p className="text-[13px] text-[var(--mute)]">{mode === 'From my shortlist' ? 'Your shortlist in Creator Match is empty, so we will suggest creators for each slot.' : 'Ideas that suit creators come with matched creators you can price in one tap.'}</p>
         </div>
       )}
+      <div className="grid gap-2">
+        <span className="text-[13px] font-semibold text-[var(--mute)]">Budget for creators this period, optional</span>
+        <div className="flex flex-wrap gap-2">
+          {BUDGETS.map(([k, l]) => (
+            <button key={k} type="button" aria-pressed={s.brief.budget === k} onClick={() => setS((x) => ({ ...x, brief: { ...x.brief, budget: x.brief.budget === k ? '' : k } }))}
+              className={cn('h-10 rounded-full border px-4 text-[14px] font-semibold', s.brief.budget === k ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--bg)]' : 'border-[var(--line)] text-[var(--mute)] hover:border-[var(--ink)]')}>{l}</button>
+          ))}
+        </div>
+        <span className="text-[12px] text-[var(--mute)]">Helps us suggest creators who fit. Never shared with creators.</span>
+      </div>
     </>
   )
 }
 
 function StepReview({ s, cost, end, onStart }: { s: Setup; cost: number; end?: string; onStart: () => Promise<void> }) {
-  const [short, setShort] = React.useState<SsCreditsError | null>(null)
+  const [short, setShort] = React.useState<SsCreditsError | null>(() => (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('state') === 'credits' ? new SsCreditsError('Not enough credits', cost, 12) : null))
   const perWeek = FORMATS.reduce((a, f) => a + (s.cadence[f] ?? 0), 0)
   const rows: [string, string][] = [
     ['Period', `${s.period[0].toUpperCase() + s.period.slice(1)}, ${fmtShort(s.start)}${end ? ` to ${fmtShort(end)}` : ''}`],
@@ -316,7 +335,11 @@ function StepReview({ s, cost, end, onStart }: { s: Setup; cost: number; end?: s
     ['Key dates', `${s.key_dates.length} moments${s.key_dates.length ? `: ${s.key_dates.slice(0, 3).map((k) => k.name).join(', ')}${s.key_dates.length > 3 ? '...' : ''}` : ''}`],
     ['Formats', FORMATS.filter((f) => s.cadence[f]).map((f) => `${s.cadence[f]} ${((s.cadence[f] ?? 0) > 1 ? FORMAT_PLURAL[f] : FORMAT_LABEL[f]).toLowerCase()}`).join(', ') + ` a week (${perWeek})`],
     ['Voice', `${s.voice.tones.join(', ') || 'Neutral'}; captions in ${s.voice.languages}`],
-    ['Creators', s.collab_slots ? `${s.collab_slots} collab posts` : 'None'],
+    ['Selling', [s.brief.products, s.brief.launches].filter(Boolean).join('; ') || 'From your posts'],
+    ['Offers', s.brief.offers || 'None this period'],
+    ['Audience', `${s.brief.audience || 'Your current followers'}, in ${s.brief.countries.join(', ') || 'the UAE'}`],
+    ['What worked', s.brief.worked.length ? `${s.brief.worked.length} of your posts${s.brief.worked_formats.length ? `, more ${s.brief.worked_formats.map((f) => FORMAT_PLURAL[f].toLowerCase()).join(' and ')}` : ''}` : 'Read from your posts'],
+    ['Creators', (s.collab_slots ? `${s.collab_slots} collab posts` : 'None') + (s.brief.budget ? `, ${BUDGETS.find(([k]) => k === s.brief.budget)?.[1]}` : '')],
   ]
   return (
     <>
@@ -333,6 +356,115 @@ function StepReview({ s, cost, end, onStart }: { s: Setup; cost: number; end?: s
       </div>
       {short && <CreditsShort error={short} onDismiss={() => setShort(null)} />}
     </>
+  )
+}
+
+const BUDGETS: [Brief['budget'], string][] = [['none', 'No budget yet'], ['under_10k', 'Under ⃃10k'], ['10k_50k', '⃃10k to ⃃50k'], ['over_50k', 'Over ⃃50k']]
+const COUNTRIES = ['UAE', 'Saudi Arabia', 'Qatar', 'Kuwait', 'Bahrain', 'Oman']
+const field = 'w-full rounded-2xl border border-[var(--line)] bg-[var(--bg)] px-4 py-3 text-[14px]'
+const setBrief = (setS: StepProps['setS'], k: keyof Brief, v: Brief[keyof Brief]) => setS((x) => ({ ...x, brief: { ...x.brief, [k]: v } }))
+
+function StepSell({ s, setS, themes }: StepProps & { themes: string[] }) {
+  return (
+    <>
+      <Head title="What are you selling this period?" line="Name the products and collections to push, and anything launching. Ideas name them, so posts sell something real." />
+      <label className="grid gap-1.5 text-[13px] font-semibold">Products and collections<textarea rows={2} className={field} value={s.brief.products} onChange={(e) => setBrief(setS, 'products', e.target.value)} placeholder="Winter menu, family bundle, the new app" /></label>
+      {themes.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-[12px] font-semibold text-[var(--mute)]">Seen in your posts</span>
+          {themes.slice(0, 6).map((t) => (
+            <button key={t} type="button" onClick={() => setBrief(setS, 'products', [s.brief.products, t].filter(Boolean).join(', '))}
+              className="inline-flex h-8 items-center gap-1 rounded-full border border-[var(--line)] px-3 text-[12px] font-semibold hover:border-[var(--ink)]"><Plus className="size-3" />{t}</button>
+          ))}
+        </div>
+      )}
+      <label className="grid gap-1.5 text-[13px] font-semibold">Launching in this period<textarea rows={2} className={field} value={s.brief.launches} onChange={(e) => setBrief(setS, 'launches', e.target.value)} placeholder="New branch in Dubai Hills, 15 January" /></label>
+      <p className="text-[12px] text-[var(--mute)]">Add a launch date in Key dates too, and we build the run-up around it.</p>
+    </>
+  )
+}
+
+function StepOffers({ s, setS }: StepProps) {
+  return (
+    <>
+      <Head title="Any offers or promotions?" line="Discounts, bundles, giveaways, loyalty. We place them on the right days and say them the way your brand does." />
+      <label className="grid gap-1.5 text-[13px] font-semibold">Offers<textarea rows={4} className={field} value={s.brief.offers} onChange={(e) => setBrief(setS, 'offers', e.target.value)} placeholder="Buy one get one on Tuesdays; 20% off on the app over the long weekend" /></label>
+      <button type="button" onClick={() => setBrief(setS, 'offers', '')} className="w-fit text-[13px] font-semibold text-[var(--mute)] hover:text-[var(--ink)]">No offers this period</button>
+    </>
+  )
+}
+
+function StepAudience({ s, setS }: StepProps) {
+  const on = (c: string) => s.brief.countries.includes(c)
+  return (
+    <>
+      <Head title="Who are you selling to?" line="Who buys, and where. Ideas, captions and suggested creators follow them." />
+      <label className="grid gap-1.5 text-[13px] font-semibold">Your customers<textarea rows={2} className={field} value={s.brief.audience} onChange={(e) => setBrief(setS, 'audience', e.target.value)} placeholder="Young families and office lunch crowds, 22 to 40" /></label>
+      <div className="grid gap-2">
+        <span className="text-[13px] font-semibold text-[var(--mute)]">Countries</span>
+        <div className="flex flex-wrap gap-2">
+          {COUNTRIES.map((c) => (
+            <button key={c} type="button" aria-pressed={on(c)} onClick={() => setBrief(setS, 'countries', on(c) ? s.brief.countries.filter((x) => x !== c) : [...s.brief.countries, c])}
+              className={cn('inline-flex h-10 items-center gap-1.5 rounded-full border px-4 text-[14px] font-semibold', on(c) ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--bg)]' : 'border-[var(--line)] text-[var(--mute)] hover:border-[var(--ink)]')}>
+              {on(c) && <Check className="size-4" strokeWidth={2.4} />}{c}</button>
+          ))}
+        </div>
+      </div>
+    </>
+  )
+}
+
+function StepWorked({ s, setS, w, loading }: StepProps & { w: WhatWorked | null; loading: boolean }) {
+  if (loading) return <div className="h-64 animate-pulse rounded-2xl bg-[var(--stage)]" />
+  const posts = w?.top_posts || []
+  const on = (sc: string) => s.brief.worked.includes(sc)
+  const fm = (w?.formats || []).filter((f) => f.type !== 'story').sort((a, b) => (b.avg_er ?? 0) - (a.avg_er ?? 0))
+  return (
+    <>
+      <Head title="This is what worked for you" line="Read from your own posts. Keep the ones you want more of; we carry their hooks and formats into the plan." />
+      {posts.length === 0 ? <p className="stage p-4 text-[14px] text-[var(--mute)]">We have too few of your posts to compare yet. The plan follows your goals and key dates.</p> : (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {posts.map((p) => (
+            <button key={p.shortcode} type="button" aria-pressed={on(p.shortcode)} onClick={() => setBrief(setS, 'worked', on(p.shortcode) ? s.brief.worked.filter((x) => x !== p.shortcode) : [...s.brief.worked, p.shortcode])}
+              className={cn('relative grid content-start gap-2 overflow-hidden rounded-[18px] border p-2 text-left transition-all', on(p.shortcode) ? 'border-[var(--ink)] ring-2 ring-[var(--ink)]' : 'border-[var(--line)] opacity-70 hover:opacity-100')}>
+              <span className="relative block aspect-square overflow-hidden rounded-[12px]" style={{ background: `var(--${p.type === 'carousel' ? 'car' : p.type})` }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {p.thumb && <img src={p.thumb} alt="" className="absolute inset-0 size-full object-cover" loading="lazy" />}
+                {on(p.shortcode) && <span className="absolute right-2 top-2 grid size-7 place-items-center rounded-full bg-[var(--lime)] text-[#111]"><Check className="size-4" strokeWidth={2.6} /></span>}
+              </span>
+              <span className="flex items-center gap-1.5 text-[12px] font-semibold"><FormatDot type={p.type} />{FORMAT_LABEL[p.type]}{p.er_pct != null && <span className="ml-auto tabular-nums text-[var(--mute)]">{p.er_pct.toFixed(1)}%</span>}</span>
+              <span className="line-clamp-2 text-[12px] text-[var(--mute)]">{p.caption || p.theme || 'No caption'}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      {fm.length > 0 && (
+        <div className="grid gap-2">
+          <span className="text-[13px] font-semibold text-[var(--mute)]">Formats to lean on</span>
+          <div className="flex flex-wrap gap-2">
+            {fm.map((f) => {
+              const sel = s.brief.worked_formats.includes(f.type)
+              return <button key={f.type} type="button" aria-pressed={sel} onClick={() => setBrief(setS, 'worked_formats', sel ? s.brief.worked_formats.filter((x) => x !== f.type) : [...s.brief.worked_formats, f.type])}
+                className={cn('inline-flex h-10 items-center gap-2 rounded-full border px-4 text-[14px] font-semibold', sel ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--bg)]' : 'border-[var(--line)] text-[var(--mute)]')}>
+                <FormatDot type={f.type} />{FORMAT_PLURAL[f.type]}{f.avg_er != null && <span className="font-medium opacity-70 tabular-nums">{f.avg_er.toFixed(1)}%</span>}</button>
+            })}
+          </div>
+        </div>
+      )}
+      {(w?.lifts || []).length > 0 && <p className="stage p-4 text-[13px]"><b>What lifts your reach: </b>{w!.lifts.map((l) => `${l.label} ${l.lift_pct > 0 ? '+' : ''}${l.lift_pct}%`).join(', ')}</p>}
+    </>
+  )
+}
+
+/** No Instagram connected: the plan is built from their posts, so connecting comes first. */
+export function NotConnected() {
+  return (
+    <section className="card mx-auto grid w-full max-w-[720px] justify-items-start gap-4 p-6 sm:p-10">
+      <span className="grid size-12 place-items-center rounded-full bg-[var(--lime)] text-[#111]"><Instagram className="size-5" /></span>
+      <h1 className="disp text-[28px] font-extrabold leading-tight">Connect your Instagram to plan</h1>
+      <p className="max-w-md text-[14px] text-[var(--mute)]">Your plan is built from your own posts: the formats, hours and hooks that work for you. Connect the account once and every plan reads it.</p>
+      <Link href="/account" className="inline-flex h-11 items-center rounded-full bg-[var(--ink)] px-5 text-[14px] font-semibold text-[var(--bg)]">Connect Instagram</Link>
+    </section>
   )
 }
 
@@ -390,7 +522,8 @@ function Generating({ jobId, setup }: { jobId: string; setup: Setup }) {
         <aside className="card grid min-w-0 gap-4 overflow-hidden p-5 xl:sticky xl:top-6">
           <div className="grid gap-1">
             <span className="text-[13px] font-semibold text-[var(--mute)]">{done ? 'Done' : failed ? 'Stopped' : 'Working'}</span>
-            <b className="disp text-[24px] font-extrabold leading-tight">{done ? `${total} posts drafted` : drafting?.state === 'active' ? `Drafted ${items.length} posts` : 'Reading your account'}</b>
+            <b className="disp text-[24px] font-extrabold leading-tight">{done ? `${total} posts drafted` : failed ? 'The draft stopped' : drafting?.state === 'active' ? `Drafted ${items.length} posts` : 'Reading your account'}</b>
+            {failed && <span className="text-[13px] text-[var(--mute)]">No credits were used. Try again in a minute; it usually goes through.</span>}
           </div>
           <AgentWaypoints onReady={(a: WaypointsApi) => { api.current = a; setReady(true) }} className="min-h-[300px]" width={narrow ? 300 : 340} />
           {latest && !done && (

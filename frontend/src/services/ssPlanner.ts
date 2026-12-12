@@ -16,12 +16,29 @@ export interface KeyDate { date: string; name: string; kind: string; approx: boo
 export interface SetupDefaults {
   period: Period; start: string; end: string; cost: number; costs: Record<Period, number>
   key_dates: KeyDate[]; cadence_best: Record<Format, number>; best_line: string | null; goals: Goal[]; tones: string[]
+  what_worked?: WhatWorked | null; connected?: boolean
 }
+export interface WhatWorked {
+  top_posts: { shortcode: string; type: Format; theme: string | null; caption: string; er_pct: number | null; thumb: string | null }[]
+  formats: { type: Format; n: number; avg_er: number | null }[]
+  lifts: { label: string; lift_pct: number }[]
+  themes?: string[] | null
+}
+/** What a strategist asks before planning; persisted with the plan as setup.brief. */
+export interface Brief {
+  products: string; launches: string; offers: string
+  audience: string; countries: string[]
+  avoid: string
+  worked: string[]; worked_formats: Format[]
+  budget: 'none' | 'under_10k' | '10k_50k' | 'over_50k' | ''
+}
+export const EMPTY_BRIEF: Brief = { products: '', launches: '', offers: '', audience: '', countries: ['UAE'], avoid: '', worked: [], worked_formats: [], budget: '' }
 export interface Setup {
   period: Period; start: string; goals: Goal[]; key_dates: { date: string; name: string; own?: boolean }[]
   cadence: Partial<Record<Format, number>>
   voice: { tones: string[]; languages: string; must_say: string; never_say: string; products: string; inspiration?: string }
   collab_slots: number; creator_ids: string[]
+  brief: Brief
 }
 export interface Predicted { metric: 'views' | 'engagement'; value: number; low: number; high: number; basis?: string }
 export interface Thumb { url: string; shortcode: string; w: number; h: number; er_pct: number | null; posted?: boolean }
@@ -34,6 +51,7 @@ export interface PlanItemV2 {
   comments_count: number; updated_at: string | null
   thumb: Thumb | null; duration_s: number | null; slot_score: number | null; week_start: string
   key_date?: string | null
+  hook?: string | null; creator_need?: string | null; locked?: boolean; source?: 'ai' | 'team'
 }
 export interface ItemsResponse {
   items: PlanItemV2[]; counts: Record<Format, number>; by_status: Record<ItemStatus, number>; board: Record<ItemStatus, PlanItemV2[]>
@@ -75,7 +93,7 @@ export const plannerApi = {
   /* The server joins languages and products as lists, so send lists, never the typed strings. */
   start: (s: Setup) => ssRaw('/ss/planner/jobs', json('POST', { ...s, voice: { ...s.voice,
     languages: s.voice.languages === 'Both' ? ['English', 'Arabic'] : [s.voice.languages].filter(Boolean),
-    products: s.voice.products.split(',').map((x) => x.trim()).filter(Boolean) } })) as Promise<{ job_id: string; cost: number }>,
+    products: [s.voice.products, s.brief.products].join(',').split(',').map((x) => x.trim()).filter(Boolean) } })) as Promise<{ job_id: string; cost: number }>,
   items: (p: { from?: string; to?: string; plan_id?: string } = {}) => ssRaw(`/ss/planner/items${qs(p)}`) as Promise<ItemsResponse>,
   health: (plan_id?: string) => ssRaw(`/ss/planner/health${qs({ plan_id })}`) as Promise<Health>,
   slots: (from: string, to: string) => ssRaw(`/ss/planner/slots${qs({ from, to })}`) as Promise<{ items: Slot[]; basis: string }>,
@@ -86,7 +104,13 @@ export const plannerApi = {
   comments: (id: string) => ssRaw(`/ss/planner/items/${id}/comments`) as Promise<{ items: Comment[] }>,
   comment: (id: string, text: string) => ssRaw(`/ss/planner/items/${id}/comments`, json('POST', { text })) as Promise<{ items: Comment[] }>,
   regenerate: (id: string) => ssRaw(`/ss/planner/items/${id}/regenerate`, json('POST')) as Promise<{ items: PlanItemV2[] }>,
-  regenerateWeek: (plan_id: string, week_start: string) => ssRaw('/ss/planner/regenerate-week', json('POST', { plan_id, week_start })) as Promise<{ items: PlanItemV2[] }>,
+  regenerateWeek: (plan_id: string, week_start: string, note?: string) => ssRaw('/ss/planner/regenerate-week', json('POST', { plan_id, week_start, note: note || undefined })) as Promise<{ items: PlanItemV2[] }>,
+  add: (b: { plan_id: string; date: string; time?: string; type: Format; title: string; caption?: string; hook?: string }) =>
+    ssRaw('/ss/planner/items', json('POST', b)) as Promise<{ item: PlanItemV2 }>,
+  remove: (id: string) => ssRaw(`/ss/planner/items/${id}`, json('DELETE')) as Promise<{ deleted: string }>,
+  lock: (id: string, locked: boolean) => ssRaw(`/ss/planner/items/${id}`, json('PATCH', { locked })) as Promise<{ item: PlanItemV2 }>,
+  rebuild: (plan_id: string, b: { goals?: Goal[]; brief?: Partial<Brief>; note?: string }) =>
+    ssRaw(`/ss/planner/${plan_id}/rebuild`, json('POST', b)) as Promise<{ items: PlanItemV2[]; rewritten: number; kept: number }>,
   changes: (plan_id: string) => ssRaw(`/ss/planner/${plan_id}/changes`) as Promise<{ items: Change[] }>,
   report: (plan_id: string) => ssRaw(`/ss/planner/${plan_id}/report`) as Promise<PlanReportData>,
   csvPath: (plan_id?: string) => `/ss/planner/items.csv${qs({ plan_id })}`,

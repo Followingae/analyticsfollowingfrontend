@@ -23,8 +23,10 @@ import { fmtNum } from '../../depth/charts'
 import { Avatar, useReadOnly } from '../../ui'
 import { FormatDot, FormatIcon, FORMAT_INK, FORMAT_VAR } from './bits'
 import { PostEditor } from './PostEditor'
+import { AddDayButton, AddPost, CardMenu, Changes, ChangedContext, IdeasView, Rebuild, RedoWeek, TweakBar, useChangedState } from './Tweaks'
+import { Lock } from 'lucide-react'
 
-const VIEWS = ['Week', 'Month', 'Quarter', 'Year', 'Preview'] as const
+const VIEWS = ['Week', 'Ideas', 'Month', 'Quarter', 'Year', 'Preview'] as const
 type View = typeof VIEWS[number]
 const FORMATS: Format[] = ['reel', 'carousel', 'post', 'story']
 export const TODAY = '2026-12-11'
@@ -53,13 +55,13 @@ export function PlannerWorkspace({ data }: { data: ItemsResponse }) {
 
   const wk = weekStart(anchor)
   const range = view === 'Week' || view === 'Preview' ? [wk, addDays(wk, 6)]
-    : view === 'Month' ? [anchor.slice(0, 8) + '01', ymd(new Date(parse(anchor).getFullYear(), parse(anchor).getMonth() + 1, 0))]
+    : view === 'Month' || view === 'Ideas' ? [anchor.slice(0, 8) + '01', ymd(new Date(parse(anchor).getFullYear(), parse(anchor).getMonth() + 1, 0))]
       : view === 'Quarter' ? [first.slice(0, 8) + '01', ymd(new Date(parse(first).getFullYear(), parse(first).getMonth() + 3, 0))]
         : [first.slice(0, 8) + '01', ymd(new Date(parse(first).getFullYear(), parse(first).getMonth() + 12, 0))]
-  const step = (n: number) => setAnchor((a) => view === 'Month' ? ymd(new Date(parse(a).getFullYear(), parse(a).getMonth() + n, 1)) : addDays(a, 7 * n))
+  const step = (n: number) => setAnchor((a) => view === 'Month' || view === 'Ideas' ? ymd(new Date(parse(a).getFullYear(), parse(a).getMonth() + n, 1)) : addDays(a, 7 * n))
   const label = view === 'Week' || view === 'Preview'
     ? `${fmtShort(wk)} to ${fmtShort(addDays(wk, 6))} ${parse(addDays(wk, 6)).getFullYear()}`
-    : view === 'Month' ? `${MONTHS[parse(anchor).getMonth()]} ${parse(anchor).getFullYear()}`
+    : view === 'Month' || view === 'Ideas' ? `${MONTHS[parse(anchor).getMonth()]} ${parse(anchor).getFullYear()}`
       : view === 'Quarter' ? `${MONTHS[parse(range[0]).getMonth()].slice(0, 3)} to ${MONTHS[parse(range[1]).getMonth()].slice(0, 3)} ${parse(range[1]).getFullYear()}`
         : `${MONTHS[parse(range[0]).getMonth()].slice(0, 3)} ${parse(range[0]).getFullYear()} to ${MONTHS[parse(range[1]).getMonth()].slice(0, 3)} ${parse(range[1]).getFullYear()}`
 
@@ -74,15 +76,12 @@ export function PlannerWorkspace({ data }: { data: ItemsResponse }) {
       qc.invalidateQueries({ queryKey: ['ss', 'planner', 'v2'] })
     } catch { qc.setQueryData(KEY, prev); ssToast('Could not move that post') }
   }
-  const regenWeek = async () => {
-    if (!planId) return
-    const r = await plannerApi.regenerateWeek(planId, wk)
-    qc.invalidateQueries({ queryKey: ['ss', 'planner', 'v2'] })
-    ssToast(r.items.length ? `${r.items.length} drafts rewritten` : 'No drafts in this week to rewrite')
-  }
+  const changed = useChangedState()
+  const [dlg, setDlg] = React.useState<null | 'redo' | 'rebuild' | 'changes' | { add: string }>(() => (params.get('dlg') === 'redo' ? 'redo' : params.get('dlg') === 'rebuild' ? 'rebuild' : null))
   const selected = data.items.find((i) => i.id === open) || null
 
   return (
+    <ChangedContext.Provider value={changed}>
     <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
       <div className="sticky top-0 z-20 -mx-4 flex flex-wrap items-center gap-3 border-b border-[var(--line)] bg-[var(--bg)]/90 px-4 py-3 backdrop-blur sm:-mx-8 sm:px-8">
         <div className="max-w-full overflow-x-auto"><Segmented options={[...VIEWS]} value={view} onChange={(v: string) => setView(v as View)} /></div>
@@ -96,10 +95,7 @@ export function PlannerWorkspace({ data }: { data: ItemsResponse }) {
         )}
         {(view === 'Quarter' || view === 'Year') && <b className="text-[15px]">{label}</b>}
         <div className="ml-auto flex items-center gap-2">
-          {view === 'Week' && !readOnly && (
-            <button type="button" onClick={regenWeek} className="hidden h-10 items-center gap-1.5 rounded-full border border-[var(--line)] px-3.5 text-[13px] font-semibold hover:border-[var(--ink)] sm:inline-flex">
-              <RefreshCw className="size-3.5" strokeWidth={2.2} />Rewrite this week&apos;s drafts</button>
-          )}
+          {!readOnly && planId && <TweakBar onRedo={view === 'Week' ? () => setDlg('redo') : undefined} onRebuild={() => setDlg('rebuild')} onChanges={() => setDlg('changes')} />}
           {!readOnly && <Link href="/planner/new" className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[var(--ink)] px-4 text-[13px] font-semibold text-[var(--bg)]"><Plus className="size-4" strokeWidth={2.2} />New plan</Link>}
           {planId && <Link href={`/planner/${planId}/report`} className="hidden h-10 items-center rounded-full border border-[var(--line)] px-3.5 text-[13px] font-semibold hover:border-[var(--ink)] sm:inline-flex">Results</Link>}
           <ExportMenu filename="content-plan" csvPath={plannerApi.csvPath(planId)} items={['CSV', 'PDF']} />
@@ -112,7 +108,8 @@ export function PlannerWorkspace({ data }: { data: ItemsResponse }) {
       {!rail && <HealthBar planId={planId} onOpen={() => setRail(true)} />}
       <div className={cn('grid grid-cols-[minmax(0,1fr)] items-start gap-5', rail && 'lg:grid-cols-[minmax(0,1fr)_300px]')}>
         <div key={view} className="min-w-0 animate-in fade-in duration-300">
-          {view === 'Week' && <WeekView wk={wk} items={items} slots={slots.data?.items || []} onOpen={setOpen} onMove={readOnly ? undefined : move} />}
+          {view === 'Week' && <WeekView wk={wk} items={items} slots={slots.data?.items || []} onOpen={setOpen} onMove={readOnly ? undefined : move} onAdd={readOnly || !planId ? undefined : (d) => setDlg({ add: d })} />}
+          {view === 'Ideas' && <IdeasView items={items.filter((i) => i.date >= range[0] && i.date <= range[1])} onOpen={setOpen} />}
           {view === 'Month' && <MonthView anchor={anchor} items={items} onPick={(d) => { setAnchor(d); setView('Week') }} onOpen={setOpen} />}
           {view === 'Quarter' && <Heat from={range[0]} months={3} items={data.items} onPick={(d) => { setAnchor(d); setView('Week') }} />}
           {view === 'Year' && <Heat from={range[0]} months={12} items={data.items} onPick={(d) => { setAnchor(d); setView('Week') }} />}
@@ -125,14 +122,22 @@ export function PlannerWorkspace({ data }: { data: ItemsResponse }) {
         neighbours={(() => { const i = items.findIndex((x) => x.id === open); return { prev: items[i - 1]?.id ?? null, next: items[i + 1]?.id ?? null } })()}
         onNav={setOpen} />
       <p className="sr-only">Plan from {fmtShort(first)} to {fmtShort(last)}</p>
+      {planId && <>
+        <RedoWeek planId={planId} wk={wk} open={dlg === 'redo'} onOpenChange={(o) => setDlg(o ? 'redo' : null)} />
+        <Rebuild planId={planId} open={dlg === 'rebuild'} onOpenChange={(o) => setDlg(o ? 'rebuild' : null)} />
+        <Changes planId={planId} open={dlg === 'changes'} onOpenChange={(o) => setDlg(o ? 'changes' : null)} />
+        <AddPost planId={planId} date={dlg && typeof dlg === 'object' ? dlg.add : null} open={!!dlg && typeof dlg === 'object'} onOpenChange={(o) => { if (!o) setDlg(null) }} />
+      </>}
     </div>
+    </ChangedContext.Provider>
   )
 }
 
 /* ── week ──────────────────────────────────────────────────────────────── */
 
-function WeekView({ wk, items, slots, onOpen, onMove }: {
+function WeekView({ wk, items, slots, onOpen, onMove, onAdd }: {
   wk: string; items: PlanItemV2[]; slots: Slot[]; onOpen: (id: string) => void; onMove?: (id: string, date: string, time?: string) => void
+  onAdd?: (date: string) => void
 }) {
   const [over, setOver] = React.useState<string | null>(null)
   const today = todayStr(), now = nowHM()
@@ -142,6 +147,13 @@ function WeekView({ wk, items, slots, onOpen, onMove }: {
     const id = e.dataTransfer.getData('text/plain'); if (id && onMove) onMove(id, date, time)
   }
   return (
+    <>
+    {!items.some((i) => i.date >= wk && i.date <= addDays(wk, 6)) && (
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-[18px] bg-[var(--stage)] px-4 py-3 text-[14px]">
+        <span><b>Nothing planned this week.</b> <span className="text-[var(--mute)]">Drop a post on a day, add your own, or use a best open slot.</span></span>
+        {onAdd && <button type="button" onClick={() => onAdd(wk)} className="h-9 rounded-full bg-[var(--ink)] px-4 text-[13px] font-semibold text-[var(--bg)]">Add a post</button>}
+      </div>
+    )}
     <div className="grid gap-3 md:grid-cols-7 md:gap-2">
       {days.map(({ name, date }) => {
         const list = items.filter((i) => i.date === date).sort((a, b) => a.time.localeCompare(b.time))
@@ -150,7 +162,7 @@ function WeekView({ wk, items, slots, onOpen, onMove }: {
         const nowAt = isToday ? list.findIndex((i) => i.time > now) : -1
         return (
           <section key={date} onDragOver={(e) => { if (onMove) { e.preventDefault(); setOver(date) } }} onDragLeave={() => setOver((o) => (o === date ? null : o))} onDrop={drop(date)}
-            className={cn('grid min-h-[140px] content-start gap-2 rounded-[18px] p-2 transition-colors md:min-h-[420px]',
+            className={cn('group/day grid min-h-[140px] content-start gap-2 rounded-[18px] p-2 transition-colors md:min-h-[420px]',
                           over === date ? 'bg-[var(--lime)]/40 ring-2 ring-[var(--ink)]' : isToday ? 'bg-[var(--stage)] ring-1 ring-[var(--ink)]/20' : 'bg-[var(--stage)]/60', past && 'opacity-80')}>
             <header className="flex items-baseline justify-between px-1 pt-1">
               <span className="text-[12px] font-semibold text-[var(--mute)]">{name}</span>
@@ -159,10 +171,14 @@ function WeekView({ wk, items, slots, onOpen, onMove }: {
             {list.map((it, k) => (
               <React.Fragment key={it.id}>
                 {k === nowAt && <NowLine time={now} />}
-                <PostCard it={it} onOpen={() => onOpen(it.id)} draggable={!!onMove && it.status !== 'posted'} />
+                <div className="relative">
+                  <PostCard it={it} onOpen={() => onOpen(it.id)} draggable={!!onMove && it.status !== 'posted'} />
+                  {onMove && <CardMenu it={it} className="absolute right-1.5 top-1.5 opacity-0 transition-opacity focus:opacity-100 group-hover/day:opacity-100" />}
+                </div>
               </React.Fragment>
             ))}
             {isToday && (nowAt === -1) && <NowLine time={now} />}
+            {onAdd && !past && <AddDayButton onClick={() => onAdd(date)} />}
             {slot && !past && onMove && (
               <div onDragOver={(e) => { e.preventDefault(); e.stopPropagation(); setOver(date + slot.time) }} onDrop={(e) => { e.stopPropagation(); drop(date, slot.time)(e) }}
                 className={cn('grid gap-1 rounded-[14px] border-2 border-dashed p-2.5 text-[12px] transition-colors',
@@ -176,6 +192,7 @@ function WeekView({ wk, items, slots, onOpen, onMove }: {
         )
       })}
     </div>
+    </>
   )
 }
 
@@ -190,12 +207,13 @@ function NowLine({ time }: { time: string }) {
 
 export function PostCard({ it, onOpen, draggable, compact }: { it: PlanItemV2; onOpen: () => void; draggable?: boolean; compact?: boolean }) {
   const pv = it.predicted, ac = it.actual
+  const fresh = React.useContext(ChangedContext).ids.has(it.id)
   const actual = pv?.metric === 'views' ? ac?.views : ac?.engagement
   const vs = actual != null && pv?.value ? Math.round(((actual - pv.value) / pv.value) * 100) : null
   return (
     <button type="button" draggable={draggable} onDragStart={(e) => { e.dataTransfer.setData('text/plain', it.id); e.dataTransfer.effectAllowed = 'move' }} onClick={onOpen}
       className={cn('group grid w-full gap-2 overflow-hidden rounded-[14px] border border-[var(--line)] bg-[var(--bg)] p-2 text-left shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-all hover:-translate-y-0.5 hover:border-[var(--ink)] hover:shadow-md',
-                    draggable && 'cursor-grab active:cursor-grabbing', it.key_date && 'ring-1 ring-[var(--ink)]/40')}>
+                    draggable && 'cursor-grab active:cursor-grabbing', it.key_date && 'ring-1 ring-[var(--ink)]/40', fresh && 'bg-[var(--lime)]/25 ring-2 ring-[var(--lime)]')}>
       {!compact && !it.thumb && (
         <div className="grid h-[56px] place-items-center rounded-[10px]" style={{ background: FORMAT_INK[it.type], color: FORMAT_VAR[it.type] }}>
           <FormatIcon type={it.type} className="size-5" />
@@ -212,12 +230,13 @@ export function PostCard({ it, onOpen, draggable, compact }: { it: PlanItemV2; o
       <span className="flex items-center gap-1.5 text-[11px] font-semibold text-[var(--mute)]">
         <FormatDot type={it.type} /><span className="truncate">{FORMAT_LABEL[it.type]}</span><span className="ml-auto shrink-0 tabular-nums">{it.time}</span>
       </span>
-      <b className="line-clamp-3 text-[13px] leading-snug">{it.title}</b>
+      <b className="line-clamp-3 text-[13px] leading-snug">{it.locked && <Lock className="mr-1 inline size-3 -translate-y-px" aria-label="Locked" />}{it.title}</b>
+      {it.hook && !compact && <span className="line-clamp-2 text-[11px] italic text-[var(--mute)]">&ldquo;{it.hook}&rdquo;</span>}
       {it.key_date && <span className="w-fit rounded-full bg-[var(--ink)] px-2 py-0.5 text-[10px] font-bold text-[var(--bg)]">{it.key_date}</span>}
       <span className="flex flex-wrap items-center gap-1.5">
         <span className={cn('rounded-full px-2 py-0.5 text-[10px] font-bold', STATUS_TONE[it.status])}>{STATUS_LABEL[it.status]}</span>
         {it.creator ? <Avatar src={it.creator.avatar} name={it.creator.username} size={18} />
-          : it.collab_slot ? <span className="inline-flex items-center gap-1 rounded-full border border-dashed border-[var(--ink)] px-1.5 py-0.5 text-[10px] font-bold"><UserPlus className="size-3" />Creator</span> : null}
+          : it.collab_slot || it.creator_need ? <span className="inline-flex items-center gap-1 rounded-full border border-dashed border-[var(--ink)] px-1.5 py-0.5 text-[10px] font-bold"><UserPlus className="size-3" />Creator</span> : null}
       </span>
       {/* On its own line, so a narrow day column never clips it. */}
       {it.status === 'posted' && vs != null
