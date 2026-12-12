@@ -16,7 +16,7 @@ import { cn } from '@/lib/utils'
 import { depthApi, followJob, type AccountOverview, type Kpi, type Post, type PostQuery, type Range } from '@/services/ssDepth'
 import { ActionButton, AgentWaypoints, CardCarousel, Segmented, SelectMenu, StatusPill, type WaypointsApi } from '../../mf'
 import { Avatar, ErrorState, TypeBadge, Write } from '../../ui'
-import { motion } from 'motion/react'
+import { AnimatePresence, LayoutGroup, motion } from 'motion/react'
 import { Spark, CadenceChart, FormatBars, Gauge, Heatmap, RankBars, SplitBar, StackedArea, TimeScatter, ReportPoints, TrendArea, fmtDay, fmtNum, useNarrow, usePalette } from '../../depth/charts'
 import { Block, Delta, ExportMenu, KpiCard, OAuthTile, PostThumb, RangeControl, RangeSelect, SortTable, useRange, type Col } from '../../depth/kit'
 
@@ -51,10 +51,7 @@ export function AccountDepth({ next }: { next?: React.ReactNode } = {}) {
         </div>
       </div>
       <Overview range={range} q={ov} go={go} next={next} />
-      <Chapter title="Your posts"><TopPosts range={range} /><Content range={range} filter={filter} setFilter={setFilter} /></Chapter>
-      <Chapter title="When to post"><Timing range={range} /></Chapter>
-      <Chapter title="Your audience"><Audience range={range} /></Chapter>
-      <Chapter title="Against similar brands"><Benchmarks range={range} /></Chapter>
+      <PostGrid range={range} />
     </div>
   )
 }
@@ -127,38 +124,20 @@ function Overview({ range, q, go, next }: { range: Range; q: UseQueryResult<Acco
     <div className="grid gap-6">
       {/* Bento: followers big with its growth line, four KPIs beside it, the fifth next to what to do. */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <motion.div layout className="card flex flex-col gap-3 p-5 sm:col-span-2 lg:row-span-2">
+        <RidgeCard className="h-full min-h-[300px] sm:col-span-2 lg:row-span-2"><div className="flex h-full flex-col gap-3 p-5">
           <div className="flex items-start justify-between gap-2">
             <span className="text-[13px] font-semibold text-[var(--ink2)]">Followers</span>
             <Delta pct={d.kpis[0].delta_pct} />
           </div>
-          <b className="disp text-[44px] font-extrabold leading-none tabular-nums">{fmtNum(d.kpis[0].value)}</b>
+          <b className="disp text-[40px] font-extrabold leading-none tabular-nums">{fmtNum(d.kpis[0].value)}</b>
           {(net != null ? `${net >= 0 ? '+' : ''}${fmtNum(net)} in ${range === '12m' ? '12 months' : range.replace('d', ' days')}` : undefined) && <span className="text-[13px] font-semibold text-[var(--mute)]">{net != null ? `${net >= 0 ? '+' : ''}${fmtNum(net)} in ${range === '12m' ? '12 months' : range.replace('d', ' days')}` : undefined}</span>}
-          <div className="mt-auto">{fh.points.length >= 2 ? <ReportPoints data={fh.points} height={narrow ? 180 : 210} /> : <Spark data={d.kpis[0].spark} color="var(--ink)" height={90} />}</div>
-        </motion.div>
+          <div className="mt-auto">{fh.points.length >= 2 ? <ReportPoints data={fh.points} height={narrow ? 150 : 150} /> : <Spark data={d.kpis[0].spark} color="var(--ink)" height={90} />}</div>
+        </div></RidgeCard>
         {d.kpis.slice(1, 5).map((k) => <KpiCard key={k.key} k={k} />)}
         {d.kpis.slice(5).map((k) => <KpiCard key={k.key} k={k} />)}
         <div className="sm:col-span-2 lg:col-span-3">{next}</div>
       </div>
-      <div className="grid gap-6">
-
-        <Block expandable title="What lifts your reach"
-          action={<button type="button" onClick={() => router.push(`/planner/new?driver=${d.drivers[0]?.key ?? ''}`)}
-            className="text-[14px] font-semibold text-[var(--ink2)] underline-offset-4 hover:underline">Plan posts with this</button>}>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {d.drivers.filter((x) => !x.small_sample).slice(0, 4).map((x) => (
-              <LiftTile key={x.key} label={x.label} pct={x.lift_pct} n={x.n_with} active={open === x.key}
-                onClick={() => setOpen(open === x.key ? null : x.key)} />
-            ))}
-          </div>
-          {open && (
-            <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
-              {(d.drivers.find((x) => x.key === open)?.shortcodes || []).map((sc) => byCode.get(sc)).filter(Boolean).map((p) =>
-                <PostThumb key={p!.shortcode} post={p!} href={postHref(p!.shortcode)} />)}
-            </div>
-          )}
-        </Block>
-      </div>
+      <Glance d={d} byCode={byCode} range={range} />
 
 
     </div>
@@ -178,7 +157,7 @@ function TopPosts({ range }: { range: Range }) {
   const list = (which === 'Top 10' ? q.data?.top10 : q.data?.bottom10) || []
   const cur = list[Math.min(i, list.length - 1)]
   return (
-    <Block expandable title="Your best and worst posts"
+    <Block title="Your best and worst posts"
       right={<Segmented options={['Top 10', 'Bottom 10']} value={which} onChange={(v: string) => { setWhich(v as typeof which); setI(0) }} />}
 >
       {!q.data ? <Skeleton className="h-[320px] rounded-[22px]" /> : list.length < 3 ? <p className="text-[14px] text-[var(--mute)]">Fewer than three posts in this period.</p> : (
@@ -205,12 +184,103 @@ function TopPosts({ range }: { range: Range }) {
 
 /** Every post in the period, as a grid; a tap opens the post. */
 function PostGrid({ range }: { range: Range }) {
+  const [shown, setShown] = React.useState(12)
   const q = useQuery({ queryKey: ['ss', 'v2', 'account', 'posts', range, {}], queryFn: () => depthApi.account.posts({ range }), staleTime: 120_000, placeholderData: keepPreviousData })
   if (!q.data) return <Skeleton className="h-[320px] rounded-[28px]" />
+  const items = q.data.items
   return (
-    <Block expandable title={`All ${q.data.total} posts`}>
-      <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">{q.data.items.map((x) => <PostThumb key={x.shortcode} post={x} href={postHref(x.shortcode)} />)}</div>
-    </Block>
+    <section className="grid gap-4">
+      <h2 className="disp text-[24px] font-extrabold leading-tight">Your posts <span className="text-[var(--mute)]">{q.data.total}</span></h2>
+      <motion.div layout className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
+        {items.slice(0, shown).map((x) => <PostThumb key={x.shortcode} post={x} href={postHref(x.shortcode)} preview />)}
+      </motion.div>
+      {items.length > shown && (
+        <button type="button" onClick={() => setShown((n) => n + 12)} className="mx-auto h-10 rounded-full border border-[var(--line2)] px-5 text-[14px] font-semibold hover:bg-[var(--stage)]">
+          Show {Math.min(12, items.length - shown)} more
+        </button>
+      )}
+    </section>
+  )
+}
+
+/* ── At a glance: small versions of every analysis; any one opens to full size in place ── */
+
+type GTile = { id: string; title: string; mini: React.ReactNode; full: React.ReactNode }
+const SPRING = { type: 'spring' as const, stiffness: 300, damping: 32 }
+
+function Glance({ d, byCode, range }: { d: AccountOverview; byCode: Map<string, Post>; range: Range }) {
+  const router = useRouter()
+  const p = usePalette()
+  const [open, setOpen] = React.useState<string | null>(null)
+  const [lift, setLift] = React.useState<string | null>(null)
+  const timing = useQuery({ queryKey: ['ss', 'v2', 'account', 'timing', range], queryFn: () => depthApi.account.timing(range), staleTime: 120_000, placeholderData: keepPreviousData })
+  const aud = useQuery({ queryKey: ['ss', 'v2', 'account', 'audience', range], queryFn: () => depthApi.account.audience(range), staleTime: 120_000, placeholderData: keepPreviousData })
+  const bench = useQuery({ queryKey: ['ss', 'v2', 'account', 'benchmarks', range], queryFn: () => depthApi.account.benchmarks(range), staleTime: 300_000, placeholderData: keepPreviousData })
+  const posts = useQuery({ queryKey: ['ss', 'v2', 'account', 'posts', range], queryFn: () => depthApi.account.posts({ range }), staleTime: 120_000, placeholderData: keepPreviousData })
+  const drivers = d.drivers.filter((x) => !x.small_sample)
+  const slot = timing.data?.best_slots[0]
+  const pd = posts.data
+  const wait = <Skeleton className="h-[110px] rounded-2xl" />
+  const tiles: GTile[] = [
+    { id: 'lift', title: 'What lifts your reach',
+      mini: <ul className="grid gap-2">{drivers.slice(0, 3).map((x) => (
+        <li key={x.key} className="flex items-baseline gap-3"><b className={cn('w-[64px] shrink-0 text-[18px] font-extrabold tabular-nums', x.lift_pct < 0 && 'text-[#b42318] dark:text-[#ff8a80]')}>{x.lift_pct > 0 ? '+' : ''}{Math.round(x.lift_pct)}%</b>
+          <span className="truncate text-[13px] font-semibold text-[var(--ink2)]">{x.label}</span></li>))}</ul>,
+      full: <div className="grid gap-4">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{drivers.slice(0, 4).map((x) => <LiftTile key={x.key} label={x.label} pct={x.lift_pct} n={x.n_with} active={lift === x.key} onClick={() => setLift(lift === x.key ? null : x.key)} />)}</div>
+        {lift && <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">{(d.drivers.find((x) => x.key === lift)?.shortcodes || []).map((sc) => byCode.get(sc)).filter(Boolean).map((x) => <PostThumb key={x!.shortcode} post={x!} href={postHref(x!.shortcode)} preview />)}</div>}
+        <button type="button" onClick={() => router.push(`/planner/new?driver=${drivers[0]?.key ?? ''}`)} className="w-fit text-[14px] font-semibold underline-offset-4 hover:underline">Plan posts with this</button>
+      </div> },
+    { id: 'time', title: 'Best time to post',
+      mini: slot ? <div className="grid gap-1"><b className="disp text-[34px] font-extrabold leading-none">{WD[slot.weekday]} {hh(slot.hour)}</b>
+        <span className="text-[13px] font-semibold text-[var(--mute)]">{slot.avg_er}% engagement</span>
+        <div className="mt-2 flex gap-1.5">{(timing.data?.best_slots || []).slice(1).map((s, i) => <span key={i} className="chip !py-1">{WD[s.weekday]} {hh(s.hour)}</span>)}</div></div> : wait,
+      full: <Timing range={range} /> },
+    { id: 'formats', title: 'Formats',
+      mini: pd ? <FormatBars rows={pd.formats.map((x) => ({ type: x.type, value: x.avg_er }))} metric="Engagement" fmt={(v) => `${v}%`} onPick={() => setOpen('formats')} height={120} /> : wait,
+      full: pd ? <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+        <TimeScatter points={pd.scatter} onPick={(sc) => router.push(postHref(sc))} height={380} />
+        <div className="grid content-start gap-6">
+          <FormatBars rows={pd.formats.map((x) => ({ type: x.type, value: x.avg_er }))} metric="Engagement" fmt={(v) => `${v}%`} onPick={() => {}} height={170} />
+          <RankBars rows={pd.themes.map((t) => ({ key: t.theme, label: t.theme, value: t.avg_er, sub: `${t.n} posts` }))} fmt={(v) => `${v}%`} onPick={() => {}} />
+        </div></div> : wait },
+    { id: 'aud', title: 'Your audience',
+      mini: aud.data ? <div className="grid gap-3"><SplitBar parts={aud.data.comment_languages.map((l, i) => ({ label: l.lang, value: l.share, color: [p.ink, p.reel, p.carousel, p.neutral][i] || p.neutral }))} /></div> : wait,
+      full: <Audience range={range} /> },
+    { id: 'bench', title: 'Against similar brands',
+      mini: bench.data ? <div className="grid gap-3"><p className="line-clamp-3 text-[16px] font-bold leading-snug">{bench.data.rank_line}</p>
+        <div className="flex flex-wrap gap-1.5">{bench.data.gauges.slice(0, 2).map((g) => <span key={g.key} className="chip !py-1">{g.label || g.key} {g.percentile ?? '–'}th</span>)}</div></div> : wait,
+      full: <Benchmarks range={range} /> },
+    { id: 'best', title: 'Best and worst posts',
+      mini: pd ? <div className="grid grid-cols-3 gap-2">{pd.top10.slice(0, 3).map((x) => <PostThumb key={x.shortcode} post={x} href={postHref(x.shortcode)} preview />)}</div> : wait,
+      full: <TopPosts range={range} /> },
+  ]
+  return (
+    <LayoutGroup>
+      <div className="grid grid-flow-row-dense grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {tiles.map((t) => {
+          const on = open === t.id
+          return (
+            <motion.section layout transition={SPRING} key={t.id} className={cn('card overflow-hidden p-5', on && 'col-span-full')}>
+              <motion.header layout="position" className="flex items-center justify-between gap-2">
+                <h3 className="text-[15px] font-bold">{t.title}</h3>
+                <button type="button" onClick={() => setOpen(on ? null : t.id)} aria-label={on ? 'Make smaller' : 'Open'} aria-expanded={on}
+                  className="grid size-8 place-items-center rounded-full text-[var(--mute)] transition-colors hover:bg-[var(--stage)] hover:text-[var(--ink)]">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                    {on ? <path d="M9 4v5H4M15 20v-5h5M9 9 4 4M15 15l5 5" /> : <path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6" />}
+                  </svg>
+                </button>
+              </motion.header>
+              <AnimatePresence mode="popLayout" initial={false}>
+                {on
+                  ? <motion.div key="full" layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.25, delay: 0.1 }} className="mt-5">{t.full}</motion.div>
+                  : <motion.div key="mini" layout initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="mt-4 min-h-[110px] cursor-pointer" onClick={() => setOpen(t.id)}>{t.mini}</motion.div>}
+              </AnimatePresence>
+            </motion.section>
+          )
+        })}
+      </div>
+    </LayoutGroup>
   )
 }
 
@@ -253,24 +323,24 @@ function Content({ range, filter, setFilter }: { range: Range; filter: Partial<P
 
       {!q.data ? <Skeleton className="h-[420px] rounded-[28px]" /> : q.isError || !d ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : (
         <>
-          <Block expandable title={`${d.total} posts`} line={d.total ? undefined : 'No posts match these filters in this period.'}>
+          <Block title={`${d.total} posts`} line={d.total ? undefined : 'No posts match these filters in this period.'}>
             {view === 'Table'
               ? <div className="max-h-[560px] overflow-y-auto"><SortTable rows={d.items} cols={cols} rowKey={(r) => r.shortcode} onRow={(r) => router.push(postHref(r.shortcode))} initial={{ key: 'posted_at', dir: -1 }} /></div>
               : <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">{d.items.map((x) => <PostThumb key={x.shortcode} post={x} href={postHref(x.shortcode)} />)}</div>}
           </Block>
 
           <div className="grid items-start gap-6 lg:grid-cols-[1.4fr_1fr]">
-            <Block expandable title="When you post, and how it lands">
+            <Block title="When you post, and how it lands">
               <TimeScatter points={d.scatter} onPick={(sc) => router.push(postHref(sc))} height={narrow ? 280 : 440} />
             </Block>
             <div className="grid gap-6">
-              <Block expandable title="Formats">
+              <Block title="Formats">
                 <div className="grid gap-4 sm:grid-cols-2 sm:gap-2">
                   <FormatBars rows={d.formats.map((x) => ({ type: x.type, value: x.avg_er }))} metric="Engagement" fmt={(v) => `${v}%`} onPick={(t) => f('type', t)} height={170} />
                   <FormatBars rows={d.formats.map((x) => ({ type: x.type, value: x.n }))} metric="Posts" fmt={(v) => String(v)} onPick={(t) => f('type', t)} height={170} />
                 </div>
               </Block>
-              <Block expandable title="Themes">
+              <Block title="Themes">
                 <RankBars rows={d.themes.map((t) => ({ key: t.theme, label: t.theme, value: t.avg_er, sub: `${t.n} posts` }))} fmt={(v) => `${v}%`}
                   onPick={(t) => f('theme', t)} />
               </Block>
@@ -301,15 +371,15 @@ function Timing({ range }: { range: Range }) {
           </div>
         ))}
       </div>
-      <Block expandable title="When your audience engages"
+      <Block title="When your audience engages"
         action={<button type="button" onClick={() => router.push('/planner/new?slots=best')} className="text-[14px] font-semibold text-[var(--ink2)] underline-offset-4 hover:underline">Plan posts in these slots</button>}>
         <Heatmap grid={d.heatmap} counts={d.counts} best={d.best_slots} />
       </Block>
       <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
-        <Block expandable title="Cadence">
+        <Block title="Cadence">
           <CadenceChart rows={d.cadence} />
         </Block>
-        <Block expandable title="Longest gaps">
+        <Block title="Longest gaps">
           <ul className="grid gap-2">
             {d.gap_days.map((g) => (
               <li key={g.from} className="flex items-center justify-between rounded-2xl bg-[var(--stage)] px-4 py-3">
@@ -337,22 +407,22 @@ function Audience({ range }: { range: Range }) {
   return (
     <div className="grid gap-6">
       <div className="grid gap-6 lg:grid-cols-[1fr_1.4fr]">
-        <Block expandable title="Comment languages">
+        <Block title="Comment languages">
           <SplitBar parts={d.comment_languages.map((l, i) => ({ label: l.lang, value: l.share, color: [p.ink, p.reel, p.carousel, p.neutral][i] || p.neutral }))} />
         </Block>
-        <Block expandable title="Sentiment over time">
+        <Block title="Sentiment over time">
           <StackedArea rows={d.sentiment_over_time} keys={[{ key: 'pos', label: 'Positive', color: p.good }, { key: 'neu', label: 'Neutral', color: p.neutral }, { key: 'neg', label: 'Negative', color: p.bad }]} />
         </Block>
       </div>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">{d.oauth.map((o) => <OAuthTile key={o.key} label={o.label} />)}</div>
       <div className="grid gap-6 lg:grid-cols-3">
-        <Block expandable title="Top commenters">
+        <Block title="Top commenters">
           <ol className="grid gap-2">{d.top_commenters.map((c, i) => (
             <li key={c.username} className="flex items-center gap-3"><span className="w-5 text-[12px] font-bold text-[var(--mute)]">{i + 1}</span>
               <Avatar name={c.username} size={30} /><span className="min-w-0 flex-1 truncate text-[14px] font-semibold">@{c.username}</span><b className="tabular-nums">{c.comments}</b></li>))}
           </ol>
         </Block>
-        <Block expandable title="Creators you tagged"
+        <Block title="Creators you tagged"
           action={<button type="button" onClick={() => router.push('/match?like=tagged')} className="text-[14px] font-semibold text-[var(--ink2)] underline-offset-4 hover:underline">Find more like them</button>}>
           <ul className="grid gap-2">{d.tagged_creators.map((c) => (
             <li key={c.username} className="flex items-center gap-3"><Avatar src={c.avatar} name={c.username} size={34} />
@@ -361,7 +431,7 @@ function Audience({ range }: { range: Range }) {
               {c.in_our_db && <span className="chip l !py-1">In our DB</span>}</li>))}
           </ul>
         </Block>
-        <Block expandable title="Hashtags">
+        <Block title="Hashtags">
           <SortTable dense rows={d.hashtags} rowKey={(r) => r.tag} initial={{ key: 'er', dir: -1 }} cols={[
             { key: 'tag', label: 'Tag', render: (r) => <span className="font-semibold">{r.tag}</span> },
             { key: 'posts', label: 'Posts', align: 'right', render: (r) => r.posts, sort: (r) => r.posts },
@@ -392,7 +462,7 @@ function Benchmarks({ range }: { range: Range }) {
           <div key={g.key} className="card p-5"><Gauge rankLine={g.rank_line} percentile={g.percentile} label={g.label || g.key} value={f(g.key, g.value)} median={f(g.key, g.peer_median)} /></div>
         ))}
       </div>
-      <Block expandable title="Similar brands">
+      <Block title="Similar brands">
         <SortTable rows={d.peers} rowKey={(r) => r.username} initial={{ key: 'er', dir: -1 }} cols={[
           { key: 'brand', label: 'Brand', render: (r) => (
             <span className={cn('flex items-center gap-3', r.is_you && 'font-bold')}><Avatar src={r.logo} name={r.full_name} size={30} />

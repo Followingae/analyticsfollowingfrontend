@@ -223,7 +223,7 @@ export function SortTable<T>({ rows, cols, rowKey, onRow, initial, dense }: {
 const TYPE_LABEL = { reel: 'Reel', carousel: 'Carousel', post: 'Post' } as const
 
 /** A post thumbnail that tilts toward the pointer (hovercard), opening its deep dive. */
-export function PostThumb({ post, href, metric = 'er', className }: { post: Post; href: string; metric?: 'er' | 'views'; className?: string }) {
+export function PostThumb({ post, href, metric = 'er', className, preview }: { post: Post; href: string; metric?: 'er' | 'views'; className?: string; preview?: boolean }) {
   const ref = React.useRef<HTMLAnchorElement>(null)
   const move = (e: React.PointerEvent) => {
     const el = ref.current; if (!el || e.pointerType !== 'mouse') return
@@ -239,6 +239,15 @@ export function PostThumb({ post, href, metric = 'er', className }: { post: Post
       <span className="absolute bottom-2 left-2 rounded-full bg-black/70 px-2.5 py-1 text-[12px] font-bold text-white tabular-nums backdrop-blur">
         {metric === 'views' && post.views != null ? `${fmtNum(post.views)} views` : `${fmtPct(post.er_pct)}`}
       </span>
+      {preview && (
+        <span className="absolute inset-0 flex flex-col justify-end gap-2 bg-gradient-to-t from-black/85 via-black/40 to-transparent p-3 text-white opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100">
+          <span className="line-clamp-2 text-[12px] font-semibold leading-snug">{post.caption}</span>
+          <span className="flex gap-3 text-[12px] font-bold tabular-nums">
+            <span>{fmtNum(post.likes)} likes</span><span>{fmtNum(post.comments)} comments</span>{post.views != null && <span>{fmtNum(post.views)} views</span>}
+          </span>
+          <span className="w-fit rounded-full bg-white px-3 py-1 text-[12px] font-bold text-black">View post</span>
+        </span>
+      )}
     </Link>
   )
 }
