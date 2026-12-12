@@ -8,7 +8,7 @@
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowRight, Users } from 'lucide-react'
-import { dirhams, ssRaw, ssApi } from '@/services/ssApi'
+import { dirhams, ssRaw } from '@/services/ssApi'
 import { cn } from '@/lib/utils'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { ActionButton, ssToast } from '../../mf'
@@ -16,7 +16,7 @@ import { Avatar } from '../../ui'
 import { fmtNum } from '../../depth/charts'
 
 export interface ShortlistCreator {
-  handle: string; name: string | null; avatar_url: string | null; followers: number | null; engagement_rate: number | null
+  profile_id: string; handle: string; name: string | null; avatar_url: string | null; followers: number | null; engagement_rate: number | null
   country: string | null; niches: string[]; why: string; price_from_aed_cents: number | null
   sample_posts?: { thumb?: string | null; url?: string | null }[]
 }
@@ -25,6 +25,8 @@ export interface Shortlist { need: string; reason: string; creators: ShortlistCr
 export const shortlistApi = {
   get: (b: { need: string; niche?: string; country?: string; formats?: string[]; count?: number; exclude?: string[] }) =>
     ssRaw('/ss/shortlist', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }) as Promise<Shortlist>,
+  pricing: (b: { need: string; profile_ids: string[]; formats?: string[]; note?: string }) =>
+    ssRaw('/ss/shortlist/pricing', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }) as Promise<unknown>,
 }
 
 const dirham = (cents: number) => dirhams(cents)
@@ -100,7 +102,8 @@ function IdeaShortlistSheet({ open, onOpenChange, data }: { open: boolean; onOpe
           <ActionButton label={`Get pricing for ${picked.length} creator${picked.length === 1 ? '' : 's'}`} busyLabel="Sending" doneLabel="Sent" tone="lime"
             onAction={async () => {
               if (!picked.length) { ssToast('Pick at least one creator'); return }
-              await ssApi.upsell('pricing_request', { handles: picked, need: data.need })
+              const ids = data.creators.filter((c) => picked.includes(c.handle)).map((c) => c.profile_id).slice(0, 12)
+              await shortlistApi.pricing({ need: data.need, profile_ids: ids })
               ssToast('Our team will send prices for these creators')
             }} />
           <span className="text-[12px] text-[var(--mute)]">Our team confirms availability and sends one price per creator. No credits used.</span>
