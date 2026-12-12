@@ -19,7 +19,8 @@ import { compactNum, ssApi, ssRaw, SsCreditsError, type AccountStatus } from '@/
 import { FX_FINDINGS, sellApi, type Findings } from '@/services/ssSell'
 import { FindingCard, ShortlistSheet, FX_SHORTLIST } from '../../sell'
 import { Avatar, Icon, Write, handleSsError, useSsInvalidate } from '../../ui'
-import { ActionButton } from '../../mf'
+import { ActionButton, StatusPill } from '../../mf'
+import { HandleSearch, useHandleLookup } from './HandleSearch'
 import { CreditCost } from '../../credits'
 import { handleError } from '../AccountModule'
 
@@ -38,94 +39,94 @@ export function reviewStatus(state: string): AccountStatus | null {
   }
 }
 
-/* ── frame shared by every not-yet-connected state ─────────────────────── */
+/* ── the connect stage ─────────────────────────────────────────────────── */
 
-function Frame({ children, aside }: { children: React.ReactNode; aside: React.ReactNode }) {
+const WHAT_YOU_GET = [
+  ['spark', 'Findings a strategist would give you'],
+  ['clock', 'Your best day and hour to post'],
+  ['chart', 'What lifts your reach, measured'],
+] as const
+
+function Stage({ children }: { children: React.ReactNode }) {
   return (
-    <section className="stage grid items-center gap-6 p-4 sm:p-8 lg:grid-cols-[minmax(0,440px)_minmax(0,1fr)] lg:gap-10">
-      <div className="grid justify-items-start gap-4 rounded-[28px] border border-[var(--line)] bg-[var(--bg)] p-7 sm:p-8">{children}</div>
-      <div className="grid gap-3">{aside}</div>
+    <section className="stage relative grid min-h-[560px] place-items-center overflow-hidden px-5 py-14 sm:px-10">
+      <div className="grid w-full max-w-[680px] justify-items-center gap-6 text-center">{children}</div>
     </section>
   )
 }
 
-const WHAT_YOU_GET = [
-  ['spark', 'Findings a strategist would give you', 'What to post more of, when, and where creators would lift you most.'],
-  ['clock', 'Your best time to post', 'Day and hour, Dubai time, from your own engagement.'],
-  ['chart', 'What lifts your reach', 'Formats, captions and collabs, measured against your own posts.'],
-] as const
-
-function WhatYouGet({ dim }: { dim?: boolean }) {
+function Promise3() {
   return (
-    <>
-      {WHAT_YOU_GET.map(([icon, t, l], i) => (
-        <div key={t} className={cn('flex items-start gap-4 rounded-[24px] p-5', i === 0 ? 'bg-[var(--lime2)]' : 'bg-[var(--bg)]', dim && 'opacity-60')}>
-          <span className="grid size-10 flex-none place-items-center rounded-xl border border-[var(--line)] bg-[var(--bg)]"><Icon name={icon} /></span>
-          <div><div className="text-[16px] font-semibold">{t}</div><div className="text-[14px] text-[var(--ink2)]">{l}</div></div>
-        </div>
+    <ul className="mt-2 flex flex-wrap justify-center gap-2">
+      {WHAT_YOU_GET.map(([icon, t]) => (
+        <li key={t} className="flex items-center gap-2 rounded-full bg-[var(--bg)] px-4 py-2 text-[14px] font-semibold"><Icon name={icon} className="!size-4" />{t}</li>
       ))}
-    </>
+    </ul>
   )
 }
 
-function HandleField({ value, onChange, err }: { value: string; onChange: (v: string) => void; err: string | null }) {
-  return (
-    <label className="grid w-full gap-1.5 text-[13px] font-semibold text-[var(--mute)]">
-      Your Instagram handle
-      <span className={cn('flex h-12 items-center rounded-full border px-4 text-[16px] text-[var(--ink)] focus-within:border-[var(--ink)]', err ? 'border-[#d4483b]' : 'border-[var(--line)]')}>
-        <span className="text-[var(--mute)]">@</span>
-        <input data-ig-handle value={value} aria-invalid={!!err} onChange={(e) => onChange(e.target.value.replace(/^@/, '').trim().toLowerCase())} placeholder="yourbrand"
-          className="h-full w-full bg-transparent pl-1 outline-none" autoCapitalize="off" autoCorrect="off" spellCheck={false} />
-      </span>
-      {err && <span role="alert" className="text-[13px] font-semibold text-[#d4483b]">{err}</span>}
-    </label>
-  )
-}
-
-/** Not connected, wrong handle, private, read failed and out of credits: one form, the right words. */
+/** Not connected, wrong handle, private, read failed and out of credits: one stage, the right words. */
 export function ConnectScreen({ status, onChanged, review }: { status: AccountStatus; onChanged: () => void; review?: string | null }) {
   const reason = status.state === 'failed' ? status.reason || 'read_failed' : null
-  const [handle, setHandle] = React.useState(reason === 'read_failed' ? '' : status.username || '')
+  const [handle, setHandle] = React.useState(reason && reason !== 'read_failed' ? status.username || '' : '')
+  const [picked, setPicked] = React.useState<string | null>(reason === 'read_failed' ? status.username || null : null)
   const [err, setErr] = React.useState<string | null>(null)
   const [short, setShort] = React.useState<SsCreditsError | null>(review === 'out_of_credits' ? new SsCreditsError('Not enough credits', 80, 12) : null)
   const invalidate = useSsInvalidate()
+  const matches = useHandleLookup(handle)
+  const target = picked || handle
+  const preview = matches.find((m) => m.handle === target)
 
-  const connect = async (h: string) => {
-    const bad = handleError(h)
+  const connect = async () => {
+    const bad = handleError(target)
     if (bad) { setErr(bad); throw new Error('handle') }
     if (review) return
-    try { await ssApi.account.connect(h) } catch (e) { handleSsError(e, setShort) }
+    try { await ssApi.account.connect(target) } catch (e) { handleSsError(e, setShort) }
     onChanged(); invalidate()
   }
 
-  const head = short ? { icon: 'coins', title: 'You are out of credits', line: `Reading an account needs ${short.required || 'more'} credits and you have ${short.balance}. Top up and it starts straight away.` }
+  const notice = short ? { icon: 'coins', title: 'You are out of credits', line: `Reading an account needs ${short.required || 'more'} credits and you have ${short.balance}. Top up and it starts straight away.` }
     : reason === 'not_found' ? { icon: 'alert', title: `We could not find @${status.username}`, line: 'Check the spelling. Handles use letters, numbers, dots and underscores, with no spaces.' }
-      : reason === 'private' ? { icon: 'lock', title: `@${status.username} is private`, line: 'We read public posts only. Switch the account to public in Instagram settings, then try again. Business and Creator accounts work best.' }
+      : reason === 'private' ? { icon: 'lock', title: `@${status.username} is private`, line: 'We read public posts only. Switch the account to public in Instagram, then read it again.' }
         : reason === 'read_failed' ? { icon: 'refresh', title: 'We could not read your posts just now', line: `Instagram did not answer for @${status.username}. Nothing was charged. Try again in a few minutes.` }
-          : { icon: 'ig', title: 'Connect your Instagram', line: 'Your first report is free. It takes 30 seconds to start and a few minutes to read your posts.' }
+          : null
 
   return (
-    <Frame aside={<WhatYouGet dim />}>
-      <span className={cn('grid size-14 place-items-center rounded-2xl border border-[var(--line)]', (reason || short) && 'bg-[var(--stage)]')}><Icon name={head.icon} /></span>
-      <h3 className="text-[28px] font-bold leading-[1.1]">{head.title}</h3>
-      <p className="-mt-1 text-[15px] text-[var(--ink2)]">{head.line}</p>
-      {short ? (
-        <CreditCost n={short.required} state="short" balance={short.balance} />
-      ) : reason === 'read_failed' ? (
-        <div className="flex flex-wrap gap-2">
-          <Write><ActionButton label="Try again" busyLabel="Starting" doneLabel="Reading" icon="check" resetAfter={0} onAction={() => connect(status.username || '')} /></Write>
-          <button type="button" className="chip" onClick={() => setHandle(' ')}>Use a different handle</button>
+    <Stage>
+      {notice ? (
+        <div role="status" className="flex w-full items-start gap-4 rounded-[22px] bg-[var(--bg)] p-5 text-left">
+          <span className="grid size-10 flex-none place-items-center rounded-xl bg-[var(--stage)]"><Icon name={notice.icon} /></span>
+          <div><div className="text-[17px] font-semibold">{notice.title}</div><div className="text-[14px] text-[var(--ink2)]">{notice.line}</div></div>
         </div>
-      ) : null}
-      {!short && (reason !== 'read_failed' || handle) && (
-        <>
-          <HandleField value={handle.trim()} onChange={(v) => { setHandle(v); setErr(null) }} err={err} />
-          <Write><ActionButton label={reason ? 'Try this handle' : 'Connect Instagram'} busyLabel="Connecting" doneLabel="Reading" icon="check" resetAfter={0}
-            onAction={() => connect(handle.trim())} /></Write>
-        </>
+      ) : (
+        <span className="rounded-full bg-[var(--lime)] px-4 py-1.5 text-[13px] font-bold text-[var(--ink)]">Your first report is free</span>
       )}
-      <p className="text-[13px] text-[var(--mute)]">Read-only, from your public profile. We never post.</p>
-    </Frame>
+      <h2 className="disp text-[40px] font-extrabold leading-[1.02] tracking-[-.02em] sm:text-[56px]">See what actually lifts your Instagram</h2>
+      <p className="max-w-[46ch] text-[17px] text-[var(--ink2)]">Type your handle. We read your public posts, never post, and never ask for a password.</p>
+
+      {!short && (
+        <div className="grid min-h-[72px] w-full place-items-start justify-center">
+          <HandleSearch value={handle} matches={matches}
+            onChange={(v) => { setHandle(v); setPicked(null); setErr(null) }}
+            onPick={(h) => { setPicked(h); setErr(null) }} />
+        </div>
+      )}
+      {err && <p role="alert" className="-mt-3 text-[14px] font-semibold text-[#b3261e]">{err}</p>}
+
+      {short ? <CreditCost n={short.required} state="short" balance={short.balance} />
+        : picked ? (
+          <div className="flex w-full max-w-[440px] items-center gap-4 rounded-[22px] bg-[var(--bg)] p-4 text-left">
+            <Avatar src={preview?.avatar_url} name={target} size={52} />
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-[16px] font-semibold">{preview?.name || `@${target}`}</div>
+              <div className="truncate text-[13px] text-[var(--ink2)]">@{target}{preview?.followers != null && <> · {compactNum(preview.followers)} followers</>}</div>
+            </div>
+            <Write><ActionButton label="Read it" busyLabel="Connecting" doneLabel="Reading" icon="check" resetAfter={0} size={48} onAction={connect} /></Write>
+          </div>
+        ) : null}
+
+      <Promise3 />
+    </Stage>
   )
 }
 
@@ -133,24 +134,21 @@ export function ConnectScreen({ status, onChanged, review }: { status: AccountSt
 export function ReadingScreen({ status }: { status: AccountStatus }) {
   const total = status.posts_total || 60
   const read = Math.min(status.posts_read || 0, total)
-  const pct = Math.max(6, Math.round((read / total) * 100))
   const steps = [['Found @' + status.username, true], [`Reading posts, ${read} of ${total}`, read > 0], ['Working out your findings', read >= total]] as const
   return (
-    <Frame aside={<WhatYouGet dim />}>
-      <Avatar src={status.avatar} name={status.username || 'ig'} size={56} />
-      <h3 className="text-[28px] font-bold leading-[1.1]">Reading @{status.username}</h3>
-      <p className="-mt-1 text-[15px] text-[var(--ink2)]">This takes a few minutes. You can leave this page; we email you when the report is ready.</p>
-      <div className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--stage)]" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-        <div className="h-full rounded-full bg-[var(--ink)] transition-[width] duration-700" style={{ width: `${pct}%` }} />
-      </div>
-      <ol className="grid gap-2 text-[14px]">
+    <Stage>
+      <div className="animate-in fade-in zoom-in-95 duration-500"><Avatar src={status.avatar} name={status.username || 'ig'} size={88} /></div>
+      <h2 className="disp text-[40px] font-extrabold leading-[1.02] tracking-[-.02em] sm:text-[52px]">Reading @{status.username}</h2>
+      <p className="max-w-[46ch] text-[17px] text-[var(--ink2)]">A few minutes. You can leave this page; we email you when your findings are ready.</p>
+      <StatusPill state="busy" total={total} left={Math.max(0, total - read)} />
+      <ol className="grid gap-2 text-left text-[15px]">
         {steps.map(([t, done]) => (
-          <li key={t} className={cn('flex items-center gap-3', !done && 'text-[var(--mute)]')}>
-            <span className={cn('grid size-6 place-items-center rounded-full border', done ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--bg)]' : 'border-[var(--line2)]')}>{done && <Icon name="check" className="!size-3.5" />}</span>{t}
+          <li key={t} className={cn('flex items-center gap-3', !done && 'text-[var(--ink2)]')}>
+            <span className={cn('grid size-6 place-items-center rounded-full border', done ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--bg)]' : 'border-[var(--line2)] bg-[var(--bg)]')}>{done && <Icon name="check" className="!size-3.5" />}</span>{t}
           </li>
         ))}
       </ol>
-    </Frame>
+    </Stage>
   )
 }
 
@@ -162,6 +160,7 @@ export function ConnectedBar({ status, onChanged, review }: { status: AccountSta
   const [err, setErr] = React.useState<string | null>(null)
   const invalidate = useSsInvalidate()
   const done = () => { setConfirm(null); onChanged(); invalidate() }
+  const nextMatches = useHandleLookup(next)
 
   return (
     <div className="mb-6 flex flex-wrap items-center gap-3 rounded-[22px] border border-[var(--line)] bg-[var(--bg)] px-4 py-3">
@@ -200,7 +199,8 @@ export function ConnectedBar({ status, onChanged, review }: { status: AccountSta
             <AlertDialogHeader>
               <AlertDialogTitle>Change the connected account</AlertDialogTitle>
               <AlertDialogDescription>The new account replaces @{status.username}. We read it from scratch, which takes a few minutes.</AlertDialogDescription>
-              <div className="pt-2"><HandleField value={next} onChange={(v) => { setNext(v); setErr(null) }} err={err} /></div>
+              <div className="grid min-h-[64px] place-items-center pt-2"><HandleSearch value={next} matches={nextMatches} width={340} placeholder="New Instagram handle" onChange={(v) => { setNext(v); setErr(null) }} onPick={(h) => { setNext(h); setErr(null) }} /></div>
+              {err && <p role="alert" className="text-[13px] font-semibold text-[#b3261e]">{err}</p>}
             </AlertDialogHeader>
           )}
           <AlertDialogFooter>

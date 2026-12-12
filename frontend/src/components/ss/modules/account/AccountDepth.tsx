@@ -194,7 +194,7 @@ function TopPosts({ range, onAll }: { range: Range; onAll: () => void }) {
                   <div key={l} className="rounded-2xl bg-[var(--stage)] p-3"><div className="text-[12px] text-[var(--mute)]">{l}</div><b className="text-[20px] tabular-nums">{v}</b></div>
                 ))}
               </div>
-              <div><ActionButton label="Open this post" busyLabel="Opening" doneLabel="Opening" resetAfter={1} onAction={() => router.push(postHref(cur.shortcode))} /></div>
+              <div className="w-fit min-w-[170px] whitespace-nowrap"><ActionButton className="block w-full" label="Open this post" busyLabel="Opening" doneLabel="Opening" resetAfter={1} onAction={() => router.push(postHref(cur.shortcode))} /></div>
             </div>
           )}
         </div>

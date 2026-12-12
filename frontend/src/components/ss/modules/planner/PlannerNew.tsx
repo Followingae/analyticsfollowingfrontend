@@ -23,9 +23,11 @@ import { Crumbs } from '../../depth/kit'
 import { useNarrow } from '../../depth/charts'
 import { FormatDot } from './bits'
 import { SetupPreview } from './SetupPreview'
+import { StepAudience, StepMoments, StepRegions, StepSelling } from './SetupSteps'
+import type { Detected, KeyDate } from '@/services/ssPlanner'
 import { CreditCost } from '../../credits'
 
-const STEPS = ['Period', 'Goals', 'What you sell', 'Offers', 'Audience', 'Key dates', 'Formats', 'Brand voice', 'What worked', 'Creators', 'Review'] as const
+const STEPS = ['Period', 'Countries', 'Moments', 'What you sell', 'Goals', 'Audience', 'Formats', 'Brand voice', 'What worked', 'Creators', 'Review'] as const
 const GOAL_INFO: Record<Goal, { icon: typeof Rocket; label: string; line: string }> = {
   awareness: { icon: Megaphone, label: 'Awareness', line: 'More people seeing the brand' },
   launches: { icon: Rocket, label: 'Launches', line: 'New products and menus' },
@@ -44,9 +46,11 @@ function monthStarts() {
   return [...new Set(out)]
 }
 
-export function PlannerNew() {
+export function PlannerNew({ review }: { review?: { step: string; extra?: string } } = {}) {
   const q = typeof window === 'undefined' ? new URLSearchParams() : new URLSearchParams(window.location.search)
-  const [step, setStep] = React.useState(() => Math.max(0, STEPS.indexOf((q.get('step') || 'Period') as typeof STEPS[number])))
+  if (review?.extra === 'credits') q.set('state', 'credits')
+  if (review?.extra === 'noig') q.set('scene', 'noig')
+  const [step, setStep] = React.useState(() => Math.max(0, STEPS.indexOf((review?.step || q.get('step') || 'Period') as typeof STEPS[number])))
   const [s, setS] = React.useState<Setup>(() => ({
     period: 'quarter', start: monthStarts()[0], goals: ['awareness', 'sales'], key_dates: [],
     cadence: { reel: 3, carousel: 1, post: 1, story: 3 },
@@ -58,6 +62,10 @@ export function PlannerNew() {
   React.useEffect(() => { setS((x) => ({ ...x, voice: { ...x.voice, inspiration: why ? (q.get('like') ? `More posts like ${q.get('like')}: ${why}` : why) : undefined } })) }, [why]) // eslint-disable-line react-hooks/exhaustive-deps
   const [jobId, setJobId] = React.useState<string | null>(null)
   const [maxStep, setMaxStep] = React.useState(0)
+  const [found, setFound] = React.useState<KeyDate[] | null>(null)
+  const [det, setDet] = React.useState<Detected | null>(null)
+  const [picked, setPicked] = React.useState<string[]>([])
+  React.useEffect(() => setFound(null), [s.start, s.period, s.brief.countries.join(',')])
   React.useEffect(() => setMaxStep((m) => Math.max(m, step)), [step])
   const defaults = useQuery({ queryKey: ['ss', 'planner', 'defaults', s.period, s.start], queryFn: () => plannerApi.defaults(s.period, s.start), staleTime: 300_000 })
   /* Key dates start ticked once they load for the chosen window. */
@@ -78,10 +86,10 @@ export function PlannerNew() {
     setJobId(r.job_id)
   }
   /* Dev only: ?go=1 starts the run straight away, so the live drafting can be screenshotted. */
-  React.useEffect(() => { if (fixturesOn() && q.get('go') === '1' && !jobId) void start() }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => { if (fixturesOn() && (q.get('go') === '1' || review?.extra === 'go' || review?.extra === 'fail') && !jobId) void start() }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (jobId) return <Generating jobId={jobId} setup={s} />
-  if (defaults.data?.connected === false || q.get('state') === 'no-instagram') return <NotConnected />
+  if (jobId) return <Generating jobId={jobId} setup={s} forceFail={review?.extra === 'fail'} />
+  if (q.get('state') === 'no-instagram') return <NotConnected />
   const cost = defaults.data?.costs?.[s.period] ?? { month: 40, quarter: 100, year: 300 }[s.period]
   const last = step === STEPS.length - 1
   return (
@@ -121,11 +129,11 @@ export function PlannerNew() {
           <div className="h-1.5 overflow-hidden rounded-full bg-[var(--line)] lg:hidden"><div className="h-full rounded-full bg-[var(--ink)] transition-all duration-500" style={{ width: `${((step + 1) / STEPS.length) * 100}%` }} /></div>
           <section key={step} className="card grid min-h-[560px] content-start gap-6 p-5 sm:p-8 animate-in fade-in slide-in-from-right-3 duration-300 motion-reduce:animate-none">
             {step === 0 && <StepPeriod s={s} setS={setS} cost={cost} end={defaults.data?.end} dates={defaults.data?.key_dates ?? []} />}
-            {step === 1 && <StepGoals s={s} setS={setS} />}
-            {step === 2 && <StepSell s={s} setS={setS} themes={defaults.data?.what_worked?.themes ?? []} />}
-            {step === 3 && <StepOffers s={s} setS={setS} />}
-            {step === 4 && <StepAudience s={s} setS={setS} />}
-            {step === 5 && <StepDates s={s} setS={setS} loading={defaults.isLoading} />}
+            {step === 1 && <StepRegions s={s} setS={setS} />}
+            {step === 2 && <StepMoments s={s} setS={setS} end={defaults.data?.end} found={found} setFound={setFound} />}
+            {step === 3 && <StepSelling s={s} setS={setS} det={det} setDet={setDet} picked={picked} setPicked={setPicked} />}
+            {step === 4 && <StepGoals s={s} setS={setS} />}
+            {step === 5 && <StepAudience s={s} setS={setS} det={det} />}
             {step === 6 && <StepFormats s={s} setS={setS} bestLine={defaults.data?.best_line ?? null} best={defaults.data?.cadence_best} />}
             {step === 7 && <StepVoice s={s} setS={setS} tones={defaults.data?.tones ?? []} />}
             {step === 8 && <StepWorked s={s} setS={setS} w={defaults.data?.what_worked ?? null} loading={defaults.isLoading} />}
@@ -136,7 +144,7 @@ export function PlannerNew() {
             {step > 0 ? <button type="button" onClick={() => setStep((n) => Math.max(0, n - 1))}
               className="h-11 rounded-full px-4 text-[14px] font-semibold text-[var(--ink2)] hover:text-[var(--ink)]">Back</button> : <span />}
             {!last && <ActionButton label={`Next: ${STEPS[step + 1]}`} busyLabel="Next" doneLabel="Next" resetAfter={0.2}
-              onAction={() => { if (step === 1 && !s.goals.length) { ssToast('Pick at least one goal'); return } setStep((n) => Math.min(STEPS.length - 1, n + 1)) }} />}
+              onAction={() => { if (step === 4 && !s.goals.length) { ssToast('Pick at least one goal'); return } if (step === 1 && !s.brief.countries.length) { ssToast('Pick at least one country'); return } setStep((n) => Math.min(STEPS.length - 1, n + 1)) }} />}
           </footer>
         </div>
 
@@ -221,46 +229,6 @@ function StepGoals({ s, setS }: StepProps) {
   )
 }
 
-function StepDates({ s, setS, loading }: StepProps & { loading: boolean }) {
-  const { data } = useQuery({ queryKey: ['ss', 'planner', 'kd-all', s.start], queryFn: () => plannerApi.keyDates(s.start, addDays(s.start, 365)), staleTime: 300_000 })
-  const [d, setD] = React.useState(''); const [n, setN] = React.useState('')
-  const inPlan = (data?.items || []).filter((k) => s.key_dates.some((x) => x.date === k.date) || true)
-  const on = (date: string) => s.key_dates.some((x) => x.date === date)
-  const toggle = (date: string, name: string) => setS((x) => ({ ...x, key_dates: on(date) ? x.key_dates.filter((y) => y.date !== date) : [...x.key_dates, { date, name }] }))
-  const own = s.key_dates.filter((k) => k.own)
-  return (
-    <>
-      <Head title="Which moments matter?" line="UAE dates in your period are already ticked. Add your own launches and events; we build posts around them." />
-      {loading ? <div className="h-24 animate-pulse rounded-2xl bg-[var(--stage)]" /> : (
-        <div className="flex flex-wrap gap-2">
-          {inPlan.slice(0, 12).map((k) => (
-            <button key={k.date} type="button" aria-pressed={on(k.date)} onClick={() => toggle(k.date, k.name)}
-              className={cn('inline-flex h-11 items-center gap-2 rounded-full border px-4 text-[14px] font-semibold transition-colors',
-                            on(k.date) ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--bg)]' : 'border-[var(--line)] text-[var(--mute)] hover:border-[var(--ink)]')}>
-              {on(k.date) ? <Check className="size-4" strokeWidth={2.4} /> : <Plus className="size-4" strokeWidth={2.2} />}
-              {k.name}<span className="font-medium">{fmtShort(k.date)}{k.approx ? ', approx' : ''}</span>
-            </button>
-          ))}
-        </div>
-      )}
-      <div className="stage grid gap-3 p-4">
-        <span className="text-[13px] font-semibold">Your own dates</span>
-        {own.map((k) => (
-          <div key={k.date + k.name} className="flex items-center justify-between rounded-xl bg-[var(--bg)] px-3 py-2 text-[14px]">
-            <span><b>{k.name}</b> <span className="text-[var(--mute)]">{fmtShort(k.date)}</span></span>
-            <button type="button" aria-label={`Remove ${k.name}`} onClick={() => setS((x) => ({ ...x, key_dates: x.key_dates.filter((y) => y !== k) }))}><X className="size-4" /></button>
-          </div>
-        ))}
-        <div className="flex flex-wrap gap-2">
-          <input type="date" value={d} onChange={(e) => setD(e.target.value)} className="h-11 rounded-full border border-[var(--line)] bg-[var(--bg)] px-4 text-[14px]" aria-label="Date" />
-          <input value={n} onChange={(e) => setN(e.target.value)} placeholder="Launch of the new menu" className="h-11 min-w-0 flex-1 rounded-full border border-[var(--line2)] bg-[var(--bg)] px-4 text-[14px] placeholder:text-[var(--mute)]" aria-label="Name" />
-          <button type="button" disabled={!d || !n.trim()} onClick={() => { setS((x) => ({ ...x, key_dates: [...x.key_dates, { date: d, name: n.trim(), own: true }] })); setD(''); setN('') }}
-            className="h-11 rounded-full bg-[var(--ink)] px-5 text-[14px] font-semibold text-[var(--bg)] disabled:bg-[var(--line2)] disabled:text-[var(--ink2)]">Add</button>
-        </div>
-      </div>
-    </>
-  )
-}
 
 function StepFormats({ s, setS, bestLine, best }: StepProps & { bestLine: string | null; best?: Record<Format, number> }) {
   const total = FORMATS.reduce((a, f) => a + (s.cadence[f] ?? 0), 0)
@@ -379,55 +347,8 @@ const COUNTRIES = ['UAE', 'Saudi Arabia', 'Qatar', 'Kuwait', 'Bahrain', 'Oman']
 const field = 'w-full rounded-2xl border border-[var(--line2)] bg-[var(--bg)] px-4 py-3 text-[14px] placeholder:text-[var(--mute)]'
 const setBrief = (setS: StepProps['setS'], k: keyof Brief, v: Brief[keyof Brief]) => setS((x) => ({ ...x, brief: { ...x.brief, [k]: v } }))
 
-function StepSell({ s, setS, themes }: StepProps & { themes: string[] }) {
-  return (
-    <>
-      <Head title="What are you selling this period?" line="Name the products and collections to push, and anything launching. Ideas name them, so posts sell something real." />
-      <label className="grid gap-1.5 text-[13px] font-semibold">Products and collections<textarea rows={2} className={field} value={s.brief.products} onChange={(e) => setBrief(setS, 'products', e.target.value)} placeholder="Winter menu, family bundle, the new app" /></label>
-      {themes.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[12px] font-semibold text-[var(--mute)]">Seen in your posts</span>
-          {themes.slice(0, 6).map((t) => (
-            <button key={t} type="button" onClick={() => setBrief(setS, 'products', [s.brief.products, t].filter(Boolean).join(', '))}
-              className="inline-flex h-8 items-center gap-1 rounded-full border border-[var(--line)] px-3 text-[12px] font-semibold hover:border-[var(--ink)]"><Plus className="size-3" />{t}</button>
-          ))}
-        </div>
-      )}
-      <label className="grid gap-1.5 text-[13px] font-semibold">Launching in this period<textarea rows={2} className={field} value={s.brief.launches} onChange={(e) => setBrief(setS, 'launches', e.target.value)} placeholder="New branch in Dubai Hills, 15 January" /></label>
-      <p className="text-[12px] text-[var(--mute)]">Add a launch date in Key dates too, and we build the run-up around it.</p>
-    </>
-  )
-}
 
-function StepOffers({ s, setS }: StepProps) {
-  return (
-    <>
-      <Head title="Any offers or promotions?" line="Discounts, bundles, giveaways, loyalty. We place them on the right days and say them the way your brand does." />
-      <label className="grid gap-1.5 text-[13px] font-semibold">Offers<textarea rows={4} className={field} value={s.brief.offers} onChange={(e) => setBrief(setS, 'offers', e.target.value)} placeholder="Buy one get one on Tuesdays; 20% off on the app over the long weekend" /></label>
-      <button type="button" onClick={() => setBrief(setS, 'offers', '')} className="w-fit text-[13px] font-semibold text-[var(--mute)] hover:text-[var(--ink)]">No offers this period</button>
-    </>
-  )
-}
 
-function StepAudience({ s, setS }: StepProps) {
-  const on = (c: string) => s.brief.countries.includes(c)
-  return (
-    <>
-      <Head title="Who are you selling to?" line="Who buys, and where. Ideas, captions and suggested creators follow them." />
-      <label className="grid gap-1.5 text-[13px] font-semibold">Your customers<textarea rows={2} className={field} value={s.brief.audience} onChange={(e) => setBrief(setS, 'audience', e.target.value)} placeholder="Young families and office lunch crowds, 22 to 40" /></label>
-      <div className="grid gap-2">
-        <span className="text-[13px] font-semibold text-[var(--mute)]">Countries</span>
-        <div className="flex flex-wrap gap-2">
-          {COUNTRIES.map((c) => (
-            <button key={c} type="button" aria-pressed={on(c)} onClick={() => setBrief(setS, 'countries', on(c) ? s.brief.countries.filter((x) => x !== c) : [...s.brief.countries, c])}
-              className={cn('inline-flex h-10 items-center gap-1.5 rounded-full border px-4 text-[14px] font-semibold', on(c) ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--bg)]' : 'border-[var(--line)] text-[var(--mute)] hover:border-[var(--ink)]')}>
-              {on(c) && <Check className="size-4" strokeWidth={2.4} />}{c}</button>
-          ))}
-        </div>
-      </div>
-    </>
-  )
-}
 
 function StepWorked({ s, setS, w, loading }: StepProps & { w: WhatWorked | null; loading: boolean }) {
   if (loading) return <div className="h-64 animate-pulse rounded-2xl bg-[var(--stage)]" />
@@ -478,7 +399,10 @@ export function NotConnected() {
       <span className="grid size-12 place-items-center rounded-full bg-[var(--lime)] text-[#111]"><Instagram className="size-5" /></span>
       <h1 className="disp text-[28px] font-extrabold leading-tight">Connect your Instagram to plan</h1>
       <p className="max-w-md text-[14px] text-[var(--mute)]">Your plan is built from your own posts: the formats, hours and hooks that work for you. Connect the account once and every plan reads it.</p>
-      <Link href="/account" className="inline-flex h-11 items-center rounded-full bg-[var(--ink)] px-5 text-[14px] font-semibold text-[var(--bg)]">Connect Instagram</Link>
+      <div className="flex flex-wrap items-center gap-3">
+        <Link href="/account" className="inline-flex h-11 items-center rounded-full bg-[var(--ink)] px-5 text-[14px] font-semibold text-[var(--bg)]">Connect Instagram</Link>
+        <Link href="/planner/new?step=Countries" className="inline-flex h-11 items-center rounded-full border border-[var(--line2)] px-5 text-[14px] font-semibold hover:border-[var(--ink)]">Plan from your website instead</Link>
+      </div>
     </section>
   )
 }
@@ -490,7 +414,7 @@ const SHORT: Record<string, string> = { reading_posts: 'Reading your posts', fin
 
 const VERB: Record<string, string> = { reading_posts: 'Reading', finding_lifts: 'Comparing', placing_dates: 'Placing', drafting: 'Writing', checking_mix: 'Checking' }
 
-function Generating({ jobId, setup }: { jobId: string; setup: Setup }) {
+function Generating({ jobId, setup, forceFail }: { jobId: string; setup: Setup; forceFail?: boolean }) {
   const router = useRouter()
   const qc = useQueryClient()
   const invalidate = useSsInvalidate()
@@ -517,8 +441,8 @@ function Generating({ jobId, setup }: { jobId: string; setup: Setup }) {
   }, [ready, jobId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const items = job?.partial || []
-  const done = job?.status === 'done'
-  const failed = job?.status === 'failed' || job?.status === 'cancelled'
+  const done = !forceFail && job?.status === 'done'
+  const failed = forceFail || job?.status === 'failed' || job?.status === 'cancelled'
   const total = done ? job!.result?.items_count ?? items.length : null
   const drafting = job?.steps.find((x) => x.key === 'drafting')
   /* Weeks of the plan, Monday first; each fills in as drafts arrive. */

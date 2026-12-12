@@ -1,15 +1,31 @@
 /**
- * Content Planner review states. Registered in src/components/ss/review/registry.ts once ss-engine
- * lands it; until then this list is the source for the reviewer links.
+ * Content Planner review states, registered into the shared review registry when the planner
+ * loads (kept here so the shared registry file stays with its owner). Open any with
+ * /planner?state=<name>&review=1&fixtures=1.
  */
-export const PLANNER_STATES = [
-  { key: 'no-instagram', label: 'No Instagram connected', url: '/planner?state=no-instagram' },
-  { key: 'setup', label: 'Setup not started', url: '/planner?state=setup' },
-  { key: 'setup-steps', label: 'Setup, what worked step', url: '/planner/new?step=What%20worked' },
-  { key: 'drafting', label: 'Drafting in progress', url: '/planner/new?go=1' },
-  { key: 'draft-failed', label: 'Draft failed', url: '/planner/new?go=1 (then Cancel: the stopped panel)' },
-  { key: 'empty-week', label: 'Empty week', url: '/planner?at=2027-06-07' },
-  { key: 'ready', label: 'Plan ready', url: '/planner' },
-  { key: 'ideas', label: 'Ideas with creators', url: '/planner?view2=ideas' },
-  { key: 'credits', label: 'Out of credits', url: '/planner/new?step=Review&state=credits' },
-] as const
+import { REVIEW_REGISTRY } from '../../review/registry'
+
+REVIEW_REGISTRY.planner = {
+  label: 'Content Planner', path: '/planner',
+  states: [
+    { name: 'no_instagram', label: 'No Instagram connected' },
+    { name: 'setup_start', label: 'Setup not started' },
+    { name: 'countries', label: 'Setup: countries' },
+    { name: 'moments', label: 'Setup: moments being found' },
+    { name: 'selling', label: 'Setup: what you sell, read from Instagram' },
+    { name: 'selling_website', label: 'Setup: no Instagram, read the website' },
+    { name: 'preview', label: 'Setup: what worked, with live preview' },
+    { name: 'out_of_credits', label: 'Setup: out of credits at review' },
+    { name: 'drafting', label: 'Drafting in progress' },
+    { name: 'draft_failed', label: 'Draft failed' },
+    { name: 'empty_week', label: 'Empty week' },
+    { name: 'ready', label: 'Plan ready' },
+    { name: 'ideas', label: 'Ideas, editorial' },
+  ],
+}
+
+export const PLANNER_SETUP_STATE: Record<string, { step: string; extra?: string }> = {
+  countries: { step: 'Countries' }, moments: { step: 'Moments' }, selling: { step: 'What you sell' },
+  selling_website: { step: 'What you sell', extra: 'noig' }, preview: { step: 'What worked' },
+  out_of_credits: { step: 'Review', extra: 'credits' }, drafting: { step: 'Review', extra: 'go' }, draft_failed: { step: 'Review', extra: 'fail' },
+}

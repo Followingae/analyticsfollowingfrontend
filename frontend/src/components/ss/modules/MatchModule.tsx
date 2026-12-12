@@ -1,5 +1,7 @@
 'use client'
 
+import { useReviewState } from '../review/registry'
+import { MatchReview } from '../report/ModuleStates'
 import { fmtPct } from '@/components/ss/depth/charts'
 /**
  * /match: Creator Match. The brief (with filters), then the ranking seen working (creators reveal
@@ -28,6 +30,7 @@ import { ExportMenu, SortTable, type Col } from '../depth/kit'
 import { fmtNum, useNarrow } from '../depth/charts'
 import { Avatar, CreditsShort, ModuleGate, handleSsError, ssFont, useReadOnly, useSsInvalidate, Write } from '../ui'
 import { SelectToggle } from '../selection/SelectionTray'
+import { reportPath } from '../report/intel'
 
 const PLACES = ['All UAE', 'Dubai', 'Abu Dhabi', 'Sharjah', 'Saudi Arabia']
 const LANGS = ['Any', 'English', 'Arabic', 'Both']
@@ -35,6 +38,8 @@ const GENDERS = ['Any', 'Women', 'Men']
 const ANY = 'Any'
 
 export function MatchModule() {
+  const review = useReviewState('match')
+  if (review) return <MatchReview state={review} />
   return <ModuleGate moduleKey="match">{() => <MatchBody />}</ModuleGate>
 }
 
@@ -268,9 +273,9 @@ function Results({ id }: { id: string }) {
           <span className="text-[12px] text-[var(--mute)]">Audience match is added once Instagram approves our app.</span></span>
         <Segmented options={['Cards', 'Table']} value={view} onChange={setView} />
         <button type="button" disabled={cmp.length < 2} onClick={() => setCmpOpen(true)} className="inline-flex h-10 items-center gap-2 rounded-full border border-[var(--line)] px-4 text-[13px] font-semibold disabled:opacity-40"><Columns3 className="size-4" />Compare{cmp.length ? ` ${cmp.length}` : ''}</button>
-        <ExportMenu filename={`creator-match-${id}`} csvPath={matchApi.csvPath(id)} />
-        {!readOnly && bookable.length > 0 && <ActionButton label={`Select top ${Math.min(5, bookable.length)}`} busyLabel="Adding" doneLabel="Added" tone="lime" resetAfter={2}
-          onAction={async () => { qc.setQueryData(TRAY_KEY, await selectionApi.add(bookable.slice(0, 5).map((c) => c.profile_id!), 'match')); ssToast('Added to your selection') }} />}
+        <ExportMenu filename={`creator-match-${id}`} csvPath={matchApi.csvPath(id)} pdfPath={reportPath('match', undefined, { search_id: id })} />
+        {!readOnly && bookable.length > 0 && <ActionButton label={`Get pricing for the top ${Math.min(5, bookable.length)}`} busyLabel="Adding" doneLabel="Opening" tone="lime" resetAfter={2}
+          onAction={async () => { qc.setQueryData(TRAY_KEY, await selectionApi.add(bookable.slice(0, 5).map((c) => c.profile_id!), 'match')); openPricing() }} />}
       </div>
       {view === 'Table' ? <div className="card p-4 sm:p-5"><SortTable rows={items} cols={cols} rowKey={(c) => c.username} initial={{ key: 'fit', dir: -1 }} /></div> : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -290,6 +295,27 @@ function Results({ id }: { id: string }) {
   )
 }
 
+/** After creators join the selection, the pricing sheet opens: the same request, confirmation and tracking everywhere. */
+function openPricing() { setTimeout(() => window.dispatchEvent(new Event('ss:open-pricing')), 200) }
+
+function GetPricingOne({ profileId }: { profileId: string }) {
+  const qc = useQueryClient()
+  const readOnly = useReadOnly()
+  if (readOnly) return null
+  return (
+    <button type="button" onClick={async () => { try { qc.setQueryData(TRAY_KEY, await selectionApi.add([profileId], 'match')); openPricing() } catch { ssToast('Could not add. Try again.') } }}
+      className="inline-flex h-9 items-center rounded-full bg-[var(--ink)] px-4 text-[12px] font-bold text-[var(--bg)]">Get pricing</button>
+  )
+}
+
+function ComparePricing({ ids, onDone }: { ids: string[]; onDone: () => void }) {
+  const qc = useQueryClient()
+  const readOnly = useReadOnly()
+  if (readOnly) return null
+  return <ActionButton label={`Get pricing for these ${ids.length}`} busyLabel="Adding" doneLabel="Opening" tone="lime" resetAfter={1}
+    onAction={async () => { qc.setQueryData(TRAY_KEY, await selectionApi.add(ids, 'match')); onDone(); openPricing() }} />
+}
+
 function MatchCard({ c, rank, cmp, onCmp }: { c: MatchItem; rank: number; cmp: boolean; onCmp: () => void }) {
   return (
     <article className={cn('card grid content-start gap-4 p-5 transition-shadow animate-in fade-in slide-in-from-bottom-2 fill-mode-both', rank === 0 && 'ring-2 ring-[var(--lime)]')} style={{ animationDelay: `${Math.min(rank, 9) * 50}ms` }}>
@@ -305,7 +331,8 @@ function MatchCard({ c, rank, cmp, onCmp }: { c: MatchItem; rank: number; cmp: b
           <div key={l} className="rounded-2xl bg-[var(--stage)] px-2 py-2.5"><dd className="text-[16px] font-bold tabular-nums">{v}</dd><dt className="text-[11px] text-[var(--mute)]">{l}</dt></div>
         ))}
       </dl>
-      <ul className="grid gap-1.5">{c.reasons.map((r) => <li key={r} className="flex items-start gap-2 text-[13px]"><Check className="mt-0.5 size-4 shrink-0" strokeWidth={2.5} />{r}</li>)}</ul>
+      <span className="text-[11px] font-bold uppercase tracking-[.08em] text-[var(--mute)]">Why they fit</span>
+      <ul className="-mt-2 grid gap-1.5">{c.reasons.map((r) => <li key={r} className="flex items-start gap-2 text-[13px]"><Check className="mt-0.5 size-4 shrink-0" strokeWidth={2.5} />{r}</li>)}</ul>
       <div className="flex flex-wrap items-center gap-2 text-[12px] text-[var(--mute)]">
         {(c.past_collabs || []).length > 0 && <span className="flex items-center gap-1.5">Worked with<Collabs list={c.past_collabs!} /></span>}
         {c.posted_about_you && <span className="chip l !h-6">Posted about you</span>}
@@ -314,6 +341,7 @@ function MatchCard({ c, rank, cmp, onCmp }: { c: MatchItem; rank: number; cmp: b
         <span className="mr-auto text-[13px]">{c.price ? <><b>From {dirham(c.price.label)}</b> a Reel</> : <span className="text-[var(--mute)]">Price on request</span>}</span>
         <label className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-2 text-[12px] font-semibold text-[var(--mute)]"><input type="checkbox" checked={cmp} onChange={onCmp} className="size-4 accent-[var(--ink)]" />Compare</label>
         {c.profile_id && <SelectToggle profileId={c.profile_id} source="match" compact />}
+        {c.profile_id && <GetPricingOne profileId={c.profile_id} />}
       </div>
     </article>
   )
@@ -350,6 +378,12 @@ function CompareSheet({ ids, open, onClose }: { ids: string[]; open: boolean; on
                             : r.metric === 'price' ? dirham(String(v)) : r.metric === 'er_pct' ? fmtPct(Number(v)) : typeof v === 'number' ? fmtNum(v) : String(v)}</span></td> })}
                     </tr>))}</tbody>
                 </table>
+              </div>
+            )}
+            {q.data && q.data.creators.some((c) => c.profile_id) && (
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--line)] pt-5">
+                <span className="text-[14px] text-[var(--mute)]">Ready to choose? We confirm availability and prices within one working day. Free to ask; nothing is booked.</span>
+                <ComparePricing ids={q.data.creators.map((c) => c.profile_id).filter((x): x is string => !!x)} onDone={onClose} />
               </div>
             )}
           </div>

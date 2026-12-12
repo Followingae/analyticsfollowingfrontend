@@ -78,7 +78,6 @@ export function ModuleHeader({ info, right, onWhat }: { info: ModuleInfo; right?
   return (
     <header className="mb-6 flex flex-wrap items-end justify-between gap-4 sm:mb-8">
       <div className="min-w-0">
-        <span className="num mb-3">{info.n}</span>
         <h1 className="text-[34px] font-extrabold leading-none sm:text-[48px]">{info.title}</h1>
         <p className="mt-3 max-w-[52ch] text-[16px] text-[var(--mute)] sm:text-[17px]">{info.line}</p>
         {onWhat && <WhatIsThis onClick={onWhat} />}

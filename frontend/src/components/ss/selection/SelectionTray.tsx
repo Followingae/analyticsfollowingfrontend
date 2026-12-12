@@ -49,6 +49,12 @@ export function SelectionTray() {
   const qc = useQueryClient()
   const readOnly = useReadOnly()
   const [open, setOpen] = React.useState(false)
+  // Any page can open the pricing sheet after adding creators: window.dispatchEvent(new Event('ss:open-pricing'))
+  React.useEffect(() => {
+    const f = () => setOpen(true)
+    window.addEventListener('ss:open-pricing', f)
+    return () => window.removeEventListener('ss:open-pricing', f)
+  }, [])
   const items = tray.data?.items || []
   if (readOnly || (!items.length && !open)) return null
   const n = items.length

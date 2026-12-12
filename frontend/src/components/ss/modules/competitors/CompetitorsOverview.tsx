@@ -20,8 +20,10 @@ import { Block, Delta, ExportMenu, PostThumb, RangeControl, useRange } from '../
 import { StackedArea, fmtNum, usePalette, type Palette } from '../../depth/charts'
 import { Avatar, ErrorState, UpsellCard } from '../../ui'
 import { SelectToggle } from '../../selection/SelectionTray'
+import { reportPath } from '../../report/intel'
+import { CompetitorFindingsTab, HireTheirCreatorsTab } from './CompetitorFindings'
 
-const TABS = ['Share of voice', 'Content', 'Creators', 'Head to head'] as const
+const TABS = ['What we found', 'Share of voice', 'Content', 'Creators', 'Hire their creators', 'Head to head'] as const
 type Tab = typeof TABS[number]
 const name = (b: Pick<Brand, 'full_name' | 'username'> | undefined, u = '') => b?.full_name || b?.username || u
 export const brandColor = (brands: Brand[], u: string, p: Palette) => {
@@ -34,7 +36,7 @@ const fmtMetric = (k: string, v: number | null | undefined) => v == null ? 'Not 
 
 export function CompetitorsOverview() {
   const [range, setRange] = useRange('90d')
-  const [tab, setTab] = React.useState<Tab>('Share of voice')
+  const [tab, setTab] = React.useState<Tab>('What we found')
   const q = useQuery({ queryKey: ['ss', 'v2', 'competitors', range], queryFn: () => compApi.ext(range), staleTime: 60_000 })
   React.useEffect(() => { const t = new URLSearchParams(window.location.search).get('tab'); const m = TABS.find((x) => x.toLowerCase().replace(/ /g, '') === t); if (m) setTab(m) }, [])
   const go = (t: Tab) => { setTab(t); const u = new URL(window.location.href); u.searchParams.set('tab', t.toLowerCase().replace(/ /g, '')); window.history.replaceState(null, '', u) }
@@ -47,12 +49,14 @@ export function CompetitorsOverview() {
         <div className="max-w-full overflow-x-auto"><Segmented options={[...TABS]} value={tab} onChange={(v: string) => go(v as Tab)} /></div>
         <div className="ml-auto flex min-w-0 max-w-full items-center gap-2">
           <div className="min-w-0 overflow-x-auto"><RangeControl value={range} onChange={setRange} /></div>
-          <ExportMenu filename={`competitors-${tab.toLowerCase().replace(/ /g, '-')}-${range}`} items={['PDF']} />
+          <ExportMenu filename={`competitors-report-${range}`} pdfPath={reportPath('competitors', range)} items={['PDF']} />
         </div>
       </div>
       {!d ? <div className="grid gap-4"><Skeleton className="h-[360px] rounded-[28px]" /><Skeleton className="h-[240px] rounded-[28px]" /></div> : (
         <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
           <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
+            {tab === 'What we found' && <CompetitorFindingsTab range={range} />}
+            {tab === 'Hire their creators' && <HireTheirCreatorsTab range={range} />}
             {tab === 'Share of voice' && <Sov d={d} />}
             {tab === 'Content' && <ContentTab d={d} />}
             {tab === 'Creators' && <CreatorsTab d={d} range={range} />}

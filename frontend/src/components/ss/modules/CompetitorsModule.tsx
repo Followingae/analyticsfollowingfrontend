@@ -1,6 +1,8 @@
 'use client'
 
 /** /competitors: pick rivals, build (agent-waypoints with the real job steps), then share of voice. */
+import { useReviewState } from '../review/registry'
+import { CompetitorsReview } from '../report/ModuleStates'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ssApi, compactNum, SsCreditsError, type CompetitorsResponse, type RivalSuggestion } from '@/services/ssApi'
@@ -14,6 +16,8 @@ const BUILD_COST = 150
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 export function CompetitorsModule() {
+  const review = useReviewState('competitors')
+  if (review) return <CompetitorsReview state={review} />
   return <ModuleGate moduleKey="competitors">{() => <CompetitorsBody />}</ModuleGate>
 }
 

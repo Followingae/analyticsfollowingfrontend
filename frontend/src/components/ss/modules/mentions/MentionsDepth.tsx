@@ -21,6 +21,8 @@ import { Block, ExportMenu, KpiCard, RangeControl, SortTable, useRange, type Col
 import { StackedArea, fmtNum, usePalette } from '../../depth/charts'
 import { Avatar, EmptyState, ErrorState, TypeBadge, UpsellCard, useReadOnly } from '../../ui'
 import { SelectToggle } from '../../selection/SelectionTray'
+import { reportPath } from '../../report/intel'
+import { MentionsFindings } from './MentionsFindings'
 
 const TABS = ['Overview', 'Wall', 'Creators', 'Reuse rights'] as const
 type Tab = typeof TABS[number]
@@ -43,10 +45,10 @@ export function MentionsDepth() {
         <div className="max-w-full overflow-x-auto"><Segmented options={[...TABS]} value={tab} onChange={(v: string) => go(v as Tab)} /></div>
         <div className="ml-auto flex min-w-0 max-w-full items-center gap-2">
           <div className="min-w-0 overflow-x-auto"><RangeControl value={range} onChange={setRange} /></div>
-          <ExportMenu filename={`mentions-${slug(tab)}-${range}`} csvPath={mentionsApi.csvPath(range, filter)} />
+          <ExportMenu filename={`mentions-${slug(tab)}-${range}`} csvPath={mentionsApi.csvPath(range, filter)} pdfPath={reportPath('mentions', range)} />
         </div>
       </div>
-      {tab === 'Overview' && <Overview range={range} go={go} />}
+      {tab === 'Overview' && <><MentionsFindings range={range} /><Overview range={range} go={go} /></>}
       {tab === 'Wall' && <Wall range={range} filter={filter} setFilter={setFilter} />}
       {tab === 'Creators' && <Creators range={range} />}
       {tab === 'Reuse rights' && <RightsBoard />}

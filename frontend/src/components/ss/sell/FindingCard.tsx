@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { cn } from '@/lib/utils'
 import type { Evidence, Finding } from '@/services/ssSell'
-import { Icon } from '../ui'
+import { ActionButton } from '../mf'
 import { ShortlistSheet } from './ShortlistSheet'
 
 const SEV: Record<Finding['severity'], string> = { high: 'Act on this', medium: 'Worth doing', low: 'Good to know' }
@@ -21,10 +21,8 @@ export function FindingCard({ finding, featured, className }: { finding: Finding
           finding.severity === 'high' ? 'bg-[var(--lime)] text-[var(--ink)]' : 'bg-[var(--stage)] text-[var(--ink2)]')}>{SEV[finding.severity]}</span>
         <h3 className={cn('disp font-bold leading-[1.15]', featured ? 'text-[26px]' : 'text-[20px]')}>{finding.title}</h3>
         <p className="text-[14px] leading-relaxed text-[var(--ink2)]">{finding.body}</p>
-        <button type="button" onClick={() => setOpen(true)}
-          className="mt-1 inline-flex h-11 w-fit items-center gap-2 rounded-full bg-[var(--ink)] px-5 text-[14px] font-semibold text-[var(--bg)] transition-transform active:scale-[.98]">
-          {finding.action.label}<Icon name="right" className="!size-4" />
-        </button>
+        <div className="mt-1"><ActionButton label={finding.action.label} busyLabel="Finding creators" doneLabel="Creators ready" resetAfter={2}
+          onAction={() => setOpen(true)} /></div>
       </div>
       <EvidenceView ev={finding.evidence} />
       <ShortlistSheet open={open} onOpenChange={setOpen} findingId={finding.id}

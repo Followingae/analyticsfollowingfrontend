@@ -13,7 +13,8 @@ import { RANGES, type Kpi, type Post, type Range } from '@/services/ssDepth'
 import { fetchWithAuth } from '@/utils/apiInterceptor'
 import { API_CONFIG } from '@/config/api'
 import { fixturesOn } from '@/services/ssApi'
-import { PopoverMenu, RidgeCard, Segmented, ssToast } from '../mf'
+import { RidgeCard, Segmented, ssToast } from '../mf'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Icon, TypeBadge } from '../ui'
 import { Spark, fmtNum, usePalette } from './charts'
 import { FormatIcon, FORMAT_INK, FORMAT_VAR } from '../modules/planner/bits'
@@ -39,10 +40,24 @@ export function RangeControl({ value, onChange }: { value: Range; onChange: (r: 
   return <Segmented options={labels} value={RANGE_LABEL[value]} onChange={(l: string) => onChange(RANGES[labels.indexOf(l)] ?? '30d')} />
 }
 
-/** Export: CSV comes from the server (same query), PDF prints the page, PNG saves the chart. */
-export function ExportMenu({ csvPath, filename, items = ['CSV', 'PDF'] }: { csvPath?: string; filename: string; items?: string[] }) {
+/** Export: CSV comes from the server (same query). PDF is the designed report drawn by the server
+ *  (pdfPath, e.g. /ss/report/competitors.pdf?range=30d); without one it prints the page. */
+export function ExportMenu({ csvPath, pdfPath, filename, items = ['CSV', 'PDF'] }: { csvPath?: string; pdfPath?: string; filename: string; items?: string[] }) {
   const run = async (v: string) => {
-    if (v === 'PDF') { window.print(); return }
+    if (v === 'PDF' && !pdfPath) { window.print(); return }
+    if (v === 'PDF' && pdfPath) {
+      if (fixturesOn()) { ssToast('The PDF report is drawn from live data, not the fixtures'); return }
+      ssToast('Preparing your report')
+      try {
+        const res = await fetchWithAuth(`${API_CONFIG.BASE_URL}/api/v1${pdfPath}`)
+        if (!res.ok) throw new Error(String(res.status))
+        const blob = await res.blob()
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `${filename}.pdf`; a.click()
+        URL.revokeObjectURL(a.href)
+        ssToast('Report downloaded')
+      } catch { ssToast('The report did not download. Try again.') }
+      return
+    }
     if (v === 'CSV' && csvPath) {
       try {
         if (fixturesOn()) { ssToast('CSV export works against the server, not the fixtures'); return }
@@ -55,7 +70,19 @@ export function ExportMenu({ csvPath, filename, items = ['CSV', 'PDF'] }: { csvP
       } catch { ssToast('The export did not download. Try again.') }
     }
   }
-  return <PopoverMenu title="Export" items={items} onSelect={run} />
+  const LABEL: Record<string, string> = { CSV: 'Download CSV', PDF: pdfPath ? 'Download PDF report' : 'Save as PDF', PNG: 'Save chart as PNG' }
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button type="button" className="inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-full border border-[var(--line)] bg-white px-4 text-[13px] font-semibold text-[var(--ink)] transition-colors hover:bg-[#f3f3f1]">
+          <Icon name="download" className="size-4" />Export
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="min-w-[180px]">
+        {items.map((v) => <DropdownMenuItem key={v} onSelect={() => { void run(v) }} className="whitespace-nowrap text-[13px]">{LABEL[v] ?? v}</DropdownMenuItem>)}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
 }
 
 /** Change vs the previous period: green up, red down, a dash when it cannot be measured. */

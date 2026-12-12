@@ -13,7 +13,7 @@ import { compactNum, dirhams, fixturesOn, ssRaw, SsCreditsError } from '@/servic
 import { sellApi, type PricingSent, type ShortlistCreator, type ShortlistNeed } from '@/services/ssSell'
 import { Avatar, Icon, Write } from '../ui'
 import { CreditCost } from '../credits'
-import { ActionButton } from '../mf'
+import { ActionButton, ToggleSave } from '../mf'
 
 export interface ShortlistSheetProps {
   open: boolean
@@ -93,9 +93,9 @@ export function ShortlistSheet({ open, onOpenChange, need, findingId, prefill }:
 function CreatorRow({ c, on, onToggle }: { c: ShortlistCreator; on: boolean; onToggle: () => void }) {
   return (
     <li>
-      <button type="button" onClick={onToggle} aria-pressed={on}
+      <div
         className={cn('grid w-full gap-3 rounded-[22px] border p-4 text-left transition-colors',
-          on ? 'border-[var(--ink)] bg-[var(--bg)]' : 'border-[var(--line)] bg-[var(--stage)] opacity-70 hover:opacity-100')}>
+          on ? 'border-[var(--ink)] bg-[var(--bg)]' : 'border-[var(--line)] bg-[var(--stage)]')}>
         <div className="flex items-center gap-3">
           <Avatar src={c.avatar_url} name={c.handle} size={48} />
           <div className="min-w-0 flex-1">
@@ -104,9 +104,7 @@ function CreatorRow({ c, on, onToggle }: { c: ShortlistCreator; on: boolean; onT
               @{c.handle} · {compactNum(c.followers)} followers{c.engagement_rate != null && <> · {c.engagement_rate.toFixed(1)}% engagement</>}
             </div>
           </div>
-          <span className={cn('grid size-7 flex-none place-items-center rounded-full border', on ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--bg)]' : 'border-[var(--line2)]')}>
-            {on && <Icon name="check" className="!size-4" />}
-          </span>
+          <ToggleSave saveLabel="Add" savedLabel="Added" on={on} onChange={(v: boolean) => { if (v !== on) onToggle() }} />
         </div>
         <p className="text-[14px] leading-snug text-[var(--ink2)]">{c.why}</p>
         <div className="flex items-end justify-between gap-3">
@@ -125,7 +123,7 @@ function CreatorRow({ c, on, onToggle }: { c: ShortlistCreator; on: boolean; onT
             <div className="disp text-[18px] font-bold">{c.price_from_aed_cents != null ? dirhams(c.price_from_aed_cents) : 'On request'}</div>
           </div>
         </div>
-      </button>
+      </div>
     </li>
   )
 }
@@ -155,7 +153,7 @@ function Problem({ error, onRetry }: { error: unknown; onRetry: () => void }) {
       <Icon name="alert" />
       <div className="text-[17px] font-semibold">The shortlist did not load</div>
       <p className="text-[14px] text-[var(--ink2)]">Nothing was charged. Try again in a moment.</p>
-      <button type="button" className="chip" onClick={onRetry}><Icon name="refresh" className="!size-4" />Try again</button>
+      <ActionButton label="Try again" busyLabel="Loading" doneLabel="Loaded" tone="light" onAction={onRetry} />
     </div>
   )
 }
@@ -190,7 +188,7 @@ function Sent({ sent, count, onClose }: { sent: PricingSent; count: number; onCl
           <li key={t} className="flex items-center gap-3"><span className="grid size-6 place-items-center rounded-full border border-[var(--line2)] text-[12px] font-bold">{i + 1}</span>{t}</li>
         ))}
       </ol>
-      <button type="button" className="chip" onClick={onClose}>Done</button>
+      <ActionButton label="Done" doneLabel="Closed" tone="light" resetAfter={1} onAction={onClose} />
     </div>
   )
 }

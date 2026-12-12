@@ -1,5 +1,7 @@
 'use client'
 
+import { useReviewState } from '../review/registry'
+import { MentionsReview } from '../report/ModuleStates'
 import { fmtFollowers } from '@/components/ss/depth/charts'
 /** /mentions: Free mentions. Creators who posted about the brand without being paid. */
 import * as React from 'react'
@@ -12,6 +14,8 @@ import { ActionButton, DarkroomCard, Segmented, ssToast } from '../mf'
 import { Avatar, EmptyState, ErrorState, Icon, ModuleGate, SectionTitle, TypeBadge, UpsellCard, handleSsError, Write } from '../ui'
 
 export function MentionsModule() {
+  const review = useReviewState('mentions')
+  if (review) return <MentionsReview state={review} />
   return <ModuleGate moduleKey="mentions">{() => <MentionsDepth />}</ModuleGate>
 }
 

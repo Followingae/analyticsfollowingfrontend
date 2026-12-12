@@ -2,6 +2,7 @@ import type { ContentType, ModuleKey } from '@/services/ssApi'
 
 /** Line icons from the approved design (24px grid, 1.7 stroke). */
 export const ICONS: Record<string, string> = {
+  download: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
   globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/>',
   ig: '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r=".6"/>',
   spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/>',

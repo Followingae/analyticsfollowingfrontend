@@ -28,6 +28,40 @@ export const REVIEW_REGISTRY: Record<string, ReviewModule> = {
       { name: 'shortlist_empty', label: 'Shortlist with no fit (team sources)' },
     ],
   },
+  competitors: {
+    label: 'Competitors', path: '/competitors',
+    states: [
+      { name: 'no_competitors', label: 'No competitors yet' },
+      { name: 'building', label: 'Building the competitor set' },
+      { name: 'failed', label: 'Build failed, retry' },
+      { name: 'out_of_credits', label: 'Out of credits' },
+      { name: 'ready', label: 'Ready, with findings' },
+      { name: 'hire', label: 'Hire their creators' },
+      { name: 'hire_sheet', label: 'Hire sheet open (Get pricing)' },
+    ],
+  },
+  mentions: {
+    label: 'Free Mentions', path: '/mentions',
+    states: [
+      { name: 'no_mentions', label: 'No mentions yet' },
+      { name: 'building', label: 'Reading posts that tag you' },
+      { name: 'failed', label: 'Read failed, retry' },
+      { name: 'out_of_credits', label: 'Out of credits' },
+      { name: 'ready', label: 'Ready, with findings' },
+      { name: 'fans_sheet', label: 'Best fans, Get pricing open' },
+    ],
+  },
+  match: {
+    label: 'Creator Match', path: '/match',
+    states: [
+      { name: 'building', label: 'Searching' },
+      { name: 'no_results', label: 'No results' },
+      { name: 'failed', label: 'Search failed, retry' },
+      { name: 'out_of_credits', label: 'Out of credits' },
+      { name: 'ready', label: 'Results, why each fits' },
+      { name: 'pricing_sheet', label: 'Get pricing open' },
+    ],
+  },
 }
 
 /** The ?state value when it is one of this module's registered states, else null. */

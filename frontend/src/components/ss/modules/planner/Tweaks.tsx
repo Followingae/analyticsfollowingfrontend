@@ -20,7 +20,6 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sh
 import { ActionButton, Segmented, ssToast } from '../../mf'
 import { CreditsShort } from '../../ui'
 import { FormatDot } from './bits'
-import { CreatorsForIdea } from './CreatorsForIdea'
 
 const ALL = ['ss', 'planner', 'v2']
 const GOAL_LABEL: Record<Goal, string> = { awareness: 'Awareness', launches: 'Launches', footfall: 'Footfall', sales: 'Sales', community: 'Community' }
@@ -201,35 +200,5 @@ export function AddDayButton({ onClick }: { onClick: () => void }) {
     <button type="button" onClick={onClick} className="flex h-9 items-center justify-center gap-1 rounded-[12px] text-[12px] font-semibold text-[var(--mute)] opacity-0 transition-opacity hover:bg-[var(--bg)] hover:text-[var(--ink)] focus:opacity-100 group-hover/day:opacity-100">
       <Plus className="size-3.5" />Add
     </button>
-  )
-}
-
-/* ── ideas: every idea in the range, with creators where they suit ──── */
-
-export function IdeasView({ items, onOpen, country }: { items: PlanItemV2[]; onOpen: (id: string) => void; country?: string }) {
-  const list = items.filter((i) => i.type !== 'story').sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))
-  if (!list.length) return <div className="card grid place-items-center gap-2 p-10 text-center"><b className="text-[18px]">No ideas in this month</b><p className="text-[14px] text-[var(--mute)]">Move to a month with posts, or add your own from the week view.</p></div>
-  return (
-    <div className="grid gap-4 lg:grid-cols-2">
-      {list.map((it) => {
-        const forCreators = !!(it.creator_need || it.collab_slot)
-        return (
-          <article key={it.id} className="card relative grid content-start gap-3 p-5">
-            <div className="flex items-center gap-2 text-[12px] font-semibold text-[var(--mute)]">
-              <FormatDot type={it.type} />{FORMAT_LABEL[it.type]}, {parse(it.date).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}
-              {it.key_date && <span className="rounded-full bg-[var(--ink)] px-2 py-0.5 text-[10px] font-bold text-[var(--bg)]">{it.key_date}</span>}
-              {it.locked && <Lock className="size-3.5" aria-label="Locked" />}
-              <span className="ml-auto"><CardMenu it={it} /></span>
-            </div>
-            <button type="button" onClick={() => onOpen(it.id)} className="grid gap-2 text-left">
-              <h3 className="disp text-[20px] font-extrabold leading-tight">{it.title}</h3>
-              {it.hook && <p className="border-l-2 border-[var(--ink)] pl-3 text-[15px] font-semibold">&ldquo;{it.hook}&rdquo;</p>}
-              {it.why && <p className="flex gap-2 text-[13px] text-[var(--mute)]"><Sparkles className="mt-0.5 size-3.5 shrink-0" />{it.why}</p>}
-            </button>
-            {forCreators && !it.creator && <CreatorsForIdea need={it.creator_need || `${FORMAT_LABEL[it.type]}: ${it.title}`} format={it.type} country={country} />}
-          </article>
-        )
-      })}
-    </div>
   )
 }

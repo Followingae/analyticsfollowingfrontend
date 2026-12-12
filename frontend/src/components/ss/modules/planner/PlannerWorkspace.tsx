@@ -23,7 +23,8 @@ import { fmtNum } from '../../depth/charts'
 import { Avatar, useReadOnly } from '../../ui'
 import { FormatDot, FormatIcon, FORMAT_INK, FORMAT_VAR } from './bits'
 import { PostEditor } from './PostEditor'
-import { AddDayButton, AddPost, CardMenu, Changes, ChangedContext, IdeasView, Rebuild, RedoWeek, TweakBar, useChangedState } from './Tweaks'
+import { IdeasEditorial } from './IdeasEditorial'
+import { AddDayButton, AddPost, CardMenu, Changes, ChangedContext, Rebuild, RedoWeek, TweakBar, useChangedState } from './Tweaks'
 import { Lock } from 'lucide-react'
 
 const VIEWS = ['Week', 'Ideas', 'Month', 'Quarter', 'Year', 'Preview'] as const
@@ -38,13 +39,13 @@ export const STATUS_TONE: Record<ItemStatus, string> = {
 }
 const KEY = ['ss', 'planner', 'v2', 'items']
 
-export function PlannerWorkspace({ data }: { data: ItemsResponse }) {
+export function PlannerWorkspace({ data, at, view: view0 }: { data: ItemsResponse; at?: string; view?: string }) {
   const qc = useQueryClient()
   const router = useRouter()
   const readOnly = useReadOnly()
   const params = typeof window === 'undefined' ? new URLSearchParams() : new URLSearchParams(window.location.search)
-  const [view, setView] = React.useState<View>(() => (VIEWS.find((v) => v.toLowerCase() === params.get('view2')) || 'Week'))
-  const [anchor, setAnchor] = React.useState(() => params.get('at') || todayStr())
+  const [view, setView] = React.useState<View>(() => (VIEWS.find((v) => v === view0 || v.toLowerCase() === params.get('view2')) || 'Week'))
+  const [anchor, setAnchor] = React.useState(() => at || params.get('at') || todayStr())
   const [rail, setRail] = React.useState(() => (params.get('rail') ? params.get('rail') !== '0' : typeof window !== 'undefined' && window.innerWidth >= 1600))
   const [open, setOpen] = React.useState<string | null>(() => params.get('post'))
   const [fmt, setFmt] = React.useState<Record<Format, boolean>>({ reel: true, carousel: true, post: true, story: true })
@@ -109,7 +110,7 @@ export function PlannerWorkspace({ data }: { data: ItemsResponse }) {
       <div className={cn('grid grid-cols-[minmax(0,1fr)] items-start gap-5', rail && 'lg:grid-cols-[minmax(0,1fr)_300px]')}>
         <div key={view} className="min-w-0 animate-in fade-in duration-300">
           {view === 'Week' && <WeekView wk={wk} items={items} slots={slots.data?.items || []} onOpen={setOpen} onMove={readOnly ? undefined : move} onAdd={readOnly || !planId ? undefined : (d) => setDlg({ add: d })} />}
-          {view === 'Ideas' && <IdeasView items={items.filter((i) => i.date >= range[0] && i.date <= range[1])} onOpen={setOpen} />}
+          {view === 'Ideas' && <IdeasEditorial items={items.filter((i) => i.date >= range[0] && i.date <= range[1])} swap={data.swap} onOpen={setOpen} />}
           {view === 'Month' && <MonthView anchor={anchor} items={items} onPick={(d) => { setAnchor(d); setView('Week') }} onOpen={setOpen} />}
           {view === 'Quarter' && <Heat from={range[0]} months={3} items={data.items} onPick={(d) => { setAnchor(d); setView('Week') }} />}
           {view === 'Year' && <Heat from={range[0]} months={12} items={data.items} onPick={(d) => { setAnchor(d); setView('Week') }} />}
