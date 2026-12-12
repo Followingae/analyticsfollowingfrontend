@@ -114,27 +114,27 @@ function Overview({ range, q, go, next }: { range: Range; q: UseQueryResult<Acco
   const router = useRouter()
   const [open, setOpen] = React.useState<string | null>(null)
   const posts = useQuery({ queryKey: ['ss', 'v2', 'account', 'posts', '12m'], queryFn: () => depthApi.account.posts({ range: '12m', page_size: 200 }), staleTime: 300_000 })
+  const fmts = useQuery({ queryKey: ['ss', 'v2', 'account', 'posts', range], queryFn: () => depthApi.account.posts({ range }), staleTime: 120_000, placeholderData: keepPreviousData })
   if (!q.data && q.isLoading) return <KpiSkeleton />
   if (q.isError || !q.data) return <ErrorState error={q.error} onRetry={() => q.refetch()} />
   const d = q.data
   const byCode = new Map((posts.data?.items || []).map((p) => [p.shortcode, p]))
   const fh = d.follower_history
+  const fm = [...(fmts.data?.formats || [])].sort((x, y) => y.avg_er - x.avg_er)
   const net = (d.kpis[0] as Kpi & { net_growth?: number }).net_growth
   return (
     <div className="grid gap-6">
       {/* Bento: followers big with its growth line, four KPIs beside it, the fifth next to what to do. */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <RidgeCard className="h-full min-h-[300px] sm:col-span-2 lg:row-span-2"><div className="flex h-full flex-col gap-3 p-5">
-          <div className="flex items-start justify-between gap-2">
-            <span className="text-[13px] font-semibold text-[var(--ink2)]">Followers</span>
-            <Delta pct={d.kpis[0].delta_pct} />
-          </div>
-          <b className="disp text-[40px] font-extrabold leading-none tabular-nums">{fmtNum(d.kpis[0].value)}</b>
-          {(net != null ? `${net >= 0 ? '+' : ''}${fmtNum(net)} in ${range === '12m' ? '12 months' : range.replace('d', ' days')}` : undefined) && <span className="text-[13px] font-semibold text-[var(--mute)]">{net != null ? `${net >= 0 ? '+' : ''}${fmtNum(net)} in ${range === '12m' ? '12 months' : range.replace('d', ' days')}` : undefined}</span>}
-          <div className="mt-auto">{fh.points.length >= 2 ? <ReportPoints data={fh.points} height={narrow ? 150 : 150} /> : <Spark data={d.kpis[0].spark} color="var(--ink)" height={90} />}</div>
+        <RidgeCard className="h-full min-h-[300px] sm:col-span-2 lg:row-span-2"><div className="flex h-full flex-col gap-2 p-5">
+          <span className="text-[13px] font-semibold text-[var(--ink2)]">Formats</span>
+          {fm.length ? <>
+            <b className="disp text-[28px] font-extrabold leading-tight">{TYPE_LABEL[fm[0].type]}s lead at {fm[0].avg_er}%</b>
+            <div className="mt-auto"><FormatBars rows={fm.map((x) => ({ type: x.type, value: x.avg_er }))} metric="Engagement" fmt={(v) => `${v}%`} onPick={() => {}} height={narrow ? 150 : 170} /></div>
+          </> : <Skeleton className="mt-auto h-[170px] rounded-2xl" />}
         </div></RidgeCard>
         {d.kpis.slice(1, 5).map((k) => <KpiCard key={k.key} k={k} />)}
-        {d.kpis.slice(5).map((k) => <KpiCard key={k.key} k={k} />)}
+        <KpiCard k={d.kpis[0]} sub={net != null ? `${net >= 0 ? '+' : ''}${fmtNum(net)} in ${range === '12m' ? '12 months' : range.replace('d', ' days')}` : undefined} />
         <div className="sm:col-span-2 lg:col-span-3">{next}</div>
       </div>
       <Glance d={d} byCode={byCode} range={range} />
@@ -236,16 +236,8 @@ function Glance({ d, byCode, range }: { d: AccountOverview; byCode: Map<string, 
         <span className="text-[13px] font-semibold text-[var(--mute)]">{slot.avg_er}% engagement</span>
         <div className="mt-2 flex gap-1.5">{(timing.data?.best_slots || []).slice(1).map((s, i) => <span key={i} className="chip !py-1">{WD[s.weekday]} {hh(s.hour)}</span>)}</div></div> : wait,
       full: <Timing range={range} /> },
-    { id: 'formats', title: 'Formats',
-      mini: pd ? <FormatBars rows={pd.formats.map((x) => ({ type: x.type, value: x.avg_er }))} metric="Engagement" fmt={(v) => `${v}%`} onPick={() => setOpen('formats')} height={120} /> : wait,
-      full: pd ? <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
-        <TimeScatter points={pd.scatter} onPick={(sc) => router.push(postHref(sc))} height={380} />
-        <div className="grid content-start gap-6">
-          <FormatBars rows={pd.formats.map((x) => ({ type: x.type, value: x.avg_er }))} metric="Engagement" fmt={(v) => `${v}%`} onPick={() => {}} height={170} />
-          <RankBars rows={pd.themes.map((t) => ({ key: t.theme, label: t.theme, value: t.avg_er, sub: `${t.n} posts` }))} fmt={(v) => `${v}%`} onPick={() => {}} />
-        </div></div> : wait },
     { id: 'aud', title: 'Your audience',
-      mini: aud.data ? <div className="grid gap-3"><SplitBar parts={aud.data.comment_languages.map((l, i) => ({ label: l.lang, value: l.share, color: [p.ink, p.reel, p.carousel, p.neutral][i] || p.neutral }))} /></div> : wait,
+      mini: aud.data ? <div className="grid gap-3">{d.kpis[5] && <div className="flex items-baseline gap-2"><b className="disp text-[30px] font-extrabold leading-none tabular-nums">{d.kpis[5].value != null && d.kpis[5].value > 0 ? '+' : ''}{d.kpis[5].value != null ? Math.round(d.kpis[5].value) : '–'}</b><span className="text-[13px] font-semibold text-[var(--mute)]">comment sentiment</span></div>}<SplitBar parts={aud.data.comment_languages.map((l, i) => ({ label: l.lang, value: l.share, color: [p.ink, p.reel, p.carousel, p.neutral][i] || p.neutral }))} /></div> : wait,
       full: <Audience range={range} /> },
     { id: 'bench', title: 'Against similar brands',
       mini: bench.data ? <div className="grid gap-3"><p className="line-clamp-3 text-[16px] font-bold leading-snug">{bench.data.rank_line}</p>
