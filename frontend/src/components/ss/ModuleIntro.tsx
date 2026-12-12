@@ -72,6 +72,8 @@ export function useModuleIntro(k: ModuleKey, ready: boolean) {
     if (!ready || intros.isLoading) return
     const force = new URLSearchParams(window.location.search).get('intro') === '1'
     const seen = intros.data?.modules?.[k]?.seen || !!sessionStorage.getItem(seenKey(k))
+    // State review mode (?state=...) shows the state, not the intro; ?intro=1 still forces it.
+    if (!force && new URLSearchParams(window.location.search).get('state')) return
     if (force || !seen) setOpen(true)
   }, [k, ready, intros.isLoading]) // eslint-disable-line react-hooks/exhaustive-deps
   const close = React.useCallback((v: boolean) => {

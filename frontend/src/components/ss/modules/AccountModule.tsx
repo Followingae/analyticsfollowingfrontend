@@ -11,6 +11,8 @@ import { TONE } from '../catalogue'
 import { Avatar, ErrorState, Icon, ModuleGate, SectionTitle, TypeBadge, UpsellCard, handleSsError, useSsInvalidate, Write } from '../ui'
 import { Skeleton } from '@/components/ui/skeleton'
 import { AccountDepth } from './account/AccountDepth'
+import { ConnectedBar, ConnectScreen, FindingsSection, ReadingScreen, reviewStatus } from './account/AccountStates'
+import { useReviewState } from '../review/registry'
 
 export function AccountModule() {
   return (
@@ -67,18 +69,23 @@ function Welcome() {
 }
 
 function AccountBody() {
+  const review = useReviewState('account')
   const status = useQuery({
-    queryKey: ['ss', 'account', 'status'], queryFn: ssApi.account.status,
+    queryKey: ['ss', 'account', 'status'], queryFn: ssApi.account.status, enabled: !review,
     refetchInterval: (q) => ((q.state.data as AccountStatus | undefined)?.state === 'reading' ? 2000 : false),
   })
-  const ready = status.data?.state === 'ready'
-  const report = useQuery({ queryKey: ['ss', 'account', 'report'], queryFn: ssApi.account.report, enabled: ready })
+  const reviewed = review ? reviewStatus(review) : null
+  const ready = (reviewed ?? status.data)?.state === 'ready'
+  const report = useQuery({ queryKey: ['ss', 'account', 'report'], queryFn: ssApi.account.report, enabled: ready && !reviewed })
 
-  if (status.isLoading) return <Skeleton className="h-80 rounded-[32px]" />
-  if (status.isError) return <ErrorState error={status.error} onRetry={() => status.refetch()} />
-  const s = status.data!
+  if (!reviewed && status.isLoading) return <Skeleton className="h-80 rounded-[32px]" />
+  if (!reviewed && status.isError) return <ErrorState error={status.error} onRetry={() => status.refetch()} />
+  const s = reviewed ?? status.data!
+  const changed = () => { if (!reviewed) status.refetch() }
 
-  if (ready) return <AccountDepth />
+  if (ready) return <><ConnectedBar status={s} onChanged={changed} review={!!reviewed} /><FindingsSection review={review} /><AccountDepth /></>
+  if (s.state === 'reading') return <ReadingScreen status={s} />
+  if (s.state === 'none' || s.state === 'failed') return <ConnectScreen key={review || s.state} status={s} onChanged={changed} review={review} />
   return (
     <div className="grid gap-8">
       <section className="stage grid items-center gap-6 p-4 sm:p-8 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] lg:gap-10">

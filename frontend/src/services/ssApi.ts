@@ -56,6 +56,8 @@ export interface AccountStatus {
   posts_total?: number | null
   posts_read?: number | null
   error?: string | null
+  /** Why a read failed: each has its own screen. */
+  reason?: 'not_found' | 'private' | 'read_failed' | null
   last_report_at?: string | null
 }
 

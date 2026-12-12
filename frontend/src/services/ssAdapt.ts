@@ -45,6 +45,7 @@ export function accountStatus(d: A): AccountStatus {
     state, username: d.handle ?? null, avatar: d.avatar_url ?? null,
     posts_read: num(d.posts_read), posts_total: num(d.posts_target),
     error: state === 'failed' ? d.message || null : null,
+    reason: state === 'failed' ? d.reason || 'read_failed' : null,
     last_report_at: d.last_report_at ?? null,
   }
 }
