@@ -16,7 +16,15 @@ import { FOOD, LOGO } from '@/services/ssFixtureMedia'
 
 /* Four muted content-type tints; ink text on each passes AA. */
 const TINT = { post: '#e6edf5', reel: '#f3e6dc', carousel: '#e4efe6', story: '#efe4ee' } as const
-const face = (i: number) => `https://i.pravatar.cc/120?img=${i}`
+/* Real UAE food and lifestyle creators from our master database, avatars on our CDN (checked by eye, 12 Dec 2026). */
+const CR = [
+  ['noorulaiin', '7e2ba667-3036-4f90-b681-0a3d04322e1c'], ['ma.shaiban', 'ad01b3aa-6d63-4873-92b6-334f29e8f039'],
+  ['mariam__salmann', '3352205e-2e58-481e-b209-1a6112abbcc8'], ['nabil.al.nahhas', '190bfdf5-5c38-493f-a32f-d3e4f1ee973e'],
+  ['dima.ibraheem', 'ccec65a5-09c7-4a1a-b2cf-255b506e0679'], ['hmd_lens', '6004094b-8f7c-4aae-89cc-f5fa0bf6f880'],
+  ['yehia_bakhour', '66e04ffe-0548-4ad8-825a-75f61f61e062'], ['hj.39', 'eb856d17-e6e5-40f2-be47-fd862ecce547'],
+] as const
+const face = (i: number) => `https://cdn.following.ae/profiles/${CR[i % CR.length][1]}/avatar-512.webp`
+const handle = (i: number) => CR[i % CR.length][0]
 
 function useReducedMotion() {
   const [r, setR] = React.useState(false)
@@ -64,14 +72,15 @@ function loadCapsule() {
   return capsuleLoad
 }
 
-/** MetalForge status capsule; a plain chip with reduced motion. */
+/** MetalForge status capsule; a plain chip with reduced motion. The tag is in the DOM before its
+ *  script loads, so the script upgrades it instead of mounting its own demo capsule on the page. */
 function Capsule({ word }: { word: string }) {
   const reduced = useReducedMotion()
-  const [ready, setReady] = React.useState(false)
-  React.useEffect(() => { if (!reduced) loadCapsule().then(() => setReady(!!customElements.get('rendering-capsule'))) }, [reduced])
-  if (reduced || !ready) return <span className="inline-flex h-7 items-center rounded-full bg-white px-3 text-[12px] font-semibold text-[#3a3f47]">{word}</span>
-  return React.createElement('rendering-capsule', { word, style: { display: 'block', width: 210, height: 56, margin: '-10px -14px -10px 0' }, 'aria-hidden': true })
+  React.useEffect(() => { if (!reduced) void loadCapsule() }, [reduced])
+  if (reduced) return <span className="inline-flex h-8 items-center rounded-full bg-white px-3 text-[12px] font-semibold text-[#3a3f47]">{word}</span>
+  return React.createElement('rendering-capsule', { word, size: '1', style: { display: 'block', width: CAP_W, height: CAP_H, margin: '-12px -12px -12px 0' }, 'aria-hidden': true })
 }
+const CAP_W = 224, CAP_H = 60
 
 function Frame({ label, status, children }: { label: string; status: string; children: React.ReactNode }) {
   return (
@@ -130,7 +139,7 @@ function Planner() {
       <In on={s >= POSTS.length + 1} from="x" className="mt-3">
         <Card className="flex items-center justify-between p-3">
           <span className="text-[12px] font-semibold text-[#3a3f47]">Creators for this idea</span>
-          <div className="flex -space-x-2">{[12, 32, 53, 45].map((i) => <img key={i} src={face(i)} alt="" className="size-8 rounded-full border-2 border-white object-cover" />)}</div>
+          <div className="flex -space-x-2">{[0, 1, 2, 3].map((i) => <img key={i} src={face(i)} alt="" className="size-8 rounded-full border-2 border-white object-cover" />)}</div>
         </Card>
       </In>
     </Frame>
@@ -170,8 +179,8 @@ function Account() {
 
 function Mentions() {
   const POSTS = [
-    { h: 'dxb.slice.diaries', r: 18400, img: FOOD[0], f: 12 }, { h: 'cheeseful.layla', r: 9600, img: FOOD[5], f: 32 },
-    { h: 'friday.feast.fam', r: 6100, img: FOOD[11], f: 45 }, { h: 'mo_eats_uae', r: 31200, img: FOOD[17], f: 68 },
+    { h: handle(0), r: 18400, img: FOOD[0], f: 0 }, { h: handle(3), r: 9600, img: FOOD[5], f: 3 },
+    { h: handle(5), r: 6100, img: FOOD[11], f: 5 }, { h: handle(2), r: 31200, img: FOOD[17], f: 2 },
   ]
   const s = useStep(POSTS.length + 1)
   const reach = POSTS.slice(0, Math.min(s, POSTS.length)).reduce((a, p) => a + p.r, 0)
@@ -203,8 +212,8 @@ function Mentions() {
 
 function Competitors() {
   const SIDES = [
-    { name: 'Pizza Hut UAE', logo: LOGO.pizzahutuae, n: 9, faces: [12, 32, 53], imgs: [FOOD[1], FOOD[4], FOOD[7]] },
-    { name: "Domino's", logo: LOGO.dominosuae, n: 14, faces: [59, 68, 44], imgs: [FOOD[13], FOOD[16], FOOD[19]] },
+    { name: 'Pizza Hut UAE', logo: LOGO.pizzahutuae, n: 9, faces: [0, 1, 2], imgs: [FOOD[1], FOOD[4], FOOD[7]] },
+    { name: "Domino's", logo: LOGO.dominosuae, n: 14, faces: [4, 5, 6], imgs: [FOOD[13], FOOD[16], FOOD[19]] },
   ]
   const s = useStep(5)
   return (
@@ -236,10 +245,10 @@ function Competitors() {
 
 function Match() {
   const C = [
-    { h: 'cheeseful.layla', n: 'Layla K. · Dubai', f: 32, score: 94, price: 380000 },
-    { h: 'dxb.slice.diaries', n: 'Sara M. · Dubai', f: 12, score: 91, price: 650000 },
-    { h: 'friday.feast.fam', n: 'Noor H. · Sharjah', f: 45, score: 87, price: 160000 },
-    { h: 'mira.k.food', n: 'Mira · Dubai', f: 44, score: 82, price: 560000 },
+    { h: handle(0), n: 'Dubai · Food', f: 0, score: 94, price: 380000 },
+    { h: handle(1), n: 'Dubai · Food', f: 1, score: 91, price: 650000 },
+    { h: handle(4), n: 'Dubai · Lifestyle', f: 4, score: 87, price: 160000 },
+    { h: handle(6), n: 'Dubai · Food', f: 6, score: 82, price: 560000 },
   ]
   const s = useStep(C.length + 2)
   const ranked = s > C.length
@@ -272,7 +281,7 @@ function Briefs() {
     { h: 'Objective', b: 'Lift weekend delivery orders in Dubai by 15% over December.' },
     { h: 'Key message', b: 'The National Day box feeds the whole table for one price.' },
     { h: 'Deliverables', b: '1 Reel and 2 Stories per creator, posted Thursday evening.' },
-    { h: 'Creators', b: '@cheeseful.layla, @dxb.slice.diaries, @friday.feast.fam' },
+    { h: 'Creators', b: `@${handle(0)}, @${handle(1)}, @${handle(4)}` },
   ]
   const s = useStep(SECTIONS.length + 1, 900)
   return (
