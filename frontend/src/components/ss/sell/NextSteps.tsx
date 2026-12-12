@@ -7,7 +7,7 @@
  */
 import * as React from 'react'
 import type { Finding } from '@/services/ssSell'
-import { ActionButton, RidgeCard } from '../mf'
+import { RidgeCard } from '../mf'
 import { ShortlistSheet } from './ShortlistSheet'
 
 const short = (s: string, n: number) => (s.length <= n ? s : `${s.slice(0, n - 1).replace(/\s+\S*$/, '')}.`)
@@ -27,17 +27,17 @@ export function NextSteps({ findings, title = 'What to do next' }: { findings: F
           const n = bigNum(f.title)
           const down = n?.startsWith('-')
           return (
-            <RidgeCard key={f.id} className="h-[150px]">
-              <div className="flex h-full flex-col p-5">
-                <p className="m-0 truncate text-[14px] font-semibold text-[var(--ink2)]" title={f.title}>{label(f.title)}</p>
-                <div className="mt-auto flex items-end justify-between gap-3">
-                  {n && <b className={'disp text-[40px] font-extrabold leading-none tabular-nums' + (down ? ' text-[#b42318] dark:text-[#ff8a80]' : '')}>{down || n.startsWith('+') ? n : `+${n}`}</b>}
-                  <div className="w-fit shrink-0 whitespace-nowrap">
-                    <ActionButton label={f.action.label} busyLabel="Finding" doneLabel="Ready" resetAfter={1} onAction={() => setOpen(f)} />
+            <button key={f.id} type="button" onClick={() => setOpen(f)} className="group rounded-[26px] text-left outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)]">
+              <RidgeCard className="h-[150px]">
+                <div className="flex h-full min-w-0 flex-col p-5">
+                  <p className="m-0 truncate text-[14px] font-semibold text-[var(--ink2)]" title={f.title}>{label(f.title)}</p>
+                  <div className="mt-auto flex min-w-0 items-end justify-between gap-3">
+                    {n && <b className={'disp text-[40px] font-extrabold leading-none tabular-nums' + (down ? ' text-[#b42318] dark:text-[#ff8a80]' : '')}>{down || n.startsWith('+') ? n : `+${n}`}</b>}
+                    <span className="flex shrink-0 items-center gap-1 truncate text-[13px] font-semibold text-[var(--ink2)] group-hover:text-[var(--ink)]">See creators<span aria-hidden className="transition-transform group-hover:translate-x-0.5">→</span></span>
                   </div>
                 </div>
-              </div>
-            </RidgeCard>
+              </RidgeCard>
+            </button>
           )
         })}
       </div>

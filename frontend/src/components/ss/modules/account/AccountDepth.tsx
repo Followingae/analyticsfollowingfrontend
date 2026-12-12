@@ -51,7 +51,21 @@ export function AccountDepth({ next }: { next?: React.ReactNode } = {}) {
         </div>
       </div>
       <Overview range={range} q={ov} go={go} next={next} />
+      <Chapter title="Your posts"><TopPosts range={range} /><Content range={range} filter={filter} setFilter={setFilter} /></Chapter>
+      <Chapter title="When to post"><Timing range={range} /></Chapter>
+      <Chapter title="Your audience"><Audience range={range} /></Chapter>
+      <Chapter title="Against similar brands"><Benchmarks range={range} /></Chapter>
     </div>
+  )
+}
+
+/** One chapter of the page: a title, then its blocks. No tabs; the page reads top to bottom. */
+function Chapter({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="grid gap-5 border-t border-[var(--line)] pt-10">
+      <h2 className="disp text-[28px] font-extrabold leading-tight">{title}</h2>
+      {children}
+    </section>
   )
 }
 
@@ -119,8 +133,41 @@ function Overview({ range, q, go, next }: { range: Range; q: UseQueryResult<Acco
       </div>
       {next}
 
-      <TopPosts range={range} />
-      <PostGrid range={range} />
+      {/* One reading is a fact, not a chart: a slim card, and the space goes to what lifts reach. */}
+      {fh.points.length < 2 && (
+        <div className="card flex flex-wrap items-center gap-x-6 gap-y-1 px-5 py-4">
+          <b className="text-[15px]">Follower growth</b>
+          {d.kpis[0].value != null && <span className="disp text-[22px] font-extrabold tabular-nums">{fmtNum(d.kpis[0].value)}<span className="ml-1.5 text-[13px] font-semibold text-[var(--mute)]">followers</span></span>}
+          <span className="text-[13px] text-[var(--mute)]">{fh.points[0]?.d || fh.tracking_since ? `First reading ${fmtDay((fh.points[0]?.d || fh.tracking_since)!)}. ` : ''}The growth line starts with your next report.</span>
+        </div>
+      )}
+      <div className={cn('grid gap-6', fh.points.length >= 2 && 'lg:grid-cols-[1.15fr_1fr]')}>
+        {fh.points.length >= 2 && (
+          <Block title="Follower growth"
+            right={<Delta pct={d.kpis[0].delta_pct} />}>
+            <ReportPoints data={fh.points} height={narrow ? 240 : 380} />
+          </Block>
+        )}
+
+        <Block title="What lifts your reach"
+          action={<button type="button" onClick={() => router.push(`/planner/new?driver=${d.drivers[0]?.key ?? ''}`)}
+            className="text-[14px] font-semibold text-[var(--ink2)] underline-offset-4 hover:underline">Plan posts with this</button>}>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {d.drivers.filter((x) => !x.small_sample).slice(0, 4).map((x) => (
+              <LiftTile key={x.key} label={x.label} pct={x.lift_pct} n={x.n_with} active={open === x.key}
+                onClick={() => setOpen(open === x.key ? null : x.key)} />
+            ))}
+          </div>
+          {open && (
+            <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+              {(d.drivers.find((x) => x.key === open)?.shortcodes || []).map((sc) => byCode.get(sc)).filter(Boolean).map((p) =>
+                <PostThumb key={p!.shortcode} post={p!} href={postHref(p!.shortcode)} />)}
+            </div>
+          )}
+        </Block>
+      </div>
+
+
     </div>
   )
 }
@@ -154,7 +201,7 @@ function TopPosts({ range }: { range: Range }) {
                   <div key={l} className="rounded-2xl bg-[var(--stage)] p-3"><div className="text-[12px] text-[var(--mute)]">{l}</div><b className="text-[20px] tabular-nums">{v}</b></div>
                 ))}
               </div>
-              <div className="w-fit min-w-[170px] whitespace-nowrap"><ActionButton className="block w-full" label="Open this post" busyLabel="Opening" doneLabel="Opening" resetAfter={1} onAction={() => router.push(postHref(cur.shortcode))} /></div>
+              <button type="button" onClick={() => router.push(postHref(cur.shortcode))} className="w-fit text-[14px] font-semibold underline-offset-4 hover:underline">Open this post</button>
             </div>
           )}
         </div>
@@ -181,8 +228,8 @@ function Content({ range, filter, setFilter }: { range: Range; filter: Partial<P
   const narrow = useNarrow()
   const router = useRouter()
   const p = usePalette()
-  const [view, setView] = React.useState<'Table' | 'Grid'>('Table')
-  const q = useQuery({ queryKey: ['ss', 'v2', 'account', 'posts', range, filter], queryFn: () => depthApi.account.posts({ range, ...filter }), staleTime: 120_000 })
+  const view = 'Grid' as 'Table' | 'Grid'
+  const q = useQuery({ queryKey: ['ss', 'v2', 'account', 'posts', range, filter], queryFn: () => depthApi.account.posts({ range, ...filter }), staleTime: 120_000, placeholderData: keepPreviousData })
   const d = q.data
   const f = (k: keyof PostQuery, v: string) => setFilter({ ...filter, [k]: v === ANY ? undefined : v })
   const cols: Col<Post>[] = [
@@ -209,10 +256,9 @@ function Content({ range, filter, setFilter }: { range: Range; filter: Partial<P
         <SelectMenu label="Theme" options={[ANY, ...(d?.facets.themes || [])]} value={filter.theme || ANY} onChange={(v: string) => f('theme', v)} />
         <SelectMenu label="Language" options={[ANY, 'en', 'ar', 'mixed']} value={filter.language || ANY} onChange={(v: string) => f('language', v)} />
         <SelectMenu label="Collab" options={[ANY, 'true', 'false']} value={filter.collab || ANY} onChange={(v: string) => f('collab', v)} />
-        <div className="ml-auto"><Segmented options={['Table', 'Grid']} value={view} onChange={(v: string) => setView(v as typeof view)} /></div>
       </div>
 
-      {q.isLoading ? <Skeleton className="h-[420px] rounded-[28px]" /> : q.isError || !d ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : (
+      {!q.data ? <Skeleton className="h-[420px] rounded-[28px]" /> : q.isError || !d ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : (
         <>
           <Block title={`${d.total} posts`} line={d.total ? undefined : 'No posts match these filters in this period.'}>
             {view === 'Table'
@@ -221,17 +267,17 @@ function Content({ range, filter, setFilter }: { range: Range; filter: Partial<P
           </Block>
 
           <div className="grid items-start gap-6 lg:grid-cols-[1.4fr_1fr]">
-            <Block title="When you post, and how it lands" line="Each dot is a post; bigger means more views. Lime dots are outliers.">
+            <Block title="When you post, and how it lands">
               <TimeScatter points={d.scatter} onPick={(sc) => router.push(postHref(sc))} height={narrow ? 280 : 440} />
             </Block>
             <div className="grid gap-6">
-              <Block title="Formats" line="Engagement on the left, number of posts on the right">
+              <Block title="Formats">
                 <div className="grid gap-4 sm:grid-cols-2 sm:gap-2">
                   <FormatBars rows={d.formats.map((x) => ({ type: x.type, value: x.avg_er }))} metric="Engagement" fmt={(v) => `${v}%`} onPick={(t) => f('type', t)} height={170} />
                   <FormatBars rows={d.formats.map((x) => ({ type: x.type, value: x.n }))} metric="Posts" fmt={(v) => String(v)} onPick={(t) => f('type', t)} height={170} />
                 </div>
               </Block>
-              <Block title="Themes" line="Engagement by what the post is about">
+              <Block title="Themes">
                 <RankBars rows={d.themes.map((t) => ({ key: t.theme, label: t.theme, value: t.avg_er, sub: `${t.n} posts` }))} fmt={(v) => `${v}%`}
                   onPick={(t) => f('theme', t)} />
               </Block>
@@ -247,7 +293,7 @@ function Content({ range, filter, setFilter }: { range: Range; filter: Partial<P
 
 function Timing({ range }: { range: Range }) {
   const router = useRouter()
-  const q = useQuery({ queryKey: ['ss', 'v2', 'account', 'timing', range], queryFn: () => depthApi.account.timing(range), staleTime: 120_000 })
+  const q = useQuery({ queryKey: ['ss', 'v2', 'account', 'timing', range], queryFn: () => depthApi.account.timing(range), staleTime: 120_000, placeholderData: keepPreviousData })
   if (q.isLoading) return <Skeleton className="h-[420px] rounded-[28px]" />
   if (q.isError || !q.data) return <ErrorState error={q.error} onRetry={() => q.refetch()} />
   const d = q.data
@@ -262,15 +308,15 @@ function Timing({ range }: { range: Range }) {
           </div>
         ))}
       </div>
-      <Block title="When your audience engages" line="Average engagement by day and hour (Dubai time). Empty squares: you have not posted then."
-        action={<ActionButton label="Plan posts in these slots" busyLabel="Opening" doneLabel="Opening" resetAfter={1} onAction={() => router.push('/planner/new?slots=best')} />}>
+      <Block title="When your audience engages"
+        action={<button type="button" onClick={() => router.push('/planner/new?slots=best')} className="text-[14px] font-semibold text-[var(--ink2)] underline-offset-4 hover:underline">Plan posts in these slots</button>}>
         <Heatmap grid={d.heatmap} counts={d.counts} best={d.best_slots} />
       </Block>
       <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
-        <Block title="Cadence" line="Posts a week, and the engagement they got">
+        <Block title="Cadence">
           <CadenceChart rows={d.cadence} />
         </Block>
-        <Block title="Longest gaps" line="Days without a post">
+        <Block title="Longest gaps">
           <ul className="grid gap-2">
             {d.gap_days.map((g) => (
               <li key={g.from} className="flex items-center justify-between rounded-2xl bg-[var(--stage)] px-4 py-3">
@@ -291,17 +337,17 @@ function Timing({ range }: { range: Range }) {
 function Audience({ range }: { range: Range }) {
   const p = usePalette()
   const router = useRouter()
-  const q = useQuery({ queryKey: ['ss', 'v2', 'account', 'audience', range], queryFn: () => depthApi.account.audience(range), staleTime: 120_000 })
+  const q = useQuery({ queryKey: ['ss', 'v2', 'account', 'audience', range], queryFn: () => depthApi.account.audience(range), staleTime: 120_000, placeholderData: keepPreviousData })
   if (q.isLoading) return <Skeleton className="h-[420px] rounded-[28px]" />
   if (q.isError || !q.data) return <ErrorState error={q.error} onRetry={() => q.refetch()} />
   const d = q.data
   return (
     <div className="grid gap-6">
       <div className="grid gap-6 lg:grid-cols-[1fr_1.4fr]">
-        <Block title="Comment languages" line="What your audience writes in">
+        <Block title="Comment languages">
           <SplitBar parts={d.comment_languages.map((l, i) => ({ label: l.lang, value: l.share, color: [p.ink, p.reel, p.carousel, p.neutral][i] || p.neutral }))} />
         </Block>
-        <Block title="Sentiment over time" line="Share of positive, neutral and negative comments each week">
+        <Block title="Sentiment over time">
           <StackedArea rows={d.sentiment_over_time} keys={[{ key: 'pos', label: 'Positive', color: p.good }, { key: 'neu', label: 'Neutral', color: p.neutral }, { key: 'neg', label: 'Negative', color: p.bad }]} />
         </Block>
       </div>
@@ -313,8 +359,8 @@ function Audience({ range }: { range: Range }) {
               <Avatar name={c.username} size={30} /><span className="min-w-0 flex-1 truncate text-[14px] font-semibold">@{c.username}</span><b className="tabular-nums">{c.comments}</b></li>))}
           </ol>
         </Block>
-        <Block title="Creators you tagged" line="Already in our database: we can book them"
-          action={<ActionButton label="Find more like them" busyLabel="Opening" doneLabel="Opening" resetAfter={1} onAction={() => router.push('/match?like=tagged')} />}>
+        <Block title="Creators you tagged"
+          action={<button type="button" onClick={() => router.push('/match?like=tagged')} className="text-[14px] font-semibold text-[var(--ink2)] underline-offset-4 hover:underline">Find more like them</button>}>
           <ul className="grid gap-2">{d.tagged_creators.map((c) => (
             <li key={c.username} className="flex items-center gap-3"><Avatar src={c.avatar} name={c.username} size={34} />
               <span className="min-w-0 flex-1"><span className="block truncate text-[14px] font-semibold">@{c.username}</span>
@@ -322,7 +368,7 @@ function Audience({ range }: { range: Range }) {
               {c.in_our_db && <span className="chip l !py-1">In our DB</span>}</li>))}
           </ul>
         </Block>
-        <Block title="Hashtags" line="Engagement on posts using each">
+        <Block title="Hashtags">
           <SortTable dense rows={d.hashtags} rowKey={(r) => r.tag} initial={{ key: 'er', dir: -1 }} cols={[
             { key: 'tag', label: 'Tag', render: (r) => <span className="font-semibold">{r.tag}</span> },
             { key: 'posts', label: 'Posts', align: 'right', render: (r) => r.posts, sort: (r) => r.posts },
@@ -337,7 +383,7 @@ function Audience({ range }: { range: Range }) {
 /* ── Benchmarks ────────────────────────────────────────────────────────── */
 
 function Benchmarks({ range }: { range: Range }) {
-  const q = useQuery({ queryKey: ['ss', 'v2', 'account', 'benchmarks', range], queryFn: () => depthApi.account.benchmarks(range), staleTime: 300_000 })
+  const q = useQuery({ queryKey: ['ss', 'v2', 'account', 'benchmarks', range], queryFn: () => depthApi.account.benchmarks(range), staleTime: 300_000, placeholderData: keepPreviousData })
   if (q.isLoading) return <Skeleton className="h-[420px] rounded-[28px]" />
   if (q.isError || !q.data) return <ErrorState error={q.error} onRetry={() => q.refetch()} />
   const d = q.data
@@ -353,7 +399,7 @@ function Benchmarks({ range }: { range: Range }) {
           <div key={g.key} className="card p-5"><Gauge rankLine={g.rank_line} percentile={g.percentile} label={g.label || g.key} value={f(g.key, g.value)} median={f(g.key, g.peer_median)} /></div>
         ))}
       </div>
-      <Block title="Similar brands" line="Sorted by engagement. Your row is highlighted.">
+      <Block title="Similar brands">
         <SortTable rows={d.peers} rowKey={(r) => r.username} initial={{ key: 'er', dir: -1 }} cols={[
           { key: 'brand', label: 'Brand', render: (r) => (
             <span className={cn('flex items-center gap-3', r.is_you && 'font-bold')}><Avatar src={r.logo} name={r.full_name} size={30} />
