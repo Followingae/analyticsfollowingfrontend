@@ -83,7 +83,7 @@ function AccountBody() {
   const s = reviewed ?? status.data!
   const changed = () => { if (!reviewed) status.refetch() }
 
-  if (ready) return <><ConnectedBar status={s} onChanged={changed} review={!!reviewed} /><FindingsSection review={review} /><AccountDepth /></>
+  if (ready) return <><ConnectedBar status={s} onChanged={changed} review={!!reviewed} /><AccountDepth next={<FindingsSection review={review} />} /></>
   if (s.state === 'reading') return <ReadingScreen status={s} />
   if (s.state === 'none' || s.state === 'failed') return <ConnectScreen key={review || s.state} status={s} onChanged={changed} review={review} />
   return (

@@ -21,7 +21,7 @@ const DARK = {
   'active-dark': PAPER, 'on-active-dark': INK, 'on-dark': PAPER, 'knob-dark': '#1c1c1c', 'check-dark': PAPER,
   'check-ink-dark': INK,
 }
-const BASE = { appearance: 'light', primary: INK, 'on-primary': '#ffffff', ink: INK, focus: INK, ...DARK }
+const BASE = { appearance: 'auto', primary: INK, 'on-primary': '#ffffff', ink: INK, focus: INK, ...DARK }
 
 /* ── action-button ─────────────────────────────────────────────────────── */
 

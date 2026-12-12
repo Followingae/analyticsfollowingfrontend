@@ -49,6 +49,17 @@ export const MfElement = React.forwardRef<HTMLElement, MfElementProps>(function 
 
   React.useImperativeHandle(forwarded, () => ref.current as HTMLElement)
 
+  // Follow the app's theme (the html .dark class), not the operating system's.
+  const [mode, setMode] = React.useState<'light' | 'dark'>('light')
+  React.useEffect(() => {
+    const root = document.documentElement
+    const read = () => setMode(root.classList.contains('dark') ? 'dark' : 'light')
+    read()
+    const mo = new MutationObserver(read)
+    mo.observe(root, { attributes: true, attributeFilter: ['class'] })
+    return () => mo.disconnect()
+  }, [])
+
   React.useEffect(() => {
     let dead = false
     loadMf(lib)
@@ -89,7 +100,7 @@ export const MfElement = React.forwardRef<HTMLElement, MfElementProps>(function 
 
   return React.createElement(
     tag,
-    { ref, class: className, style, ...toAttrs(attrs), suppressHydrationWarning: true },
+    { ref, class: className, style, ...toAttrs(attrs), appearance: mode, suppressHydrationWarning: true },
     children,
   )
 })

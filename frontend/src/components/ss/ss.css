@@ -78,3 +78,6 @@ toast-message.ss-toast * { pointer-events: auto; }
 
 /* Floating widgets (Messages) step aside while a sheet or dialog is open, so they never cover its footer. */
 body:has([role="dialog"][data-state="open"]) .float-hide-under-sheet { display: none; }
+
+/* MetalForge buttons never collapse to one letter per line in a narrow cell. */
+.ss action-button, .ss progress-button, .ss hold-to-confirm { display: inline-block; white-space: nowrap; min-width: max-content; }

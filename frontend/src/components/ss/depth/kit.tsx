@@ -13,7 +13,7 @@ import { RANGES, type Kpi, type Post, type Range } from '@/services/ssDepth'
 import { fetchWithAuth } from '@/utils/apiInterceptor'
 import { API_CONFIG } from '@/config/api'
 import { fixturesOn } from '@/services/ssApi'
-import { RidgeCard, Segmented, ssToast } from '../mf'
+import { RidgeCard, Segmented, SelectMenu, ssToast } from '../mf'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Icon, TypeBadge } from '../ui'
 import { Spark, fmtNum, usePalette } from './charts'
@@ -38,6 +38,12 @@ export function useRange(initial: Range = '30d'): [Range, (r: Range) => void] {
 export function RangeControl({ value, onChange }: { value: Range; onChange: (r: Range) => void }) {
   const labels = RANGES.map((r) => RANGE_LABEL[r])
   return <Segmented options={labels} value={RANGE_LABEL[value]} onChange={(l: string) => onChange(RANGES[labels.indexOf(l)] ?? '30d')} />
+}
+
+/** The date range as one compact pill (MetalForge select), so it never competes with the page's tabs. */
+export function RangeSelect({ value, onChange }: { value: Range; onChange: (r: Range) => void }) {
+  const labels = RANGES.map((r) => RANGE_LABEL[r])
+  return <SelectMenu label="Period" options={labels} value={RANGE_LABEL[value]} onChange={(l: string) => onChange(RANGES[labels.indexOf(l)] ?? '30d')} />
 }
 
 /** Export: CSV comes from the server (same query). PDF is the designed report drawn by the server

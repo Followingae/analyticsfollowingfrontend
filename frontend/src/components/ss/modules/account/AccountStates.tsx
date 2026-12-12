@@ -239,8 +239,8 @@ export function FindingsSection({ review }: { review?: string | null }) {
     )
   }
   return (
-    <section className="mb-12" aria-label="Findings">
-      <NextSteps findings={data.findings} line={`From your last ${data.posts_read} posts.`} />
+    <section aria-label="Findings">
+      <NextSteps findings={data.findings} />
       {review && (
         <ShortlistSheet open={sheet} onOpenChange={setSheet} findingId="format_mix" need={{ need: data.findings[0]?.action.need || FX_SHORTLIST.need, formats: ['reel'] }}
           prefill={review === 'shortlist_sent' ? { state: 'sent', creators: FX_SHORTLIST.creators }

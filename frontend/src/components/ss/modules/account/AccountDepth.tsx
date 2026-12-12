@@ -8,6 +8,7 @@ import { fmtFollowers } from '@/components/ss/depth/charts'
  * block at most; every chart drills down to the posts behind it; every block ends in one action.
  */
 import * as React from 'react'
+import { RidgeCard } from '../../mf'
 import { useRouter } from 'next/navigation'
 import { useQuery, type UseQueryResult } from '@tanstack/react-query'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -16,7 +17,7 @@ import { depthApi, followJob, type AccountOverview, type Kpi, type Post, type Po
 import { ActionButton, AgentWaypoints, CardCarousel, Segmented, SelectMenu, StatusPill, type WaypointsApi } from '../../mf'
 import { Avatar, ErrorState, TypeBadge, Write } from '../../ui'
 import { CadenceChart, FormatBars, Gauge, Heatmap, RankBars, SplitBar, StackedArea, TimeScatter, ReportPoints, TrendArea, fmtDay, fmtNum, useNarrow, usePalette } from '../../depth/charts'
-import { Block, Delta, ExportMenu, KpiCard, OAuthTile, PostThumb, RangeControl, SortTable, useRange, type Col } from '../../depth/kit'
+import { Block, Delta, ExportMenu, KpiCard, OAuthTile, PostThumb, RangeControl, RangeSelect, SortTable, useRange, type Col } from '../../depth/kit'
 
 const TABS = ['Overview', 'Content', 'Timing', 'Audience', 'Benchmarks'] as const
 type Tab = typeof TABS[number]
@@ -25,7 +26,7 @@ const hh = (h: number) => `${String(h).padStart(2, '0')}:00`
 const TYPE_LABEL = { reel: 'Reel', carousel: 'Carousel', post: 'Post' } as const
 export const postHref = (sc: string) => `/intelligence/post/${encodeURIComponent(sc)}`
 
-export function AccountDepth() {
+export function AccountDepth({ next }: { next?: React.ReactNode } = {}) {
   const [range, setRange] = useRange('30d')
   const [tab, setTab] = React.useState<Tab>('Overview')
   const [filter, setFilter] = React.useState<Partial<PostQuery>>({})
@@ -45,13 +46,13 @@ export function AccountDepth() {
       <div className="sticky top-0 z-20 -mx-4 flex flex-wrap items-center gap-3 border-b border-[var(--line)] bg-[var(--bg)]/90 px-4 py-3 backdrop-blur sm:-mx-8 sm:px-8 print:static">
         <div className="max-w-full overflow-x-auto"><Segmented options={[...TABS]} value={tab} onChange={(v: string) => go(v as Tab)} /></div>
         <div className="ml-auto flex min-w-0 max-w-full items-center gap-2">
-          <div className="min-w-0 overflow-x-auto"><RangeControl value={range} onChange={setRange} /></div>
+          <RangeSelect value={range} onChange={setRange} />
           <ExportMenu filename={`instagram-${tab.toLowerCase()}-${range}`} csvPath={depthApi.account.csvPath({ range, ...filter })} />
         </div>
       </div>
       {ov.data && <SyncLine sync={ov.data.sync} coverage={ov.data.coverage} window={ov.data.window} onRefreshed={() => ov.refetch()} />}
 
-      {tab === 'Overview' && <Overview range={range} q={ov} go={go} />}
+      {tab === 'Overview' && <Overview range={range} q={ov} go={go} next={next} />}
       {tab === 'Content' && <Content range={range} filter={filter} setFilter={setFilter} />}
       {tab === 'Timing' && <Timing range={range} />}
       {tab === 'Audience' && <Audience range={range} />}
@@ -103,7 +104,7 @@ function SyncLine({ sync, coverage, window: w, onRefreshed }: {
 
 /* ── Overview ──────────────────────────────────────────────────────────── */
 
-function Overview({ range, q, go }: { range: Range; q: UseQueryResult<AccountOverview>; go: (t: Tab, f?: Partial<PostQuery>) => void }) {
+function Overview({ range, q, go, next }: { range: Range; q: UseQueryResult<AccountOverview>; go: (t: Tab, f?: Partial<PostQuery>) => void; next?: React.ReactNode }) {
   const narrow = useNarrow()
   const router = useRouter()
   const [open, setOpen] = React.useState<string | null>(null)
@@ -122,6 +123,7 @@ function Overview({ range, q, go }: { range: Range; q: UseQueryResult<AccountOve
             sub={k.key === 'followers' && net != null ? `${net >= 0 ? '+' : ''}${fmtNum(net)} in ${range === '12m' ? '12 months' : range.replace('d', ' days')}` : undefined} />
         ))}
       </div>
+      {next}
 
       {/* One reading is a fact, not a chart: a slim card, and the space goes to what lifts reach. */}
       {fh.points.length < 2 && (
@@ -133,17 +135,21 @@ function Overview({ range, q, go }: { range: Range; q: UseQueryResult<AccountOve
       )}
       <div className={cn('grid gap-6', fh.points.length >= 2 && 'lg:grid-cols-[1.15fr_1fr]')}>
         {fh.points.length >= 2 && (
-          <Block title="Follower growth" line={`${fh.points.length} readings${fh.tracking_since ? ` since ${fmtDay(fh.tracking_since)}` : ''}. One dot per reading; more points each month.`}
+          <Block title="Follower growth"
             right={<Delta pct={d.kpis[0].delta_pct} />}>
             <ReportPoints data={fh.points} height={narrow ? 240 : 380} />
           </Block>
         )}
 
-        <Block title="What lifts your reach" line="Engagement on posts with each trait vs without. Tap one for the posts."
+        <Block title="What lifts your reach"
           action={<button type="button" onClick={() => router.push(`/planner/new?driver=${d.drivers[0]?.key ?? ''}`)}
             className="text-[14px] font-semibold text-[var(--ink2)] underline-offset-4 hover:underline">Plan posts with this</button>}>
-          <RankBars rows={d.drivers.map((x) => ({ key: x.key, label: x.label, value: x.lift_pct, sub: `${x.n_with} posts with, ${x.n_without} without`, small: x.small_sample }))}
-            onPick={(k) => setOpen(open === k ? null : k)} />
+          <div className="grid gap-3 sm:grid-cols-2">
+            {d.drivers.filter((x) => !x.small_sample).slice(0, 4).map((x) => (
+              <LiftTile key={x.key} label={x.label} pct={x.lift_pct} n={x.n_with} active={open === x.key}
+                onClick={() => setOpen(open === x.key ? null : x.key)} />
+            ))}
+          </div>
           {open && (
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
               {(d.drivers.find((x) => x.key === open)?.shortcodes || []).map((sc) => byCode.get(sc)).filter(Boolean).map((p) =>
@@ -391,3 +397,19 @@ function Benchmarks({ range }: { range: Range }) {
   )
 }
 
+
+/** One trait and what it does to engagement: the KPI card's look, a big signed number, tap for the posts. */
+function LiftTile({ label, pct, n, active, onClick }: { label: string; pct: number; n: number; active: boolean; onClick: () => void }) {
+  const up = pct >= 0
+  return (
+    <button type="button" onClick={onClick} aria-pressed={active} className={cn('rounded-[22px] text-left outline-none ring-[var(--ink)] focus-visible:ring-2', active && 'ring-2')}>
+      <RidgeCard className="h-[140px]">
+        <div className="flex h-full flex-col p-5">
+          <span className="text-[13px] font-semibold text-[var(--ink2)]">{label}</span>
+          <b className={cn('disp mt-auto text-[34px] font-extrabold leading-none tabular-nums', !up && 'text-[#b42318] dark:text-[#ff8a80]')}>{up ? '+' : ''}{Math.round(pct)}%</b>
+          <span className="mt-1.5 text-[12px] font-semibold text-[var(--mute)]">{n} posts</span>
+        </div>
+      </RidgeCard>
+    </button>
+  )
+}
