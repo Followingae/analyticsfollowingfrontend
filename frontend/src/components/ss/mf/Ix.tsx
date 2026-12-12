@@ -325,3 +325,22 @@ export function PopoverMenu({ title, items, onSelect, align = 'end' }: { title: 
       on={{ select: (d) => { const v = String(d?.value ?? d?.item ?? d?.label ?? '').trim(); if (v) onSelect(v) } }} />
   )
 }
+
+/* ── accordion-list ────────────────────────────────────────────────────── */
+
+/** Rows of a title that grows into its line, fed through setItems. `onToggle` reports the opened row. */
+export function Accordion({ items, open = 0, onToggle, width = 520 }: {
+  items: { q: string; a: string }[]; open?: number; onToggle?: (i: number) => void; width?: number
+}) {
+  const el = React.useRef<any>(null)
+  const list = React.useMemo(() => items.map((x) => ({ title: x.q, body: x.a })), [items])
+  const key = list.map((x) => x.title).join('|')
+  React.useEffect(() => { try { if (el.current) el.current.items = list } catch { /* not yet defined */ } }, [key]) // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <MfElement ref={el} tag="accordion-list" lib="ix"
+      onReady={(e) => { try { (e as any).items = list } catch { /* mid-upgrade */ } }}
+      attrs={{ ...BASE, 'start-open': open + 1, multiple: false, width, 'open-fill': '#f3f3f1', fill: '#f7f7f5',
+        'fill-hover': '#efefec', ink2: '#4a4f57', surface: '#ffffff', tray: false, shadow: 0 }}
+      on={{ toggle: (d) => { if (d?.open) onToggle?.(Number(d.index)) } }} />
+  )
+}

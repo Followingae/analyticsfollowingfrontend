@@ -17,7 +17,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 import { compactNum, ssApi, ssRaw, SsCreditsError, type AccountStatus } from '@/services/ssApi'
 import { FX_FINDINGS, sellApi, type Findings } from '@/services/ssSell'
-import { FindingCard, ShortlistSheet, FX_SHORTLIST } from '../../sell'
+import { NextSteps, ShortlistSheet, FX_SHORTLIST } from '../../sell'
 import { Avatar, Icon, Write, handleSsError, useSsInvalidate } from '../../ui'
 import { ActionButton, StatusPill } from '../../mf'
 import { HandleSearch, useHandleLookup } from './HandleSearch'
@@ -239,16 +239,8 @@ export function FindingsSection({ review }: { review?: string | null }) {
     )
   }
   return (
-    <section className="mb-10" aria-label="Findings">
-      <div className="mb-4 flex items-end justify-between gap-3">
-        <div>
-          <h2 className="disp text-[28px] font-bold leading-tight">What we found</h2>
-          <p className="text-[14px] text-[var(--mute)]">From your last {data.posts_read} posts. Each one comes with creators who can act on it.</p>
-        </div>
-      </div>
-      <div className="grid gap-4 md:grid-cols-2">
-        {data.findings.map((f, i) => <FindingCard key={f.id} finding={f} featured={i === 0} />)}
-      </div>
+    <section className="mb-12" aria-label="Findings">
+      <NextSteps findings={data.findings} line={`From your last ${data.posts_read} posts.`} />
       {review && (
         <ShortlistSheet open={sheet} onOpenChange={setSheet} findingId="format_mix" need={{ need: data.findings[0]?.action.need || FX_SHORTLIST.need, formats: ['reel'] }}
           prefill={review === 'shortlist_sent' ? { state: 'sent', creators: FX_SHORTLIST.creators }

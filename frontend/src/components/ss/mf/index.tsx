@@ -25,6 +25,7 @@ export const QuantityStepper = dynamic<ComponentProps<typeof IxT.QuantityStepper
 export const TabBar = dynamic<ComponentProps<typeof IxT.TabBar>>(() => ix().then((m) => m.TabBar), { ssr: false })
 export const PopoverMenu = dynamic<ComponentProps<typeof IxT.PopoverMenu>>(() => ix().then((m) => m.PopoverMenu), { ssr: false })
 export const Toast = dynamic<ComponentProps<typeof IxT.Toast>>(() => ix().then((m) => m.Toast), { ssr: false })
+export const Accordion = dynamic<ComponentProps<typeof IxT.Accordion>>(() => ix().then((m) => m.Accordion), { ssr: false })
 
 export const AuroraBorder = dynamic<ComponentProps<typeof ShT.AuroraBorder>>(() => sh().then((m) => m.AuroraBorder), { ssr: false })
 export const RidgeCard = dynamic<ComponentProps<typeof ShT.RidgeCard>>(() => sh().then((m) => m.RidgeCard), { ssr: false })

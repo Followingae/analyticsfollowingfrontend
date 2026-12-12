@@ -84,7 +84,7 @@ export function ModuleHeader({ info, right, onWhat }: { info: ModuleInfo; right?
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {ro ? <span className="chip">View only</span>
-          : right ?? info.cost.map((c, i) => <span key={c} className={cn('chip', i === 0 && /free/i.test(c) && 'l')}>{c}</span>)}
+          : right ?? (info.cost.length ? <span className="chip">{info.cost.join(' · ')}</span> : null)}
       </div>
     </header>
   )

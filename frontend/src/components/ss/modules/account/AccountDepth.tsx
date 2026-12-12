@@ -118,12 +118,9 @@ function Overview({ range, q, go }: { range: Range; q: UseQueryResult<AccountOve
     <div className="grid gap-6">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {d.kpis.map((k, i) => (
-          <KpiCard key={k.key} k={k} lime={i === 0}
+          <KpiCard key={k.key} k={k} lime={false}
             sub={k.key === 'followers' && net != null ? `${net >= 0 ? '+' : ''}${fmtNum(net)} in ${range === '12m' ? '12 months' : range.replace('d', ' days')}` : undefined} />
         ))}
-      </div>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-        {d.oauth.map((o) => <OAuthTile key={o.key} label={o.label} />)}
       </div>
 
       {/* One reading is a fact, not a chart: a slim card, and the space goes to what lifts reach. */}
@@ -143,12 +140,8 @@ function Overview({ range, q, go }: { range: Range; q: UseQueryResult<AccountOve
         )}
 
         <Block title="What lifts your reach" line="Engagement on posts with each trait vs without. Tap one for the posts."
-          action={<>
-            <ActionButton label="Make more like this" busyLabel="Opening" doneLabel="Opening" resetAfter={1}
-              onAction={() => router.push(`/planner/new?driver=${d.drivers[0]?.key ?? ''}&why=${encodeURIComponent(d.drivers[0] ? `${d.drivers[0].label}, +${Math.round(d.drivers[0].lift_pct)}% engagement` : '')}`)} />
-            <button type="button" onClick={() => router.push(`/match?driver=${d.drivers[0]?.key ?? ''}&why=${encodeURIComponent(d.drivers[0]?.label ?? '')}`)}
-              className="text-[14px] font-semibold text-[var(--mute)] hover:text-[var(--ink)]">Find creators who do this</button>
-          </>}>
+          action={<button type="button" onClick={() => router.push(`/planner/new?driver=${d.drivers[0]?.key ?? ''}`)}
+            className="text-[14px] font-semibold text-[var(--ink2)] underline-offset-4 hover:underline">Plan posts with this</button>}>
           <RankBars rows={d.drivers.map((x) => ({ key: x.key, label: x.label, value: x.lift_pct, sub: `${x.n_with} posts with, ${x.n_without} without`, small: x.small_sample }))}
             onPick={(k) => setOpen(open === k ? null : k)} />
           {open && (
