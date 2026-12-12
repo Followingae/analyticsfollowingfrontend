@@ -7,6 +7,7 @@ import { fmtPct } from '@/components/ss/depth/charts'
  * line, one action), a sortable table, and post thumbnails that tilt under the pointer.
  */
 import * as React from 'react'
+import { motion } from 'motion/react'
 import Link from 'next/link'
 import { cn } from '@/lib/utils'
 import { RANGES, type Kpi, type Post, type Range } from '@/services/ssDepth'
@@ -148,21 +149,34 @@ export function OAuthTile({ label, className }: { label: string; className?: str
 }
 
 /** Every block: a title, at most one line, the content, and at most one next step. */
-export function Block({ title, line, right, action, children, className, id }: {
-  title: string; line?: string; right?: React.ReactNode; action?: React.ReactNode; children: React.ReactNode; className?: string; id?: string
+export function Block({ title, line, right, action, children, className, id, expandable }: {
+  title: string; line?: string; right?: React.ReactNode; action?: React.ReactNode; children: React.ReactNode; className?: string; id?: string; expandable?: boolean
 }) {
+  // Bento tile: grows to the full row and back, with a layout animation; neighbours glide out of the way.
+  const [big, setBig] = React.useState(false)
   return (
-    <section id={id} className={cn('card grid grid-cols-[minmax(0,1fr)] content-start gap-4 p-5 sm:p-6', className)}>
-      <header className="flex flex-wrap items-start justify-between gap-3">
+    <motion.section layout transition={{ type: 'spring', stiffness: 260, damping: 30 }} id={id}
+      className={cn('card grid grid-cols-[minmax(0,1fr)] content-start gap-4 p-5 sm:p-6', big && 'col-span-full', className)}>
+      <motion.header layout="position" className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="text-[19px] font-bold leading-tight">{title}</h3>
           {line && <p className="mt-1 text-[13px] text-[var(--mute)]">{line}</p>}
         </div>
-        {right}
-      </header>
-      {children}
+        <div className="flex items-center gap-2">
+          {right}
+          {expandable && (
+            <button type="button" onClick={() => setBig((v) => !v)} aria-label={big ? 'Make smaller' : 'Make bigger'} aria-pressed={big}
+              className="grid size-8 place-items-center rounded-full text-[var(--mute)] transition-colors hover:bg-[var(--stage)] hover:text-[var(--ink)]">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                {big ? <path d="M9 4v5H4M15 20v-5h5M9 9 4 4M15 15l5 5" /> : <path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6" />}
+              </svg>
+            </button>
+          )}
+        </div>
+      </motion.header>
+      <motion.div layout="position" className="grid grid-cols-[minmax(0,1fr)] gap-4">{children}</motion.div>
       {action && <div className="flex flex-wrap items-center gap-3 pt-1">{action}</div>}
-    </section>
+    </motion.section>
   )
 }
 

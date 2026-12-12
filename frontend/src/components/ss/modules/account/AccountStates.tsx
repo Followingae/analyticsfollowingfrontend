@@ -177,6 +177,7 @@ export function ConnectedBar({ status, onChanged, review }: { status: AccountSta
             Account<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="ss w-56 rounded-2xl p-1.5">
+            {status.last_report_at && <div className="px-2.5 pb-1.5 pt-1 text-[12px] font-semibold text-[var(--mute)]">Updated {new Date(status.last_report_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</div>}
             <DropdownMenuItem className="rounded-xl py-2" onSelect={async () => {
               if (review) return
               try { await ssRaw('/ss/account/refresh', { method: 'POST' }); done() } catch (e) { try { handleSsError(e) } catch { /* toast shown */ } }

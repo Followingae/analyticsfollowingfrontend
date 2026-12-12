@@ -16,7 +16,8 @@ import { cn } from '@/lib/utils'
 import { depthApi, followJob, type AccountOverview, type Kpi, type Post, type PostQuery, type Range } from '@/services/ssDepth'
 import { ActionButton, AgentWaypoints, CardCarousel, Segmented, SelectMenu, StatusPill, type WaypointsApi } from '../../mf'
 import { Avatar, ErrorState, TypeBadge, Write } from '../../ui'
-import { CadenceChart, FormatBars, Gauge, Heatmap, RankBars, SplitBar, StackedArea, TimeScatter, ReportPoints, TrendArea, fmtDay, fmtNum, useNarrow, usePalette } from '../../depth/charts'
+import { motion } from 'motion/react'
+import { Spark, CadenceChart, FormatBars, Gauge, Heatmap, RankBars, SplitBar, StackedArea, TimeScatter, ReportPoints, TrendArea, fmtDay, fmtNum, useNarrow, usePalette } from '../../depth/charts'
 import { Block, Delta, ExportMenu, KpiCard, OAuthTile, PostThumb, RangeControl, RangeSelect, SortTable, useRange, type Col } from '../../depth/kit'
 
 const TABS = ['Overview', 'Content', 'Timing', 'Audience', 'Benchmarks'] as const
@@ -44,7 +45,6 @@ export function AccountDepth({ next }: { next?: React.ReactNode } = {}) {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-8">
       <div className="flex flex-wrap items-center gap-3">
-        {ov.data && <SyncLine sync={ov.data.sync} coverage={ov.data.coverage} window={ov.data.window} onRefreshed={() => ov.refetch()} />}
         <div className="ml-auto flex items-center gap-2">
           <RangeSelect value={range} onChange={setRange} />
           <ExportMenu filename={`instagram-${range}`} csvPath={depthApi.account.csvPath({ range, ...filter })} />
@@ -125,31 +125,24 @@ function Overview({ range, q, go, next }: { range: Range; q: UseQueryResult<Acco
   const net = (d.kpis[0] as Kpi & { net_growth?: number }).net_growth
   return (
     <div className="grid gap-6">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {d.kpis.map((k, i) => (
-          <KpiCard key={k.key} k={k} lime={false}
-            sub={k.key === 'followers' && net != null ? `${net >= 0 ? '+' : ''}${fmtNum(net)} in ${range === '12m' ? '12 months' : range.replace('d', ' days')}` : undefined} />
-        ))}
+      {/* Bento: followers big with its growth line, four KPIs beside it, the fifth next to what to do. */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <motion.div layout className="card flex flex-col gap-3 p-5 sm:col-span-2 lg:row-span-2">
+          <div className="flex items-start justify-between gap-2">
+            <span className="text-[13px] font-semibold text-[var(--ink2)]">Followers</span>
+            <Delta pct={d.kpis[0].delta_pct} />
+          </div>
+          <b className="disp text-[44px] font-extrabold leading-none tabular-nums">{fmtNum(d.kpis[0].value)}</b>
+          {(net != null ? `${net >= 0 ? '+' : ''}${fmtNum(net)} in ${range === '12m' ? '12 months' : range.replace('d', ' days')}` : undefined) && <span className="text-[13px] font-semibold text-[var(--mute)]">{net != null ? `${net >= 0 ? '+' : ''}${fmtNum(net)} in ${range === '12m' ? '12 months' : range.replace('d', ' days')}` : undefined}</span>}
+          <div className="mt-auto">{fh.points.length >= 2 ? <ReportPoints data={fh.points} height={narrow ? 180 : 210} /> : <Spark data={d.kpis[0].spark} color="var(--ink)" height={90} />}</div>
+        </motion.div>
+        {d.kpis.slice(1, 5).map((k) => <KpiCard key={k.key} k={k} />)}
+        {d.kpis.slice(5).map((k) => <KpiCard key={k.key} k={k} />)}
+        <div className="sm:col-span-2 lg:col-span-3">{next}</div>
       </div>
-      {next}
+      <div className="grid gap-6">
 
-      {/* One reading is a fact, not a chart: a slim card, and the space goes to what lifts reach. */}
-      {fh.points.length < 2 && (
-        <div className="card flex flex-wrap items-center gap-x-6 gap-y-1 px-5 py-4">
-          <b className="text-[15px]">Follower growth</b>
-          {d.kpis[0].value != null && <span className="disp text-[22px] font-extrabold tabular-nums">{fmtNum(d.kpis[0].value)}<span className="ml-1.5 text-[13px] font-semibold text-[var(--mute)]">followers</span></span>}
-          <span className="text-[13px] text-[var(--mute)]">{fh.points[0]?.d || fh.tracking_since ? `First reading ${fmtDay((fh.points[0]?.d || fh.tracking_since)!)}. ` : ''}The growth line starts with your next report.</span>
-        </div>
-      )}
-      <div className={cn('grid gap-6', fh.points.length >= 2 && 'lg:grid-cols-[1.15fr_1fr]')}>
-        {fh.points.length >= 2 && (
-          <Block title="Follower growth"
-            right={<Delta pct={d.kpis[0].delta_pct} />}>
-            <ReportPoints data={fh.points} height={narrow ? 240 : 380} />
-          </Block>
-        )}
-
-        <Block title="What lifts your reach"
+        <Block expandable title="What lifts your reach"
           action={<button type="button" onClick={() => router.push(`/planner/new?driver=${d.drivers[0]?.key ?? ''}`)}
             className="text-[14px] font-semibold text-[var(--ink2)] underline-offset-4 hover:underline">Plan posts with this</button>}>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -185,7 +178,7 @@ function TopPosts({ range }: { range: Range }) {
   const list = (which === 'Top 10' ? q.data?.top10 : q.data?.bottom10) || []
   const cur = list[Math.min(i, list.length - 1)]
   return (
-    <Block title="Your best and worst posts"
+    <Block expandable title="Your best and worst posts"
       right={<Segmented options={['Top 10', 'Bottom 10']} value={which} onChange={(v: string) => { setWhich(v as typeof which); setI(0) }} />}
 >
       {!q.data ? <Skeleton className="h-[320px] rounded-[22px]" /> : list.length < 3 ? <p className="text-[14px] text-[var(--mute)]">Fewer than three posts in this period.</p> : (
@@ -215,7 +208,7 @@ function PostGrid({ range }: { range: Range }) {
   const q = useQuery({ queryKey: ['ss', 'v2', 'account', 'posts', range, {}], queryFn: () => depthApi.account.posts({ range }), staleTime: 120_000, placeholderData: keepPreviousData })
   if (!q.data) return <Skeleton className="h-[320px] rounded-[28px]" />
   return (
-    <Block title={`All ${q.data.total} posts`}>
+    <Block expandable title={`All ${q.data.total} posts`}>
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">{q.data.items.map((x) => <PostThumb key={x.shortcode} post={x} href={postHref(x.shortcode)} />)}</div>
     </Block>
   )
@@ -260,24 +253,24 @@ function Content({ range, filter, setFilter }: { range: Range; filter: Partial<P
 
       {!q.data ? <Skeleton className="h-[420px] rounded-[28px]" /> : q.isError || !d ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : (
         <>
-          <Block title={`${d.total} posts`} line={d.total ? undefined : 'No posts match these filters in this period.'}>
+          <Block expandable title={`${d.total} posts`} line={d.total ? undefined : 'No posts match these filters in this period.'}>
             {view === 'Table'
               ? <div className="max-h-[560px] overflow-y-auto"><SortTable rows={d.items} cols={cols} rowKey={(r) => r.shortcode} onRow={(r) => router.push(postHref(r.shortcode))} initial={{ key: 'posted_at', dir: -1 }} /></div>
               : <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">{d.items.map((x) => <PostThumb key={x.shortcode} post={x} href={postHref(x.shortcode)} />)}</div>}
           </Block>
 
           <div className="grid items-start gap-6 lg:grid-cols-[1.4fr_1fr]">
-            <Block title="When you post, and how it lands">
+            <Block expandable title="When you post, and how it lands">
               <TimeScatter points={d.scatter} onPick={(sc) => router.push(postHref(sc))} height={narrow ? 280 : 440} />
             </Block>
             <div className="grid gap-6">
-              <Block title="Formats">
+              <Block expandable title="Formats">
                 <div className="grid gap-4 sm:grid-cols-2 sm:gap-2">
                   <FormatBars rows={d.formats.map((x) => ({ type: x.type, value: x.avg_er }))} metric="Engagement" fmt={(v) => `${v}%`} onPick={(t) => f('type', t)} height={170} />
                   <FormatBars rows={d.formats.map((x) => ({ type: x.type, value: x.n }))} metric="Posts" fmt={(v) => String(v)} onPick={(t) => f('type', t)} height={170} />
                 </div>
               </Block>
-              <Block title="Themes">
+              <Block expandable title="Themes">
                 <RankBars rows={d.themes.map((t) => ({ key: t.theme, label: t.theme, value: t.avg_er, sub: `${t.n} posts` }))} fmt={(v) => `${v}%`}
                   onPick={(t) => f('theme', t)} />
               </Block>
@@ -308,15 +301,15 @@ function Timing({ range }: { range: Range }) {
           </div>
         ))}
       </div>
-      <Block title="When your audience engages"
+      <Block expandable title="When your audience engages"
         action={<button type="button" onClick={() => router.push('/planner/new?slots=best')} className="text-[14px] font-semibold text-[var(--ink2)] underline-offset-4 hover:underline">Plan posts in these slots</button>}>
         <Heatmap grid={d.heatmap} counts={d.counts} best={d.best_slots} />
       </Block>
       <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
-        <Block title="Cadence">
+        <Block expandable title="Cadence">
           <CadenceChart rows={d.cadence} />
         </Block>
-        <Block title="Longest gaps">
+        <Block expandable title="Longest gaps">
           <ul className="grid gap-2">
             {d.gap_days.map((g) => (
               <li key={g.from} className="flex items-center justify-between rounded-2xl bg-[var(--stage)] px-4 py-3">
@@ -344,22 +337,22 @@ function Audience({ range }: { range: Range }) {
   return (
     <div className="grid gap-6">
       <div className="grid gap-6 lg:grid-cols-[1fr_1.4fr]">
-        <Block title="Comment languages">
+        <Block expandable title="Comment languages">
           <SplitBar parts={d.comment_languages.map((l, i) => ({ label: l.lang, value: l.share, color: [p.ink, p.reel, p.carousel, p.neutral][i] || p.neutral }))} />
         </Block>
-        <Block title="Sentiment over time">
+        <Block expandable title="Sentiment over time">
           <StackedArea rows={d.sentiment_over_time} keys={[{ key: 'pos', label: 'Positive', color: p.good }, { key: 'neu', label: 'Neutral', color: p.neutral }, { key: 'neg', label: 'Negative', color: p.bad }]} />
         </Block>
       </div>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">{d.oauth.map((o) => <OAuthTile key={o.key} label={o.label} />)}</div>
       <div className="grid gap-6 lg:grid-cols-3">
-        <Block title="Top commenters">
+        <Block expandable title="Top commenters">
           <ol className="grid gap-2">{d.top_commenters.map((c, i) => (
             <li key={c.username} className="flex items-center gap-3"><span className="w-5 text-[12px] font-bold text-[var(--mute)]">{i + 1}</span>
               <Avatar name={c.username} size={30} /><span className="min-w-0 flex-1 truncate text-[14px] font-semibold">@{c.username}</span><b className="tabular-nums">{c.comments}</b></li>))}
           </ol>
         </Block>
-        <Block title="Creators you tagged"
+        <Block expandable title="Creators you tagged"
           action={<button type="button" onClick={() => router.push('/match?like=tagged')} className="text-[14px] font-semibold text-[var(--ink2)] underline-offset-4 hover:underline">Find more like them</button>}>
           <ul className="grid gap-2">{d.tagged_creators.map((c) => (
             <li key={c.username} className="flex items-center gap-3"><Avatar src={c.avatar} name={c.username} size={34} />
@@ -368,7 +361,7 @@ function Audience({ range }: { range: Range }) {
               {c.in_our_db && <span className="chip l !py-1">In our DB</span>}</li>))}
           </ul>
         </Block>
-        <Block title="Hashtags">
+        <Block expandable title="Hashtags">
           <SortTable dense rows={d.hashtags} rowKey={(r) => r.tag} initial={{ key: 'er', dir: -1 }} cols={[
             { key: 'tag', label: 'Tag', render: (r) => <span className="font-semibold">{r.tag}</span> },
             { key: 'posts', label: 'Posts', align: 'right', render: (r) => r.posts, sort: (r) => r.posts },
@@ -399,7 +392,7 @@ function Benchmarks({ range }: { range: Range }) {
           <div key={g.key} className="card p-5"><Gauge rankLine={g.rank_line} percentile={g.percentile} label={g.label || g.key} value={f(g.key, g.value)} median={f(g.key, g.peer_median)} /></div>
         ))}
       </div>
-      <Block title="Similar brands">
+      <Block expandable title="Similar brands">
         <SortTable rows={d.peers} rowKey={(r) => r.username} initial={{ key: 'er', dir: -1 }} cols={[
           { key: 'brand', label: 'Brand', render: (r) => (
             <span className={cn('flex items-center gap-3', r.is_you && 'font-bold')}><Avatar src={r.logo} name={r.full_name} size={30} />
