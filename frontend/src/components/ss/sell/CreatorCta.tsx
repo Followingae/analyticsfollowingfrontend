@@ -27,7 +27,6 @@ export function CreatorCta({ finding, review }: { finding: Finding; review?: boo
   const creators = (q.data?.creators?.length ? q.data.creators : review ? FX_SHORTLIST.creators : []) || []
   const prices = creators.map((c) => c.price_from_aed_cents).filter((v): v is number => v != null)
   const n = pct(finding.title)
-  if (!creators.length) return null
 
   return (
     <section className="grid gap-4" aria-label="Creators for your next step">
@@ -41,14 +40,14 @@ export function CreatorCta({ finding, review }: { finding: Finding; review?: boo
                 {creators.slice(0, 5).map((c) => <span key={c.profile_id} className="rounded-full ring-2 ring-[#0d0f12]"><Avatar src={c.avatar_url} name={c.name || c.handle} size={44} /></span>)}
               </div>
               <span className="text-[14px] font-semibold text-white/70">
-                {creators.length} matched{prices.length ? `, from ${dirhams(Math.min(...prices))}` : ''}
+                {!creators.length ? (q.isLoading ? 'Matching creators' : 'Our team hand-picks them for you') : `${creators.length} matched${prices.length ? `, from ${dirhams(Math.min(...prices))}` : ''}`}
               </span>
             </div>
             <div className="w-fit whitespace-nowrap">
               <ActionButton tone="lime" label={open ? 'Hide creators' : 'See creators and prices'} busyLabel="Opening" doneLabel="Ready" resetAfter={1} onAction={() => setOpen((v) => !v)} />
             </div>
           </div>
-          <div className="relative hidden h-[300px] lg:block" aria-hidden>
+          {creators.length > 0 && <div className="relative hidden h-[300px] lg:block" aria-hidden>
             {creators.slice(0, 3).map((c, i) => {
               const bg = c.sample_posts[0]?.thumb
               const rot = [-8, 0, 8][i]; const x = [-150, 0, 150][i]
@@ -64,13 +63,13 @@ export function CreatorCta({ finding, review }: { finding: Finding; review?: boo
                 </motion.div>
               )
             })}
-          </div>
+          </div>}
         </div>
       </AuroraBorder>
       <AnimatePresence initial={false}>
         {open && (
           <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.3 }} className="overflow-hidden">
-            <ShortlistSheet open onOpenChange={setOpen} findingId={finding.id} need={need} prefill={{ creators, reason: q.data?.reason ?? FX_SHORTLIST.reason, state: 'ready' }} />
+            <ShortlistSheet open onOpenChange={setOpen} findingId={finding.id} need={need} prefill={creators.length ? { creators, reason: q.data?.reason ?? FX_SHORTLIST.reason, state: 'ready' } : undefined} />
           </motion.div>
         )}
       </AnimatePresence>

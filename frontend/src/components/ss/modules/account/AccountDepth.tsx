@@ -209,7 +209,8 @@ function PostGrid({ range }: { range: Range }) {
 function MiddleCta() {
   const review = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('review')
   const q = useQuery({ queryKey: ['ss', 'account', 'findings'], queryFn: sellApi.findings, enabled: !review, staleTime: 5 * 60_000 })
-  const f = (review ? FX_FINDINGS : q.data)?.findings.find((x) => !/-\d/.test(x.title))
+  const list = (review ? FX_FINDINGS : q.data)?.findings || []
+  const f = list.find((x) => !/-\d/.test(x.title)) || list[0]
   return f ? <CreatorCta finding={f} review={review} /> : null
 }
 
