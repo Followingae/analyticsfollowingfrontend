@@ -17,6 +17,7 @@ import { depthApi, followJob, type AccountOverview, type Kpi, type Post, type Po
 import { ActionButton, AgentWaypoints, CardCarousel, Segmented, SelectMenu, StatusPill, type WaypointsApi } from '../../mf'
 import { Avatar, ErrorState, TypeBadge, Write } from '../../ui'
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react'
+import { CreatorCta, FX_FINDINGS, sellApi } from '../../sell'
 import { Spark, CadenceChart, FormatBars, Gauge, Heatmap, RankBars, SplitBar, StackedArea, TimeScatter, ReportPoints, TrendArea, fmtDay, fmtNum, useNarrow, usePalette } from '../../depth/charts'
 import { Block, Delta, ExportMenu, KpiCard, OAuthTile, PostThumb, RangeControl, RangeSelect, SortTable, useRange, type Col } from '../../depth/kit'
 
@@ -51,6 +52,7 @@ export function AccountDepth({ next }: { next?: React.ReactNode } = {}) {
         </div>
       </div>
       <Overview range={range} q={ov} go={go} next={next} />
+      <MiddleCta />
       <PostGrid range={range} />
     </div>
   )
@@ -201,6 +203,14 @@ function PostGrid({ range }: { range: Range }) {
       )}
     </section>
   )
+}
+
+/** The page's one big ask, between the analysis and the posts: built on the strongest finding. */
+function MiddleCta() {
+  const review = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('review')
+  const q = useQuery({ queryKey: ['ss', 'account', 'findings'], queryFn: sellApi.findings, enabled: !review, staleTime: 5 * 60_000 })
+  const f = (review ? FX_FINDINGS : q.data)?.findings.find((x) => !/-\d/.test(x.title))
+  return f ? <CreatorCta finding={f} review={review} /> : null
 }
 
 /* ── At a glance: small versions of every analysis; any one opens to full size in place ── */
