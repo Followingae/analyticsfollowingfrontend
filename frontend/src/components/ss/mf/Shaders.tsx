@@ -30,7 +30,7 @@ const AURORA = {
   dark: { line: '#b9d63a', shine: '#f2f3ee', curtaintop: '#9fbf2a', curtainmid: '#4d5c17', curtainlow: '#262d10', glow: '#2b3312', rest: '#333333' },
 }
 
-export function AuroraBorder({ children, radius = 28, className }: { children: React.ReactNode; radius?: number; className?: string }) {
+export function AuroraBorder({ children, radius = 28, className, strong }: { children: React.ReactNode; radius?: number; className?: string; strong?: boolean }) {
   const still = useReducedMotion()
   const dark = useIsDark()
   if (still) {
@@ -38,8 +38,8 @@ export function AuroraBorder({ children, radius = 28, className }: { children: R
   }
   return (
     <MfElement key={dark ? 'd' : 'l'} tag="aurora-border" lib="aurora-border" className={className} style={{ display: 'block' }}
-      attrs={{ cornerradius: radius, ...AURORA[dark ? 'dark' : 'light'], lineopacity: 0.7, curtainstrength: dark ? 0.22 : 0.28,
-               outerglow: 0.12, flare: 0.25 }}>
+      attrs={{ cornerradius: radius, ...AURORA[dark ? 'dark' : 'light'], lineopacity: strong ? 1 : 0.7, curtainstrength: strong ? 0.55 : dark ? 0.22 : 0.28,
+               outerglow: strong ? 0.4 : 0.12, flare: strong ? 0.6 : 0.25 }}>
       {children}
     </MfElement>
   )
