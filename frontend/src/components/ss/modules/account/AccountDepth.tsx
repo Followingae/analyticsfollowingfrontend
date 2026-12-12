@@ -10,7 +10,7 @@ import { fmtFollowers } from '@/components/ss/depth/charts'
 import * as React from 'react'
 import { RidgeCard } from '../../mf'
 import { useRouter } from 'next/navigation'
-import { useQuery, type UseQueryResult } from '@tanstack/react-query'
+import { keepPreviousData, useQuery, type UseQueryResult } from '@tanstack/react-query'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 import { depthApi, followJob, type AccountOverview, type Kpi, type Post, type PostQuery, type Range } from '@/services/ssDepth'
@@ -39,24 +39,18 @@ export function AccountDepth({ next }: { next?: React.ReactNode } = {}) {
     setTab(t); setFilter(f)
     const u = new URL(window.location.href); u.searchParams.set('tab', t.toLowerCase()); window.history.replaceState(null, '', u)
   }
-  const ov = useQuery({ queryKey: ['ss', 'v2', 'account', 'overview', range], queryFn: () => depthApi.account.overview(range), staleTime: 60_000 })
+  const ov = useQuery({ queryKey: ['ss', 'v2', 'account', 'overview', range], queryFn: () => depthApi.account.overview(range), staleTime: 60_000, placeholderData: keepPreviousData })
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
-      <div className="sticky top-0 z-20 -mx-4 flex flex-wrap items-center gap-3 border-b border-[var(--line)] bg-[var(--bg)]/90 px-4 py-3 backdrop-blur sm:-mx-8 sm:px-8 print:static">
-        <div className="max-w-full overflow-x-auto"><Segmented options={[...TABS]} value={tab} onChange={(v: string) => go(v as Tab)} /></div>
-        <div className="ml-auto flex min-w-0 max-w-full items-center gap-2">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-8">
+      <div className="flex flex-wrap items-center gap-3">
+        {ov.data && <SyncLine sync={ov.data.sync} coverage={ov.data.coverage} window={ov.data.window} onRefreshed={() => ov.refetch()} />}
+        <div className="ml-auto flex items-center gap-2">
           <RangeSelect value={range} onChange={setRange} />
-          <ExportMenu filename={`instagram-${tab.toLowerCase()}-${range}`} csvPath={depthApi.account.csvPath({ range, ...filter })} />
+          <ExportMenu filename={`instagram-${range}`} csvPath={depthApi.account.csvPath({ range, ...filter })} />
         </div>
       </div>
-      {ov.data && <SyncLine sync={ov.data.sync} coverage={ov.data.coverage} window={ov.data.window} onRefreshed={() => ov.refetch()} />}
-
-      {tab === 'Overview' && <Overview range={range} q={ov} go={go} next={next} />}
-      {tab === 'Content' && <Content range={range} filter={filter} setFilter={setFilter} />}
-      {tab === 'Timing' && <Timing range={range} />}
-      {tab === 'Audience' && <Audience range={range} />}
-      {tab === 'Benchmarks' && <Benchmarks range={range} />}
+      <Overview range={range} q={ov} go={go} next={next} />
     </div>
   )
 }
@@ -109,7 +103,7 @@ function Overview({ range, q, go, next }: { range: Range; q: UseQueryResult<Acco
   const router = useRouter()
   const [open, setOpen] = React.useState<string | null>(null)
   const posts = useQuery({ queryKey: ['ss', 'v2', 'account', 'posts', '12m'], queryFn: () => depthApi.account.posts({ range: '12m', page_size: 200 }), staleTime: 300_000 })
-  if (q.isLoading) return <KpiSkeleton />
+  if (!q.data && q.isLoading) return <KpiSkeleton />
   if (q.isError || !q.data) return <ErrorState error={q.error} onRetry={() => q.refetch()} />
   const d = q.data
   const byCode = new Map((posts.data?.items || []).map((p) => [p.shortcode, p]))
@@ -125,41 +119,8 @@ function Overview({ range, q, go, next }: { range: Range; q: UseQueryResult<Acco
       </div>
       {next}
 
-      {/* One reading is a fact, not a chart: a slim card, and the space goes to what lifts reach. */}
-      {fh.points.length < 2 && (
-        <div className="card flex flex-wrap items-center gap-x-6 gap-y-1 px-5 py-4">
-          <b className="text-[15px]">Follower growth</b>
-          {d.kpis[0].value != null && <span className="disp text-[22px] font-extrabold tabular-nums">{fmtNum(d.kpis[0].value)}<span className="ml-1.5 text-[13px] font-semibold text-[var(--mute)]">followers</span></span>}
-          <span className="text-[13px] text-[var(--mute)]">{fh.points[0]?.d || fh.tracking_since ? `First reading ${fmtDay((fh.points[0]?.d || fh.tracking_since)!)}. ` : ''}The growth line starts with your next report.</span>
-        </div>
-      )}
-      <div className={cn('grid gap-6', fh.points.length >= 2 && 'lg:grid-cols-[1.15fr_1fr]')}>
-        {fh.points.length >= 2 && (
-          <Block title="Follower growth"
-            right={<Delta pct={d.kpis[0].delta_pct} />}>
-            <ReportPoints data={fh.points} height={narrow ? 240 : 380} />
-          </Block>
-        )}
-
-        <Block title="What lifts your reach"
-          action={<button type="button" onClick={() => router.push(`/planner/new?driver=${d.drivers[0]?.key ?? ''}`)}
-            className="text-[14px] font-semibold text-[var(--ink2)] underline-offset-4 hover:underline">Plan posts with this</button>}>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {d.drivers.filter((x) => !x.small_sample).slice(0, 4).map((x) => (
-              <LiftTile key={x.key} label={x.label} pct={x.lift_pct} n={x.n_with} active={open === x.key}
-                onClick={() => setOpen(open === x.key ? null : x.key)} />
-            ))}
-          </div>
-          {open && (
-            <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
-              {(d.drivers.find((x) => x.key === open)?.shortcodes || []).map((sc) => byCode.get(sc)).filter(Boolean).map((p) =>
-                <PostThumb key={p!.shortcode} post={p!} href={postHref(p!.shortcode)} />)}
-            </div>
-          )}
-        </Block>
-      </div>
-
-      <TopPosts range={range} onAll={() => go('Content')} />
+      <TopPosts range={range} />
+      <PostGrid range={range} />
     </div>
   )
 }
@@ -169,18 +130,18 @@ function KpiSkeleton() {
 }
 
 /** Top and bottom posts on the MetalForge card-carousel, the current card described beside it. */
-function TopPosts({ range, onAll }: { range: Range; onAll: () => void }) {
+function TopPosts({ range }: { range: Range }) {
   const router = useRouter()
   const [which, setWhich] = React.useState<'Top 10' | 'Bottom 10'>('Top 10')
   const [i, setI] = React.useState(0)
-  const q = useQuery({ queryKey: ['ss', 'v2', 'account', 'posts', range], queryFn: () => depthApi.account.posts({ range }), staleTime: 120_000 })
+  const q = useQuery({ queryKey: ['ss', 'v2', 'account', 'posts', range], queryFn: () => depthApi.account.posts({ range }), staleTime: 120_000, placeholderData: keepPreviousData })
   const list = (which === 'Top 10' ? q.data?.top10 : q.data?.bottom10) || []
   const cur = list[Math.min(i, list.length - 1)]
   return (
-    <Block title="Your best and worst posts" line="Ranked by engagement in this period"
+    <Block title="Your best and worst posts"
       right={<Segmented options={['Top 10', 'Bottom 10']} value={which} onChange={(v: string) => { setWhich(v as typeof which); setI(0) }} />}
-      action={<button type="button" onClick={onAll} className="text-[14px] font-semibold underline-offset-4 hover:underline">See every post in a table</button>}>
-      {q.isLoading ? <Skeleton className="h-[320px] rounded-[22px]" /> : list.length < 3 ? <p className="text-[14px] text-[var(--mute)]">Fewer than three posts in this period.</p> : (
+>
+      {!q.data ? <Skeleton className="h-[320px] rounded-[22px]" /> : list.length < 3 ? <p className="text-[14px] text-[var(--mute)]">Fewer than three posts in this period.</p> : (
         <div className="grid items-center gap-6 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
           <CardCarousel key={which + range} images={list.map((p) => p.thumb)} onIndexChange={setI} className="h-[400px]" tune={{ hfrac: '0.82' }} />
           {cur && (
@@ -198,6 +159,17 @@ function TopPosts({ range, onAll }: { range: Range; onAll: () => void }) {
           )}
         </div>
       )}
+    </Block>
+  )
+}
+
+/** Every post in the period, as a grid; a tap opens the post. */
+function PostGrid({ range }: { range: Range }) {
+  const q = useQuery({ queryKey: ['ss', 'v2', 'account', 'posts', range, {}], queryFn: () => depthApi.account.posts({ range }), staleTime: 120_000, placeholderData: keepPreviousData })
+  if (!q.data) return <Skeleton className="h-[320px] rounded-[28px]" />
+  return (
+    <Block title={`All ${q.data.total} posts`}>
+      <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">{q.data.items.map((x) => <PostThumb key={x.shortcode} post={x} href={postHref(x.shortcode)} />)}</div>
     </Block>
   )
 }

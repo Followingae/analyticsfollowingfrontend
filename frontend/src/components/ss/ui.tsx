@@ -73,21 +73,9 @@ export function SsPage({ children, className }: { children: React.ReactNode; cla
   )
 }
 
-export function ModuleHeader({ info, right, onWhat }: { info: ModuleInfo; right?: React.ReactNode; onWhat?: () => void }) {
-  const ro = useReadOnly()
-  return (
-    <header className="mb-6 flex flex-wrap items-end justify-between gap-4 sm:mb-8">
-      <div className="min-w-0">
-        <h1 className="text-[34px] font-extrabold leading-none sm:text-[48px]">{info.title}</h1>
-        <p className="mt-3 max-w-[52ch] text-[16px] text-[var(--mute)] sm:text-[17px]">{info.line}</p>
-        {onWhat && <WhatIsThis onClick={onWhat} />}
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        {ro ? <span className="chip">View only</span>
-          : right ?? (info.cost.length ? <span className="chip">{info.cost.join(' · ')}</span> : null)}
-      </div>
-    </header>
-  )
+export function ModuleHeader({ right }: { info: ModuleInfo; right?: React.ReactNode; onWhat?: () => void }) {
+  // The sidebar already says where you are: no title, no subtitle, no badges. Only a control a module passes in.
+  return right ? <header className="mb-6 flex justify-end">{right}</header> : null
 }
 
 /* ── states ────────────────────────────────────────────────────────────── */

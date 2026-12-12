@@ -80,7 +80,7 @@ export function ExportMenu({ csvPath, pdfPath, filename, items = ['CSV', 'PDF'] 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button type="button" className="inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-full border border-[var(--line)] bg-white px-4 text-[13px] font-semibold text-[var(--ink)] transition-colors hover:bg-[#f3f3f1]">
+        <button type="button" className="inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-full border border-[var(--line2)] bg-[var(--ink)] px-4 text-[13px] font-semibold text-[var(--bg)] transition-opacity hover:opacity-90">
           <Icon name="download" className="size-4" />Export
         </button>
       </DropdownMenuTrigger>

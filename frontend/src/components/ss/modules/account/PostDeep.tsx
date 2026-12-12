@@ -90,9 +90,9 @@ export function PostDeep({ shortcode }: { shortcode: string }) {
           <div className="flex flex-wrap gap-1.5">{post.hashtags.map((h, i) => <span key={h + i} className="chip">{h}</span>)}</div>
         </Block>
         <Block title="Comments" line="What people said, sorted by our language model">
-          <SplitBar parts={[{ label: 'Positive', value: d.comment_split.pos, color: p.good }, { label: 'Neutral', value: d.comment_split.neu, color: p.neutral }, { label: 'Negative', value: d.comment_split.neg, color: p.bad }]} />
+          {d.comment_split && <SplitBar parts={[{ label: 'Positive', value: d.comment_split.pos, color: p.good }, { label: 'Neutral', value: d.comment_split.neu, color: p.neutral }, { label: 'Negative', value: d.comment_split.neg, color: p.bad }]} />}
           <ul className="grid gap-2 sm:grid-cols-2">
-            {d.comments.map((c, i) => (
+            {(d.comments || []).map((c, i) => (
               <li key={i} className="flex items-start gap-3 rounded-2xl bg-[var(--stage)] px-4 py-3">
                 <span className="mt-1.5 size-2 flex-none rounded-full" style={{ background: c.sentiment === 'pos' ? p.good : c.sentiment === 'neg' ? p.bad : p.neutral }} />
                 <span className="min-w-0"><b className="text-[13px]">@{c.username}</b><span className="block text-[14px]">{c.text}</span></span>
