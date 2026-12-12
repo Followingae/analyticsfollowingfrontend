@@ -20,6 +20,7 @@ import { FX_FINDINGS, sellApi, type Findings } from '@/services/ssSell'
 import { FindingCard, ShortlistSheet, FX_SHORTLIST } from '../../sell'
 import { Avatar, Icon, Write, handleSsError, useSsInvalidate } from '../../ui'
 import { ActionButton } from '../../mf'
+import { CreditCost } from '../../credits'
 import { handleError } from '../AccountModule'
 
 /* ── review fixtures ───────────────────────────────────────────────────── */
@@ -109,7 +110,7 @@ export function ConnectScreen({ status, onChanged, review }: { status: AccountSt
       <h3 className="text-[28px] font-bold leading-[1.1]">{head.title}</h3>
       <p className="-mt-1 text-[15px] text-[var(--ink2)]">{head.line}</p>
       {short ? (
-        <a href="/billing?tab=overview" className="inline-flex h-11 items-center gap-2 rounded-full bg-[var(--ink)] px-5 text-[14px] font-semibold text-[var(--bg)]"><Icon name="plus" className="!size-4" />Top up credits</a>
+        <CreditCost n={short.required} state="short" balance={short.balance} />
       ) : reason === 'read_failed' ? (
         <div className="flex flex-wrap gap-2">
           <Write><ActionButton label="Try again" busyLabel="Starting" doneLabel="Reading" icon="check" resetAfter={0} onAction={() => connect(status.username || '')} /></Write>

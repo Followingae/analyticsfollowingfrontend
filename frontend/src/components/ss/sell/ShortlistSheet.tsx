@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils'
 import { compactNum, dirhams, fixturesOn, ssRaw, SsCreditsError } from '@/services/ssApi'
 import { sellApi, type PricingSent, type ShortlistCreator, type ShortlistNeed } from '@/services/ssSell'
 import { Avatar, Icon, Write } from '../ui'
+import { CreditCost } from '../credits'
 import { ActionButton } from '../mf'
 
 export interface ShortlistSheetProps {
@@ -145,7 +146,7 @@ function Problem({ error, onRetry }: { error: unknown; onRetry: () => void }) {
         <Icon name="coins" />
         <div className="text-[17px] font-semibold">You are out of credits</div>
         <p className="text-[14px] text-[var(--ink2)]">Top up to see creators for this. Pricing requests stay free.</p>
-        <a href="/billing?tab=overview" className="chip">Top up credits</a>
+        <CreditCost n={error.required} state="short" balance={error.balance} />
       </div>
     )
   }
