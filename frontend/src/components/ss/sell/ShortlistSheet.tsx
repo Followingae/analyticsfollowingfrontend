@@ -6,7 +6,6 @@
  */
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 import { compactNum, dirhams, fixturesOn, ssRaw, SsCreditsError } from '@/services/ssApi'
@@ -47,15 +46,14 @@ export function ShortlistSheet({ open, onOpenChange, need, findingId, prefill }:
   const fromTotal = priced.length === chosen.length && priced.length ? priced.reduce((a, b) => a + b, 0) : null
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="ss w-full gap-0 overflow-hidden border-l border-[var(--line)] bg-[var(--bg)] p-0 sm:max-w-[560px]">
-        <SheetHeader className="gap-1 border-b border-[var(--line)] px-6 pb-5 pt-6">
-          <span className="text-[12px] font-bold uppercase tracking-[.08em] text-[var(--mute)]">Creators for this</span>
-          <SheetTitle className="disp text-[22px] font-bold leading-tight text-[var(--ink)]">{need.need}</SheetTitle>
-          {reason && state === 'ready' && <SheetDescription className="text-[14px] text-[var(--ink2)]">{reason}</SheetDescription>}
-        </SheetHeader>
+    !open ? null :
+    <section className="overflow-hidden rounded-[28px] border border-[var(--line)] bg-[var(--bg)] animate-in fade-in slide-in-from-top-2 duration-300" aria-label={need.need}>
+        <header className="flex items-start justify-between gap-4 border-b border-[var(--line)] px-6 pb-5 pt-6">
+          <h3 className="disp text-[22px] font-bold leading-tight text-[var(--ink)]">{need.need}</h3>
+          <button type="button" onClick={() => onOpenChange(false)} aria-label="Close" className="grid size-9 shrink-0 place-items-center rounded-full text-[18px] text-[var(--mute)] hover:bg-[var(--stage)] hover:text-[var(--ink)]">×</button>
+        </header>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
+        <div className="px-6 py-5">
           {sent ? <Sent sent={sent} count={chosen.length || creators.length} onClose={() => onOpenChange(false)} />
             : state === 'loading' ? <Loading />
               : state === 'error' ? <Problem error={q.error} onRetry={() => q.refetch()} />
@@ -85,8 +83,7 @@ export function ShortlistSheet({ open, onOpenChange, need, findingId, prefill }:
             </Write>
           </div>
         )}
-      </SheetContent>
-    </Sheet>
+    </section>
   )
 }
 
