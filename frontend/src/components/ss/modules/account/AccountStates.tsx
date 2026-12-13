@@ -127,7 +127,7 @@ export function ConnectScreen({ status, onChanged, review }: { status: AccountSt
         </AuroraBorder>
       )}
 
-      {!short && !publicOpen && (
+      {!short && !publicOpen && reason && (
         <button type="button" onClick={() => setPublicOpen(true)} className="text-[14px] font-semibold text-[var(--ink2)] underline-offset-4 hover:underline">
           No Business account? Read public posts instead
         </button>
@@ -156,7 +156,6 @@ export function ConnectScreen({ status, onChanged, review }: { status: AccountSt
           </div>
         ) : null}
 
-      <Promise3 />
     </Stage>
   )
 }
