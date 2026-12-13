@@ -17,16 +17,26 @@ import type { HireCreator, IntelFinding } from './intel'
 export function IntelFindings({ findings, creators, source, className }: {
   findings: IntelFinding[]; creators: HireCreator[]; source: SelectionSource; className?: string
 }) {
+  const [openId, setOpenId] = React.useState<string | null>(null)
   if (!findings.length) return null
+  const f = findings.find((x) => x.id === openId)
+  const want = new Set((f?.action.handles || []).map((h) => h.toLowerCase()))
+  const list = f ? [...creators.filter((c) => want.has(c.username.toLowerCase())), ...creators.filter((c) => !want.has(c.username.toLowerCase()))] : []
+  const close = (o: boolean) => { if (!o) setOpenId(null) }
   return (
-    <div className={cn('grid gap-3 sm:grid-cols-2 lg:grid-cols-3', className)}>
-      {findings.map((f, i) => <Tile key={f.id} f={f} creators={creators} source={source} big={i === 0 && findings.length % 3 !== 0} />)}
+    <div className={cn('grid gap-3', className)}>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {findings.map((x, i) => <Tile key={x.id} f={x} creators={creators} big={i === 0 && findings.length % 3 !== 0} onOpen={() => setOpenId(x.id)} />)}
+      </div>
+      {/* The panel opens full width under the tiles, never inside one. */}
+      {f && (f.action.handles?.length
+        ? <HireSheet key={f.id} open onOpenChange={close} title={f.action.label} line={f.title} creators={list} source={source} preselect={f.action.handles} />
+        : <ShortlistSheet key={f.id} open onOpenChange={close} need={{ need: f.action.need, formats: f.action.formats as never, niche: f.action.niche ?? undefined }} />)}
     </div>
   )
 }
 
-function Tile({ f, creators, source, big }: { f: IntelFinding; creators: HireCreator[]; source: SelectionSource; big?: boolean }) {
-  const [open, setOpen] = React.useState(false)
+function Tile({ f, creators, big, onOpen }: { f: IntelFinding; creators: HireCreator[]; big?: boolean; onOpen: () => void }) {
   const want = new Set((f.action.handles || []).map((h) => h.toLowerCase()))
   const faces = creators.filter((c) => want.has(c.username.toLowerCase()))
   const list = [...faces, ...creators.filter((c) => !want.has(c.username.toLowerCase()))]
@@ -45,13 +55,10 @@ function Tile({ f, creators, source, big }: { f: IntelFinding; creators: HireCre
       {faces.length > 0 && (
         <div className="flex -space-x-3">{faces.slice(0, 6).map((c) => <Avatar key={c.username} src={c.avatar_url} name={c.username} size={big ? 64 : 40} className="ring-2 ring-[var(--bg)]" />)}</div>
       )}
-      <button type="button" onClick={() => setOpen(true)}
+      <button type="button" onClick={onOpen}
         className="mt-auto inline-flex h-10 w-fit max-w-full items-center gap-2 truncate rounded-full bg-[var(--ink)] px-4 text-[13px] font-semibold text-[var(--bg)] transition-[gap,transform] duration-300 hover:gap-3 active:scale-[.98]">
         {f.action.label}<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
       </button>
-      {f.action.handles?.length
-        ? <HireSheet open={open} onOpenChange={setOpen} title={f.action.label} line={f.title} creators={list} source={source} preselect={f.action.handles} />
-        : <ShortlistSheet open={open} onOpenChange={setOpen} need={{ need: f.action.need, formats: f.action.formats as never, niche: f.action.niche ?? undefined }} />}
     </article>
   )
 }

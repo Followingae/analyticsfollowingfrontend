@@ -43,11 +43,44 @@ export function MentionsDepth() {
         <ExportMenu filename={`mentions-${range}`} csvPath={mentionsApi.csvPath(range, filter)} pdfPath={reportPath('mentions', range)} />
       </div>
       <Overview range={range} />
+      <WhereWeLook />
       <MentionsFindings range={range} />
       <Wall range={range} filter={filter} setFilter={setFilter} />
       <More title="Every creator" icon="users"><Creators range={range} /></More>
       <More title="Reuse rights" icon="check"><RightsBoard /></More>
     </div>
+  )
+}
+
+/** How we find mentions: tags, captions and the brand's hashtags, every untagged post checked by AI. */
+function WhereWeLook() {
+  const qc = useQueryClient()
+  const readOnly = useReadOnly()
+  const q = useQuery({ queryKey: ['ss', 'mentions', 'hashtags'], queryFn: mentionsApi.hashtags, staleTime: 300_000 })
+  const [add, setAdd] = React.useState('')
+  const save = async (tags: string[]) => { qc.setQueryData(['ss', 'mentions', 'hashtags'], await mentionsApi.setHashtags(tags)); ssToast('Saved. We look there from the next weekly read.') }
+  const tags = q.data?.hashtags || []
+  return (
+    <section className="grid gap-4 rounded-[26px] border border-[var(--line)] bg-[var(--bg)] p-5 md:grid-cols-[auto_minmax(0,1fr)_auto] md:items-center md:gap-6">
+      <div className="flex items-center gap-3">
+        <AiBadge label="AI checked" />
+      </div>
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <span className="chip">@ Tagged you</span>
+        <span className="chip">@ Named you</span>
+        {tags.map((t) => (
+          <span key={t} className="chip l">#{t}{!readOnly && <button type="button" aria-label={`Remove ${t}`} onClick={() => save(tags.filter((x) => x !== t))} className="ml-1 opacity-60 hover:opacity-100">×</button>}</span>
+        ))}
+        {!readOnly && tags.length < 5 && (
+          <input value={add} onChange={(e) => setAdd(e.target.value.replace(/\s/g, ''))} placeholder="+ hashtag"
+            onKeyDown={(e) => { if (e.key === 'Enter' && add.replace('#', '')) { save([...tags, add.replace(/^#/, '')]); setAdd('') } }}
+            className="h-8 w-28 rounded-full border border-dashed border-[var(--line2)] bg-transparent px-3 text-[13px] outline-none focus:border-[var(--ink)]" />
+        )}
+      </div>
+      {q.data && q.data.rejected > 0 && (
+        <span className="flex items-center gap-2 text-[13px] font-semibold text-[var(--ink2)]"><b className="disp text-[22px] tabular-nums">{q.data.rejected}</b>off-brand posts left out</span>
+      )}
+    </section>
   )
 }
 
@@ -149,6 +182,7 @@ function Wall({ range, filter, setFilter }: { range: Range; filter: WallFilter; 
       <div className="mb-4 flex flex-wrap gap-x-5 gap-y-2">
         <FilterChips label="" value={filter.type} options={TYPE} onChange={(type) => set({ type })} />
         <FilterChips label="" value={filter.rights} options={RIGHTS_LABEL} onChange={(rights) => set({ rights })} />
+        <FilterChips label="" value={filter.source} options={SOURCE} onChange={(source) => set({ source })} />
       </div>
       {!q.data ? <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="aspect-[4/5] rounded-[22px]" />)}</div>
         : !items.length ? <p className="rounded-[24px] bg-[var(--stage)] p-8 text-center text-[15px] text-[var(--mute)]">Nothing fits those filters.</p> : (
@@ -170,6 +204,14 @@ export function MentionTile({ m, i = 0 }: { m: MentionV2; i?: number }) {
       {m.media && <img src={m.media} alt="" loading="lazy" className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-105" />}
       <span className="absolute left-2.5 top-2.5"><TypeBadge type={TYPE[m.type]} /></span>
       <span className={cn('absolute right-2.5 top-2.5 rounded-full px-2 py-0.5 text-[11px] font-bold', RIGHTS_TONE[m.rights])}>{RIGHTS_LABEL[m.rights]}</span>
+      {m.source && m.source !== 'tagged' && (
+        <span className="absolute left-2.5 top-10 inline-flex items-center gap-1 rounded-full bg-[var(--lime)] px-2 py-0.5 text-[11px] font-bold text-[#111]">
+          <svg viewBox="0 0 24 24" width="11" height="11"><path d="M12 2l1.9 6.1L20 10l-6.1 1.9L12 18l-1.9-6.1L4 10l6.1-1.9z" fill="currentColor" /></svg>{SOURCE[m.source]}
+        </span>
+      )}
+      {m.ai_check?.reason && (
+        <span className="absolute inset-x-2 top-[4.5rem] rounded-2xl bg-black/75 p-2.5 text-[12px] leading-snug text-white opacity-0 backdrop-blur-sm transition-opacity duration-300 group-hover:opacity-100">{m.ai_check.reason}</span>
+      )}
       <span className="absolute inset-x-2 bottom-2 grid gap-1.5 rounded-2xl bg-black/65 p-2.5 text-white backdrop-blur-sm">
         <span className="flex items-center gap-2"><Avatar src={m.avatar} name={m.username} size={26} /><b className="truncate text-[13px]">@{m.username}</b></span>
         <span className="flex flex-wrap items-center gap-x-3 text-[12px] font-semibold tabular-nums">
@@ -181,6 +223,8 @@ export function MentionTile({ m, i = 0 }: { m: MentionV2; i?: number }) {
     </Link>
   )
 }
+
+export const SOURCE: Record<string, string> = { tagged: 'Tagged you', caption: 'Named you', hashtag: 'Your hashtag' }
 
 function Creators({ range }: { range: Range }) {
   const ov = useQuery({ queryKey: ['ss', 'v2', 'mentions', 'overview', range], queryFn: () => mentionsApi.overview(range), staleTime: 60_000 })

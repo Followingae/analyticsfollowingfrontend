@@ -14,6 +14,7 @@ export interface MentionV2 {
   likes: number | null; comments: number | null; views: number | null; er_pct: number | null; media: string | null
   est_value_cents: number | null; est_value_label: string | null; status: string; rights: Rights; featured: boolean
   sentiment: { pos: number; neu: number; neg: number; score: number } | null; in_our_db: boolean; prev_id?: string | null; next_id?: string | null
+  source?: 'tagged' | 'caption' | 'hashtag'; ai_check?: { confidence?: number; seen?: string; reason?: string } | null
 }
 export interface LeaderRow {
   username: string; full_name: string | null; avatar: string | null; followers: number | null; mentions: number; views: number | null
@@ -23,7 +24,7 @@ export interface MentionsOverview {
   window: Window; coverage: { from: string | null; to: string | null; mentions: number }
   kpis: Kpi[]; timeline: { d: string; reel: number; post: number; carousel: number; story: number }[]; leaderboard: LeaderRow[]
 }
-export interface WallFilter { type?: string; sentiment?: string; size?: string; creator?: string; rights?: string; page?: number; page_size?: number }
+export interface WallFilter { type?: string; sentiment?: string; size?: string; creator?: string; rights?: string; source?: string; page?: number; page_size?: number }
 export interface MentionDetail {
   mention: MentionV2; metrics: { likes: number | null; comments: number | null; views: number | null; er_pct: number | null }
   metrics_over_time: { d: string; likes: number; views: number | null }[] | null; metrics_over_time_reason: string | null
@@ -40,6 +41,8 @@ export const mentionsApi = {
   rights: () => ssRaw('/ss/mentions/rights') as Promise<Record<Rights, MentionV2[]>>,
   setRights: (id: string, status: Rights) => ssRaw(`/ss/mentions/${id}/rights`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status }) }) as Promise<{ id: string; rights: Rights }>,
   detail: (id: string) => ssRaw(`/ss/mentions/${id}`) as Promise<MentionDetail>,
+  hashtags: () => ssRaw('/ss/mentions/hashtags') as Promise<{ hashtags: string[]; rejected: number }>,
+  setHashtags: (hashtags: string[]) => ssRaw('/ss/mentions/hashtags', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ hashtags }) }) as Promise<{ hashtags: string[]; rejected: number }>,
   csvPath: (range: Range, f: WallFilter) => `/ss/mentions.csv?${qs({ range, ...f })}`,
 }
 export const mentionHref = (id: string) => `/mentions/${encodeURIComponent(id)}`

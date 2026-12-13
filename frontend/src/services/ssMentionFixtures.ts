@@ -24,6 +24,7 @@ const CAPS = ['Friday pizza night with the family', 'Stuffed crust, round two', 
 const COMMENTS = [['Need to try this', 'pos'], ['Looks so good', 'pos'], ['Which branch is this?', 'neu'], ['Too much cheese for me', 'neg'], ['Ordered after watching this', 'pos'], ['Price?', 'neu'], ['Best crust in Dubai', 'pos'], ['Delivery took ages last time', 'neg']] as const
 
 let s = 41; const r = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646 }
+const TAGS: string[] = ['pizzahutuae', 'mybox', 'pizzahutdubai']
 const ITEMS: MentionV2[] = Array.from({ length: 34 }, (_, i) => {
   const w = WHO[Math.floor(r() * r() * WHO.length)]
   const t = NOW - (i * 3.4 + r() * 2) * DAY
@@ -36,7 +37,9 @@ const ITEMS: MentionV2[] = Array.from({ length: 34 }, (_, i) => {
     caption: `${CAPS[i % CAPS.length]} @pizzahutuae`, likes, comments, views: type === 'reel' ? Math.round(likes * (9 + r() * 8)) : null,
     er_pct: +(((likes + comments) / w[2]) * 100).toFixed(2), media: pic(`mention${i}`), est_value_cents: value, est_value_label: lbl(value),
     status: i === 3 ? 'invited' : 'new', rights: (i % 7 === 0 ? 'approved' : i % 4 === 1 ? 'asked' : 'not_asked') as Rights, featured: i % 9 === 0,
-    sentiment: type === 'story' ? null : { pos, neu: 100 - pos - neg, neg, score: pos - neg }, in_our_db: w[5] }
+    sentiment: type === 'story' ? null : { pos, neu: 100 - pos - neg, neg, score: pos - neg }, in_our_db: w[5],
+    source: (i % 5 === 2 ? 'hashtag' : i % 6 === 4 ? 'caption' : 'tagged') as MentionV2['source'],
+    ai_check: i % 5 === 2 || i % 6 === 4 ? { confidence: 0.9, seen: i % 2 ? 'logo' : 'product', reason: i % 2 ? 'The Pizza Hut box and logo are clearly visible and the caption describes ordering.' : 'A real dine-in visit: the venue sign and a My Box meal are in the picture.' } : null }
 })
 ITEMS.forEach((m, i) => { m.prev_id = i > 0 ? ITEMS[i - 1].id : null; m.next_id = i < ITEMS.length - 1 ? ITEMS[i + 1].id : null })
 
@@ -71,6 +74,7 @@ function wall(range: Range, q: URLSearchParams) {
   if (t) xs = xs.filter((x) => x.type === t)
   if (sz) xs = xs.filter((x) => x.size === sz)
   if (rt) xs = xs.filter((x) => x.rights === rt)
+  const so = q.get('source'); if (so) xs = xs.filter((x) => x.source === so)
   if (cr) xs = xs.filter((x) => x.username === cr)
   if (se) xs = xs.filter((x) => x.sentiment && (se === 'pos' ? x.sentiment.score >= 20 : se === 'neg' ? x.sentiment.score <= -20 : x.sentiment.score > -20 && x.sentiment.score < 20))
   return { window: w.window, total: xs.length, items: xs }
@@ -91,6 +95,7 @@ export function mentionFixture(p: string, q: URLSearchParams, method: string, bo
   const range = (q.get('range') || '30d') as Range
   if (p === '/ss/mentions/overview') return overview(range)
   if (p === '/ss/mentions/wall') return wall(range, q)
+  if (p === '/ss/mentions/hashtags') { if (method === 'PUT') TAGS.splice(0, TAGS.length, ...(body?.hashtags || [])); return { hashtags: TAGS, rejected: 14 } }
   if (p === '/ss/mentions/rights') return { not_asked: ITEMS.filter((x) => x.rights === 'not_asked'), asked: ITEMS.filter((x) => x.rights === 'asked'), approved: ITEMS.filter((x) => x.rights === 'approved') }
   const rt = p.match(/^\/ss\/mentions\/([^/]+)\/rights$/)
   if (rt && method === 'POST') { const m = ITEMS.find((x) => x.id === rt[1]); if (m) m.rights = body.status; return { id: rt[1], rights: body.status } }

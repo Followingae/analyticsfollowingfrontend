@@ -51,7 +51,7 @@ export function ShortlistSheet({ open, onOpenChange, need, findingId, prefill }:
     !open ? null :
     <section className="relative overflow-hidden rounded-[28px] border border-[var(--line)] bg-[var(--bg)] animate-in fade-in slide-in-from-top-2 duration-300" aria-label={need.need}>
         <header className={sent ? 'absolute right-4 top-4 z-10' : 'flex items-start justify-between gap-4 border-b border-[var(--line)] px-6 pb-5 pt-6'}>
-          <h3 className="disp text-[22px] font-bold leading-tight text-[var(--ink)]">{sent ? '' : need.need}</h3>
+          <h3 className="disp text-[22px] font-bold leading-tight text-[var(--ink)] first-letter:uppercase">{sent ? '' : need.need}</h3>
           <button type="button" onClick={() => onOpenChange(false)} aria-label="Close" className="grid size-9 shrink-0 place-items-center rounded-full text-[18px] text-[var(--mute)] hover:bg-[var(--stage)] hover:text-[var(--ink)]">×</button>
         </header>
 
@@ -76,12 +76,12 @@ export function ShortlistSheet({ open, onOpenChange, need, findingId, prefill }:
               </div>
             </div>
             <Write>
-              <ActionButton label="Get pricing" busyLabel="Sending" doneLabel="Sent" icon="check" resetAfter={0}
+              <span className="shrink-0"><ActionButton label="Get pricing" busyLabel="Sending" doneLabel="Sent" icon="check" resetAfter={0}
                 onAction={async () => {
                   if (!chosen.length) throw new Error('none')
                   if (prefill) { setSent({ id: 'review', status: 'sent', expected_reply_hours: 24 }); return }
                   setSent(await sellApi.requestPricing({ need: need.need, finding_id: findingId, profile_ids: chosen.map((c) => c.profile_id), formats: need.formats }))
-                }} />
+                }} /></span>
             </Write>
           </div>
         )}
@@ -103,11 +103,11 @@ function CreatorRow({ c, on, onToggle }: { c: ShortlistCreator; on: boolean; onT
               @{c.handle} · {compactNum(c.followers)} followers{c.engagement_rate != null && <> · {c.engagement_rate.toFixed(1)}% engagement</>}
             </div>
           </div>
-          <ToggleSave saveLabel="Add" savedLabel="Added" on={on} onChange={(v: boolean) => { if (v !== on) onToggle() }} />
+          <span className="shrink-0"><ToggleSave saveLabel="Add" savedLabel="Added" on={on} onChange={(v: boolean) => { if (v !== on) onToggle() }} /></span>
         </div>
         <p className="text-[14px] leading-snug text-[var(--ink2)]">{c.why}</p>
-        <div className="flex items-end justify-between gap-3">
-          <div className="flex gap-1.5">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="flex min-w-0 flex-wrap gap-1.5">
             {c.sample_posts.slice(0, 3).map((p) => (
               <span key={p.thumb} className="relative block h-[72px] w-[58px] overflow-hidden rounded-[10px] bg-[var(--stage)]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -117,7 +117,7 @@ function CreatorRow({ c, on, onToggle }: { c: ShortlistCreator; on: boolean; onT
             ))}
             {!c.sample_posts.length && c.niches.slice(0, 3).map((n) => <span key={n} className="chip !text-[12px]">{n}</span>)}
           </div>
-          <div className="text-right">
+          <div className="shrink-0 text-right">
             <div className="text-[11px] font-semibold uppercase tracking-[.06em] text-[var(--mute)]">From</div>
             <div className="disp text-[18px] font-bold">{c.price_from_aed_cents != null ? dirhams(c.price_from_aed_cents) : 'On request'}</div>
           </div>

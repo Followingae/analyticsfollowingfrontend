@@ -100,7 +100,7 @@ export const MfElement = React.forwardRef<HTMLElement, MfElementProps>(function 
 
   return React.createElement(
     tag,
-    { ref, class: className, style, ...toAttrs(attrs), appearance: mode, suppressHydrationWarning: true },
+    { ref, class: className, style: lib === "ix" ? { flexShrink: 0, whiteSpace: "nowrap", ...style } : style, ...toAttrs(attrs), appearance: mode, suppressHydrationWarning: true },
     children,
   )
 })

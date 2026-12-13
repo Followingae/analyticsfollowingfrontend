@@ -46,7 +46,7 @@ export function Build({ data, onBuilding, onDone }: { data: CompetitorsResponse;
   const [step, setStep] = React.useState('Reading rival profiles')
 
   React.useEffect(() => {
-    if (sug.data && picked.size === 0) setPicked(new Set(sug.data.items.slice(0, 5).map((s) => s.username)))
+    if (sug.data && picked.size === 0) setPicked(new Set(sug.data.items.slice(0, MAX_RIVALS).map((s) => s.username)))
   }, [sug.data]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const follow = React.useCallback(async () => {
@@ -65,14 +65,14 @@ export function Build({ data, onBuilding, onDone }: { data: CompetitorsResponse;
   const items: RivalSuggestion[] = sug.data?.items || []
   const toggle = (u: string) => setPicked((p) => {
     const n = new Set(p)
-    if (n.has(u)) n.delete(u); else if (n.size < 8) n.add(u); else ssToast('Up to 8 rivals')
+    if (n.has(u)) n.delete(u); else if (n.size < MAX_RIVALS) n.add(u); else ssToast(`Up to ${MAX_RIVALS} rivals. Remove one first.`)
     return n
   })
 
   const agentRef = React.useRef<WaypointsApi | null>(null)
   const ov = useOverview()
   const start = () => {
-    if (picked.size < 3) { ssToast('Pick at least 3 rivals'); return }
+    if (picked.size < 1) { ssToast('Pick at least one rival'); return }
     agentRef.current = null; setBusy(true); onBuilding(true)
   }
   /* The agent card: confirm the credits, start the build, then mirror the server's real steps. */
@@ -106,86 +106,49 @@ export function Build({ data, onBuilding, onDone }: { data: CompetitorsResponse;
 
   const [pickMode, setPickMode] = React.useState(false)
   /* Not built yet: the agent shows how it found each rival, then asks. */
+  const pickedRef = React.useRef(picked); pickedRef.current = picked
   const introduce = async (w: WaypointsApi, list: RivalSuggestion[]) => {
-    w.begin('Find your rivals', ['Find brands like you', 'Choose who to track', 'Confirm credits', 'Read their posts', 'Find their creators', 'Compare with you'])
+    w.begin('Find your rivals', ['Find brands like you', 'Confirm your rivals', 'Confirm credits', 'Read their posts', 'Find their creators', 'Compare with you'])
     w.step('Finding')
-    for (const r of list.slice(0, 5)) w.log(`${r.full_name || '@' + r.username}${r.reason ? ': ' + r.reason.toLowerCase() : ''}`, r.followers != null ? compactNum(r.followers) : '')
-    w.step('Choose who to track')
-    const a = await w.ask(`Track these ${Math.min(5, list.length)}?`, [`Track all ${Math.min(5, list.length)}`, 'Pick myself'])
-    if (a.startsWith('Track')) { setPicked(new Set(list.slice(0, 5).map((x) => x.username))); agentRef.current = null; setBusy(true); onBuilding(true) }
-    else { w.log('You pick below', ''); setPickMode(true) }
+    for (const r of list.slice(0, MAX_RIVALS)) w.log(`${r.full_name || '@' + r.username}${r.reason ? ': ' + r.reason.toLowerCase() : ''}`, r.followers != null ? compactNum(r.followers) : '')
+    w.step('Confirm your rivals')
+    const a = await w.ask('Are these your rivals? Swap any above first.', ['Yes, track them', 'Change'])
+    if (a.startsWith('Yes')) go()
+    else { w.log('Swap them above, then press Track', ''); setPickMode(true) }
   }
+  const go = () => { if (pickedRef.current.size < 1) { ssToast('Pick at least one rival'); return } agentRef.current = null; setBusy(true); onBuilding(true) }
   const introduced = React.useRef(false)
 
+  const lookup = (u: string) => items.find((i) => i.username === u)
+  const row = (locked: boolean) => (
+    <RivalRow picked={[...picked]} lookup={lookup} locked={locked} spare={items.filter((i) => !picked.has(i.username))}
+      onRemove={(u) => toggle(u)} onAdd={(u) => toggle(u)} />
+  )
   if (busy) {
     return (
-      <section className="stage grid justify-items-center gap-4 p-6 sm:p-10">
+      <section className="stage grid justify-items-center gap-6 p-6 sm:p-10">
+        {row(true)}
         <AgentWaypoints key="run" onReady={(w: WaypointsApi) => { if (!agentRef.current) { agentRef.current = w; runAgent(w) } }} />
       </section>
     )
   }
-  if (!pickMode) {
-    return (
+  return (
       <div className="grid gap-6">
         {short && <CreditsShort error={short} onDismiss={() => setShort(null)} />}
-        <section className="stage grid justify-items-center gap-4 p-6 sm:p-10">
+        <section className="stage grid justify-items-center gap-6 p-6 sm:p-10">
+          {sug.data && row(false)}
+          {pickMode && (
+            <button type="button" onClick={go} disabled={picked.size < 1}
+              className="inline-flex h-12 items-center gap-2 rounded-full bg-[var(--ink)] px-6 text-[15px] font-semibold text-[var(--bg)] transition-transform hover:scale-[1.02] active:scale-[.98] disabled:opacity-40">
+              Track {picked.size}<span className="rounded-full bg-[var(--lime)] px-2 py-0.5 text-[12px] font-bold text-[#111]">{BUILD_COST} credits</span>
+            </button>
+          )}
           {sug.isError ? <ErrorState title="Suggestions did not load" error={sug.error} onRetry={() => sug.refetch()} />
             : !sug.data ? <Skeleton className="h-[420px] w-full max-w-[460px] rounded-[22px]" />
               : <AgentWaypoints key="intro" onReady={(w: WaypointsApi) => { if (!introduced.current) { introduced.current = true; introduce(w, items) } }} />}
         </section>
       </div>
     )
-  }
-
-  return (
-    <div className="grid gap-6">
-      {short && <CreditsShort error={short} onDismiss={() => setShort(null)} />}
-      <section className="stage grid gap-5 p-5 sm:p-8">
-        <h2 className="disp m-0 text-[30px] font-bold leading-tight">Who are you up against?</h2>
-        {sug.isLoading ? <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-24 rounded-[22px]" />)}</div>
-          : sug.isError ? <ErrorState title="Suggestions did not load" error={sug.error} onRetry={() => sug.refetch()} /> : (
-            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {items.map((s) => {
-                const on = picked.has(s.username)
-                return (
-                  <li key={s.username}>
-                    <button type="button" onClick={() => toggle(s.username)} aria-pressed={on}
-                      className={cn('group relative grid w-full justify-items-center gap-2 rounded-[22px] border p-4 text-center transition-all duration-300 hover:-translate-y-0.5',
-                        on ? 'border-[var(--ink)] bg-[var(--lime2)]' : 'border-[var(--line)] bg-[var(--bg)] hover:border-[var(--ink)]')}>
-                      <span className={cn('absolute right-3 top-3 grid size-6 place-items-center rounded-full border transition-colors', on ? 'border-[var(--ink)] bg-[var(--lime)]' : 'border-[var(--line)]')}>{on && <Icon name="check" className="!size-3.5 text-[#111]" />}</span>
-                      <Avatar src={s.avatar} name={s.username} size={56} />
-                      <b className="max-w-full truncate text-[15px]">{s.full_name || `@${s.username}`}</b>
-                      <span className="text-[12px] text-[var(--mute)]">{s.followers != null ? compactNum(s.followers) : ''}</span>
-                      {s.reason && <span className="rounded-full bg-[var(--stage)] px-2.5 py-1 text-[11px] font-semibold text-[var(--ink2)]">{s.reason}</span>}
-                    </button>
-                  </li>
-                )
-              })}
-              <li>
-                <label className="grid h-full min-h-[132px] place-items-center gap-2 rounded-[22px] border border-dashed border-[var(--line2)] p-4 text-center focus-within:border-[var(--ink)]">
-                  <Icon name="plus" />
-                  <input value={extra} onChange={(e) => setExtra(e.target.value.replace(/^@/, '').trim())} placeholder="@another brand"
-                    onKeyDown={(e) => { if (e.key === 'Enter' && extra) { toggle(extra); setExtra('') } }}
-                    className="w-full bg-transparent text-center text-[14px] outline-none" autoCapitalize="off" spellCheck={false} />
-                </label>
-              </li>
-            </ul>
-          )}
-        {[...picked].filter((u) => !items.some((i) => i.username === u)).length > 0 && (
-          <div className="flex flex-wrap gap-2">{[...picked].filter((u) => !items.some((i) => i.username === u)).map((u) => (
-            <button key={u} type="button" className="chip" onClick={() => toggle(u)}>@{u} <Icon name="plus" className="!size-3.5 rotate-45" /></button>
-          ))}</div>
-        )}
-        <div className="flex flex-wrap items-center gap-3">
-          <button type="button" onClick={start} disabled={picked.size < 3}
-            className="inline-flex h-12 items-center gap-2 rounded-full bg-[var(--ink)] px-6 text-[15px] font-semibold text-[var(--bg)] transition-transform hover:scale-[1.02] active:scale-[.98] disabled:opacity-40">
-            Build with {picked.size}<span className="rounded-full bg-[var(--lime)] px-2 py-0.5 text-[12px] font-bold text-[#111]">{BUILD_COST} credits</span>
-          </button>
-          <span className="text-[13px] text-[var(--mute)]">Then 100 a month</span>
-        </div>
-      </section>
-    </div>
-  )
 }
 
 /** Building: the rivals circle a pulsing star, one step line under a progress bar. */
@@ -205,6 +168,54 @@ export function BuildingCard({ title, step, faces = [] }: { title: string; step:
       </div>
       <h2 className="disp m-0 text-[30px] font-bold leading-tight">{title}</h2>
       <span key={step} className="text-[14px] font-semibold text-[var(--ink2)] animate-in fade-in slide-in-from-bottom-1">{step}</span>
+    </div>
+  )
+}
+
+const MAX_RIVALS = 4
+
+/** The rivals as logos: remove with ×, add from the suggestions or by handle. Up to four. */
+function RivalRow({ picked, lookup, locked, spare, onRemove, onAdd }: {
+  picked: string[]; lookup: (u: string) => RivalSuggestion | undefined; locked: boolean; spare: RivalSuggestion[]
+  onRemove: (u: string) => void; onAdd: (u: string) => void
+}) {
+  const [adding, setAdding] = React.useState(false)
+  const [handle, setHandle] = React.useState('')
+  const free = MAX_RIVALS - picked.length
+  return (
+    <div className="grid w-full max-w-[760px] gap-4">
+      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {picked.map((u, i) => {
+          const r = lookup(u)
+          return (
+            <li key={u} className="group relative grid min-w-0 justify-items-center gap-1.5 rounded-[22px] border border-[var(--line)] bg-[var(--bg)] p-4 text-center animate-in fade-in zoom-in-95 fill-mode-both" style={{ animationDelay: `${i * 70}ms` }}>
+              {!locked && <button type="button" aria-label={`Remove ${u}`} onClick={() => onRemove(u)} className="absolute right-2 top-2 grid size-7 place-items-center rounded-full text-[16px] text-[var(--mute)] transition-colors hover:bg-[var(--stage)] hover:text-[var(--ink)]">×</button>}
+              <Avatar src={r?.avatar} name={u} size={56} />
+              <b className="w-full truncate text-[14px]">{r?.full_name || `@${u}`}</b>
+              <span className="w-full truncate text-[12px] text-[var(--mute)]">{r?.followers != null ? compactNum(r.followers) : `@${u}`}</span>
+            </li>
+          )
+        })}
+        {!locked && Array.from({ length: free }, (_, i) => (
+          <li key={`free${i}`}>
+            <button type="button" onClick={() => setAdding(true)} className="grid h-full min-h-[132px] w-full place-items-center rounded-[22px] border border-dashed border-[var(--line2)] text-[var(--mute)] transition-colors hover:border-[var(--ink)] hover:text-[var(--ink)]">
+              <Icon name="plus" />
+            </button>
+          </li>
+        ))}
+      </ul>
+      {!locked && adding && free > 0 && (
+        <div className="flex flex-wrap items-center gap-2 animate-in fade-in slide-in-from-top-1">
+          {spare.slice(0, 6).map((s) => (
+            <button key={s.username} type="button" onClick={() => onAdd(s.username)} className="chip inline-flex items-center gap-2 !pl-1">
+              <Avatar src={s.avatar} name={s.username} size={24} />{s.full_name || `@${s.username}`}
+            </button>
+          ))}
+          <input autoFocus value={handle} onChange={(e) => setHandle(e.target.value.replace(/^@/, '').trim())} placeholder="@handle"
+            onKeyDown={(e) => { if (e.key === 'Enter' && handle) { onAdd(handle.toLowerCase()); setHandle('') } }}
+            className="h-9 w-36 rounded-full border border-[var(--line2)] bg-transparent px-3 text-[14px] outline-none focus:border-[var(--ink)]" autoCapitalize="off" spellCheck={false} />
+        </div>
+      )}
     </div>
   )
 }
