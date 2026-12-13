@@ -9,7 +9,7 @@ import * as React from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Check } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ss/mf/Panel'
 import { fixturesOn } from '@/services/ssApi'
 import { selectionApi, TRAY_KEY, type SelectionSource } from '@/services/ssSelection'
 import { ActionButton, ssToast } from '../mf'
@@ -92,23 +92,16 @@ export function HireSheet({ open, onOpenChange, title, line, creators, source, p
       <SheetContent side="right" className="w-full gap-0 p-0 sm:max-w-[600px]">
         <div className={cn('ss flex h-full flex-col bg-[var(--bg)]', ssFont.variable)}>
           <header className="grid gap-1 border-b border-[var(--line)] px-6 pb-5 pt-6">
-            <span className="text-[12px] font-bold uppercase tracking-[.08em] text-[var(--mute)]">Hire the creators behind it</span>
             <SheetTitle className="disp text-[24px] font-bold leading-tight text-[var(--ink)]">{title}</SheetTitle>
-            <SheetDescription className="text-[14px] text-[var(--ink2)]">{line}</SheetDescription>
           </header>
           <ul className="grid min-h-0 flex-1 content-start gap-2.5 overflow-y-auto px-6 py-5">
             {creators.map((c) => <CreatorRow key={c.username} c={c} on={!!c.profile_id && picked.has(c.profile_id)} onToggle={c.profile_id ? () => toggle(c.profile_id!) : undefined} />)}
           </ul>
           <footer className="grid gap-3 border-t border-[var(--line)] px-6 py-4">
-            <ol className="grid grid-cols-3 gap-2 text-[12px] text-[var(--mute)]">
-              {['You choose what you need from each', 'We confirm prices within a working day', 'You approve, we book and track'].map((s, i) => (
-                <li key={s} className="flex items-start gap-2"><span className="grid size-5 shrink-0 place-items-center rounded-full bg-[var(--stage)] text-[11px] font-bold text-[var(--ink)]">{i + 1}</span>{s}</li>
-              ))}
-            </ol>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <span className="text-[13px] text-[var(--mute)]">
                 <b className="text-[var(--ink)]">{chosen.length} selected.</b>{' '}
-                {from ? <>From <Money label={Intl.NumberFormat('en').format(Math.round(from / 100))} className="font-bold text-[var(--ink)]" /> in total. </> : null}Free to ask; nothing is booked.
+                {from ? <>From <Money label={Intl.NumberFormat('en').format(Math.round(from / 100))} className="font-bold text-[var(--ink)]" /> in total. </> : null}
               </span>
               {!readOnly && <ActionButton label={`Get pricing for ${chosen.length}`} busyLabel="Adding" doneLabel="Added" tone="lime" resetAfter={0.8}
                 onAction={() => go().catch(() => ssToast('Could not add them. Try again.'))} />}

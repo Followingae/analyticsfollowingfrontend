@@ -15,7 +15,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowRight, Check, Columns3, History, SlidersHorizontal, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ss/mf/Panel'
 import { depthApi, followJob, type Job } from '@/services/ssDepth'
 import { SsCreditsError, type MatchResult } from '@/services/ssApi'
 import {

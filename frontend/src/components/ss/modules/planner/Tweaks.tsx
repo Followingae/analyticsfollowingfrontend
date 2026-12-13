@@ -16,7 +16,7 @@ import {
 } from '@/services/ssPlanner'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ss/mf/Panel'
 import { ActionButton, Segmented, ssToast } from '../../mf'
 import { CreditsShort } from '../../ui'
 import { FormatDot } from './bits'

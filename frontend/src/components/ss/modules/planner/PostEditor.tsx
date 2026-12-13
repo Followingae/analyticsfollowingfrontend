@@ -11,7 +11,7 @@ import * as React from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight, RefreshCw, Send, Sparkles, UserPlus, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { Sheet, SheetContent, SheetTitle, SheetDescription } from '@/components/ui/sheet'
+import { Sheet, SheetContent, SheetTitle, SheetDescription } from '@/components/ss/mf/Panel'
 import {
   plannerApi, parse, FORMAT_LABEL, STATUSES, STATUS_LABEL, type Format, type ItemStatus, type PlanItemV2,
 } from '@/services/ssPlanner'
