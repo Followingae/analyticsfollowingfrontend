@@ -135,7 +135,7 @@ export function ConnectScreen({ status, onChanged, review }: { status: AccountSt
       {!short && publicOpen && (
         <div className="grid w-full justify-items-center gap-2">
           <span className="text-[13px] font-semibold text-[var(--mute)]">Public posts only: likes, comments, timing. No reach or audience.</span>
-          <div className="grid min-h-[72px] w-full place-items-start justify-center">
+          <div className={cn('grid w-full place-items-start justify-center transition-[min-height] duration-300', 'min-h-[176px]')}>
             <HandleSearch value={handle} matches={matches}
               onChange={(v) => { setHandle(v); setPicked(null); setErr(null) }}
               onPick={(h) => { setPicked(h); setErr(null) }} />
