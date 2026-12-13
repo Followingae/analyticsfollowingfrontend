@@ -12,7 +12,13 @@ export const STATUS_LABEL: Record<ItemStatus, string> = { draft: 'Draft', approv
 export const GOALS = ['awareness', 'launches', 'footfall', 'sales', 'community'] as const
 export type Goal = typeof GOALS[number]
 
-export interface KeyDate { date: string; name: string; kind: string; approx: boolean }
+export interface KeyDate { date: string; name: string; kind: string; approx: boolean; countries?: string[] }
+export interface Finding { id: string; kind: 'category' | 'product' | 'offer' | 'launch'; name: string; detail: string; evidence: string }
+export interface Detected {
+  source: 'instagram' | 'website' | null; handle?: string | null; website?: string | null; summary?: string
+  findings: Finding[]; audience: string[]; gaps: ('offers' | 'launches' | 'audience')[]; needs_website: boolean
+}
+export const COUNTRY_CODES: [string, string][] = [['AE', 'UAE'], ['SA', 'Saudi Arabia'], ['QA', 'Qatar'], ['KW', 'Kuwait'], ['BH', 'Bahrain'], ['OM', 'Oman']]
 export interface SetupDefaults {
   period: Period; start: string; end: string; cost: number; costs: Record<Period, number>
   key_dates: KeyDate[]; cadence_best: Record<Format, number>; best_line: string | null; goals: Goal[]; tones: string[]
@@ -55,6 +61,7 @@ export interface PlanItemV2 {
 }
 export interface ItemsResponse {
   items: PlanItemV2[]; counts: Record<Format, number>; by_status: Record<ItemStatus, number>; board: Record<ItemStatus, PlanItemV2[]>
+  swap?: { cost: number; free: boolean; free_until: string | null } | null
 }
 export interface Health {
   plan_id: string; score: number
@@ -97,7 +104,8 @@ export const plannerApi = {
   items: (p: { from?: string; to?: string; plan_id?: string } = {}) => ssRaw(`/ss/planner/items${qs(p)}`) as Promise<ItemsResponse>,
   health: (plan_id?: string) => ssRaw(`/ss/planner/health${qs({ plan_id })}`) as Promise<Health>,
   slots: (from: string, to: string) => ssRaw(`/ss/planner/slots${qs({ from, to })}`) as Promise<{ items: Slot[]; basis: string }>,
-  keyDates: (from: string, to: string) => ssRaw(`/ss/planner/key-dates${qs({ from, to })}`) as Promise<{ items: KeyDate[]; note?: string }>,
+  keyDates: (from: string, to: string, countries?: string[]) => ssRaw(`/ss/planner/key-dates${qs({ from, to, countries: countries?.join(',') })}`) as Promise<{ items: KeyDate[]; note?: string }>,
+  detect: (website?: string) => ssRaw('/ss/planner/detect', json('POST', { website: website || undefined })) as Promise<Detected>,
   item: (id: string) => ssRaw(`/ss/planner/items/${id}`) as Promise<PlanItemV2>,
   patch: (id: string, body: Partial<Pick<PlanItemV2, 'date' | 'time' | 'type' | 'title' | 'caption' | 'hashtags' | 'status'>> & { creator_profile_id?: string | null }) =>
     ssRaw(`/ss/planner/items/${id}`, json('PATCH', body)) as Promise<{ item: PlanItemV2 }>,

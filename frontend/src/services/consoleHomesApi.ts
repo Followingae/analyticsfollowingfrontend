@@ -89,4 +89,4 @@ export function makePassword(): string {
 }
 
 export const aedText = (n: number | null | undefined) =>
-  n == null ? '-' : `AED ${Math.round(n).toLocaleString('en-US')}`
+  n == null ? '-' : `⃃${Math.round(n).toLocaleString('en-US')}`

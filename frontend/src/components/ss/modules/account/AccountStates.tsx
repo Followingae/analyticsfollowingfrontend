@@ -20,6 +20,7 @@ import { FX_FINDINGS, sellApi, type Findings } from '@/services/ssSell'
 import { NextSteps, PanelSlot, ShortlistSheet, FX_SHORTLIST } from '../../sell'
 import { Avatar, Icon, Write, handleSsError, useSsInvalidate } from '../../ui'
 import { ActionButton, StatusPill } from '../../mf'
+import { AuroraBorder } from '../../mf/Shaders'
 import { HandleSearch, useHandleLookup } from './HandleSearch'
 import { CreditCost } from '../../credits'
 import { handleError } from '../AccountModule'
@@ -30,7 +31,7 @@ const FX_HANDLE = 'pizzahutuae'
 export function reviewStatus(state: string): AccountStatus | null {
   const base: AccountStatus = { state: 'none', username: null, avatar: null, posts_read: 0, posts_total: 60 }
   switch (state) {
-    case 'not_connected': case 'out_of_credits': return base
+    case 'not_connected': case 'out_of_credits': case 'personal_account': case 'ig_denied': case 'public_posts': return base
     case 'reading': return { ...base, state: 'reading', username: FX_HANDLE, posts_read: 23 }
     case 'not_found': return { ...base, state: 'failed', username: 'pizzahut_uaee', reason: 'not_found' }
     case 'private': return { ...base, state: 'failed', username: FX_HANDLE, reason: 'private' }
@@ -67,7 +68,15 @@ function Promise3() {
 
 /** Not connected, wrong handle, private, read failed and out of credits: one stage, the right words. */
 export function ConnectScreen({ status, onChanged, review }: { status: AccountStatus; onChanged: () => void; review?: string | null }) {
-  const reason = status.state === 'failed' ? status.reason || 'read_failed' : null
+  const igErr = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('ig_error') : null
+  const reason = review === 'personal_account' || igErr === 'personal_account' ? 'personal_account'
+    : review === 'ig_denied' || igErr === 'oauth_failed' || igErr === 'oauth_denied' ? 'ig_denied'
+      : status.state === 'failed' ? status.reason || 'read_failed' : null
+  const [publicOpen, setPublicOpen] = React.useState(Boolean(reason && ['not_found', 'private', 'read_failed'].includes(reason)) || review === 'public_posts')
+  const loginIg = async () => {
+    if (review) return
+    try { const { url } = await ssApi.account.instagramStart(); window.location.href = url } catch (e) { handleSsError(e, setShort) }
+  }
   const [handle, setHandle] = React.useState(reason && reason !== 'read_failed' ? status.username || '' : '')
   const [picked, setPicked] = React.useState<string | null>(reason === 'read_failed' ? status.username || null : null)
   const [err, setErr] = React.useState<string | null>(null)
@@ -88,6 +97,8 @@ export function ConnectScreen({ status, onChanged, review }: { status: AccountSt
   const notice = short ? { icon: 'coins', title: 'You are out of credits', line: `Reading an account needs ${short.required || 'more'} credits and you have ${short.balance}. Top up and it starts straight away.` }
     : reason === 'not_found' ? { icon: 'alert', title: `We could not find @${status.username}`, line: 'Check the spelling. Handles use letters, numbers, dots and underscores, with no spaces.' }
       : reason === 'private' ? { icon: 'lock', title: `@${status.username} is private`, line: 'We read public posts only. Switch the account to public in Instagram, then read it again.' }
+        : reason === 'personal_account' ? { icon: 'alert', title: 'That is a personal Instagram account', line: 'Instagram shares real numbers only with Business or Creator accounts. Switch it in Instagram, Settings, Account type, then connect again.' }
+        : reason === 'ig_denied' ? { icon: 'alert', title: 'Instagram did not finish connecting', line: 'Nothing was changed. Try again and choose Allow on the Instagram screen.' }
         : reason === 'read_failed' ? { icon: 'refresh', title: 'We could not read your posts just now', line: `Instagram did not answer for @${status.username}. Nothing was charged. Try again in a few minutes.` }
           : null
 
@@ -102,13 +113,33 @@ export function ConnectScreen({ status, onChanged, review }: { status: AccountSt
         <span className="rounded-full bg-[var(--lime)] px-4 py-1.5 text-[13px] font-bold text-[var(--ink)]">Your first report is free</span>
       )}
       <h2 className="disp text-[40px] font-extrabold leading-[1.02] tracking-[-.02em] sm:text-[56px]">See what actually lifts your Instagram</h2>
-      <p className="max-w-[46ch] text-[17px] text-[var(--ink2)]">Type your handle. We read your public posts, never post, and never ask for a password.</p>
+      <p className="max-w-[46ch] text-[17px] text-[var(--ink2)]">Your real reach, saves, shares and audience, read by our AI.</p>
 
       {!short && (
-        <div className="grid min-h-[72px] w-full place-items-start justify-center">
-          <HandleSearch value={handle} matches={matches}
-            onChange={(v) => { setHandle(v); setPicked(null); setErr(null) }}
-            onPick={(h) => { setPicked(h); setErr(null) }} />
+        <AuroraBorder strong radius={40}>
+          <button type="button" onClick={loginIg}
+            className="flex h-14 items-center gap-3 rounded-full bg-[var(--ink)] pl-2 pr-7 text-[16px] font-semibold text-[var(--bg)] transition-transform hover:scale-[1.02] active:scale-[.98]">
+            <span className="grid size-10 place-items-center rounded-full bg-[linear-gradient(45deg,#f9ce34,#ee2a7b_55%,#6228d7)] text-white">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="1" fill="currentColor" /></svg>
+            </span>
+            Connect with Instagram
+          </button>
+        </AuroraBorder>
+      )}
+
+      {!short && !publicOpen && (
+        <button type="button" onClick={() => setPublicOpen(true)} className="text-[14px] font-semibold text-[var(--ink2)] underline-offset-4 hover:underline">
+          No Business account? Read public posts instead
+        </button>
+      )}
+      {!short && publicOpen && (
+        <div className="grid w-full justify-items-center gap-2">
+          <span className="text-[13px] font-semibold text-[var(--mute)]">Public posts only: likes, comments, timing. No reach or audience.</span>
+          <div className="grid min-h-[72px] w-full place-items-start justify-center">
+            <HandleSearch value={handle} matches={matches}
+              onChange={(v) => { setHandle(v); setPicked(null); setErr(null) }}
+              onPick={(h) => { setPicked(h); setErr(null) }} />
+          </div>
         </div>
       )}
       {err && <p role="alert" className="-mt-3 text-[14px] font-semibold text-[#b3261e]">{err}</p>}

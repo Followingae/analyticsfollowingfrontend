@@ -39,6 +39,13 @@ const KD_TITLE: Record<string, string> = {
   'Dubai Shopping Festival starts': 'DSF deal, one month only', "New Year's Eve": 'Countdown party box', 'Back to school': 'School night dinner, sorted',
   'Ramadan starts': 'Iftar sharing box', "Valentine's Day": 'Heart-shaped pizza for two', 'Eid al-Fitr': 'Eid family feast', 'Dubai Shopping Festival ends': 'Last week of the DSF deal',
 }
+const HOOK: Record<Format, string[]> = {
+  reel: ['Watch the cheese hold for nine seconds', 'Twenty seconds from dough to box', 'The first bite nobody talks over', 'This oven runs at 300 degrees all night'],
+  carousel: ['Five orders that win match night', 'Slice by slice, the whole family table', 'The new menu, ranked by our kitchen'],
+  post: ['Two for Tuesday is back this week', 'Dough made at 6am, every morning', 'Skip the call, order in three taps'],
+  story: ['Thin or stuffed, tell us', 'Free dip, tonight only', 'Swipe up for the match deal', 'Behind the counter right now'],
+}
+const NEED: Record<Format, string> = { reel: 'Dubai food creator who films fast, close-up Reels', carousel: 'UAE family lifestyle creator with a home table setting', post: 'Dubai food reviewer with an honest, short caption style', story: '' }
 const WHY: Record<Format, string> = {
   reel: 'Reels on Tuesday and Thursday evenings get you 33% more reach than single posts.',
   carousel: 'Carousels keep people longer; your saves come from these.',
@@ -88,6 +95,7 @@ function draft(setup: Pick<Setup, 'start' | 'period' | 'cadence' | 'collab_slots
           creator: null, collab_slot: collab, assets: [], predicted: predict(type), posted_shortcode: null, actual: null, comments_count: 0,
           updated_at: null, thumb: type === 'story' ? null : { url: pic(`pl${pidN}`, 480, type === 'reel' ? 854 : 600), shortcode: `ref${pidN}`, w: 480, h: type === 'reel' ? 854 : 600, er_pct: Math.round((1.6 + rnd() * 2.4) * 100) / 100 },
           duration_s: type === 'reel' ? 18 + Math.round(rnd() * 14) : null, slot_score: score(type, wd, time), week_start: w, key_date: key,
+          hook: HOOK[type][(pidN + k) % HOOK[type].length], creator_need: collab || (type !== 'story' && pidN % 3 === 0) ? NEED[type] : null, locked: false, source: 'ai',
         })
       }
     }
@@ -153,7 +161,7 @@ function itemsResp(q: URLSearchParams) {
   const by: any = { draft: 0, approved: 0, in_brief: 0, produced: 0, posted: 0 }
   const board: any = { draft: [], approved: [], in_brief: [], produced: [], posted: [] }
   for (const r of rows) { counts[r.type]++; by[r.status]++; board[r.status].push(r) }
-  return { items: rows, counts, by_status: by, board }
+  return { items: rows, counts, by_status: by, board, swap: { cost: 10, free: false, free_until: null } }
 }
 
 function slots(a: string, b: string): { items: Slot[]; basis: string } {
@@ -213,7 +221,26 @@ export function plannerFixture(p: string, q: URLSearchParams, method: string, bo
     const s = parse(start); const end = ymd(new Date(s.getFullYear(), s.getMonth() + months, s.getDate() - 1))
     return { period, start, end, cost: ({ month: 40, quarter: 100, year: 300 } as any)[period], costs: { month: 40, quarter: 100, year: 300 },
       key_dates: keyDates(start, end), cadence_best: { reel: 3, carousel: 1, post: 1, story: 3 }, best_line: 'Your best: 3 Reels a week',
-      goals: ['awareness', 'launches', 'footfall', 'sales', 'community'], tones: ['Playful', 'Premium', 'Informative', 'Warm', 'Bold', 'Family', 'Minimal'] }
+      goals: ['awareness', 'launches', 'footfall', 'sales', 'community'], tones: ['Playful', 'Premium', 'Informative', 'Warm', 'Bold', 'Family', 'Minimal'],
+      connected: SCENE !== 'noig',
+      what_worked: { themes: ['Stuffed crust', 'Match night', 'Family feast', 'Two for Tuesday'],
+        formats: [{ type: 'reel', n: 34, avg_er: 4.1 }, { type: 'carousel', n: 12, avg_er: 3.2 }, { type: 'post', n: 21, avg_er: 2.4 }],
+        lifts: [{ label: 'Food close-up in the first second', lift_pct: 33 }, { label: 'Posted 20:00 to 22:00', lift_pct: 21 }],
+        top_posts: [1, 2, 3, 4, 5, 6].map((n) => ({ shortcode: `top${n}`, type: (n % 3 === 0 ? 'carousel' : 'reel') as Format, theme: ['Stuffed crust', 'Match night', 'Family feast'][n % 3],
+          caption: ['The stretch test, again', 'Match night, sorted in one box', 'Sunday table for six', 'Hot honey, first bite', 'Two for Tuesday is here', 'Inside the oven'][n - 1], er_pct: Math.round((6.2 - n * 0.6) * 10) / 10, thumb: pic(`top${n}`) })) } }
+  }
+  if (p === '/ss/planner/detect' && method === 'POST') {
+    if ((SCENE === 'noig' || new URLSearchParams(window.location.search).get('state') === 'selling_website') && !body?.website) return { source: null, needs_website: true, findings: [], audience: [], gaps: ['offers', 'launches', 'audience'] }
+    return { source: body?.website ? 'website' : 'instagram', handle: 'pizzahutuae', website: body?.website || null,
+      summary: 'A pizza delivery and dine-in chain across the UAE, ordered mostly on its own app.',
+      findings: [
+        { id: 'f0', kind: 'product', name: 'Stuffed crust', detail: 'Your most shown pizza, in 9 of your last 40 posts', evidence: '"the stretch test, again"' },
+        { id: 'f1', kind: 'launch', name: 'Hot honey pepperoni', detail: 'New on the menu since November', evidence: '"new: hot honey pepperoni"' },
+        { id: 'f2', kind: 'offer', name: 'Two for Tuesday', detail: 'Two medium pizzas for the price of one, Tuesdays', evidence: '"Two for Tuesday is back"' },
+        { id: 'f3', kind: 'category', name: 'Family feast boxes', detail: 'Sharing boxes for four to six', evidence: '"Sunday table for six"' },
+        { id: 'f4', kind: 'category', name: 'Match night deals', detail: 'Bundles timed to football nights', evidence: '"Match night, sorted in one box"' },
+      ],
+      audience: ['Young families in Dubai and Sharjah', 'Football fans ordering for a group', 'Office lunch orders'], gaps: ['launches'] }
   }
   if (p === '/ss/planner/jobs' && method === 'POST') {
     const r = draft(body, 'plan-new')
@@ -224,6 +251,16 @@ export function plannerFixture(p: string, q: URLSearchParams, method: string, bo
   if (p === '/ss/planner/items' && method === 'GET') return itemsResp(q)
   if (p === '/ss/planner/health') { if (!plan) throw Object.assign(new Error('No plan yet'), { status: 404 }); return health() }
   if (p === '/ss/planner/slots') return slots(q.get('from') || TODAY, q.get('to') || addDays(TODAY, 27))
+  if (p === '/ss/planner/key-dates' && q.get('countries')) {
+    const cs = (q.get('countries') || 'AE').split(',')
+    const extra: (KeyDate & { countries: string[] })[] = [
+      ...(cs.includes('SA') ? [{ date: '2027-02-22', name: 'Saudi Founding Day', kind: 'national', approx: false, countries: ['Saudi Arabia'] }] : []),
+      ...(cs.includes('QA') ? [{ date: '2026-12-18', name: 'Qatar National Day', kind: 'national', approx: false, countries: ['Qatar'] }] : []),
+      ...(cs.includes('KW') ? [{ date: '2027-02-25', name: 'Kuwait National Day', kind: 'national', approx: false, countries: ['Kuwait'] }] : []),
+    ]
+    const a = q.get('from') || TODAY, b = q.get('to') || addDays(TODAY, 365)
+    return { items: [...keyDates(a, b).filter((m) => cs.includes('AE') || !/UAE|Dubai|Flag/.test(m.name)).map((m) => ({ ...m, countries: ['UAE'] })), ...extra.filter((m) => m.date >= a && m.date <= b)].sort((x, y) => x.date.localeCompare(y.date)) }
+  }
   if (p === '/ss/planner/key-dates') return { items: keyDates(q.get('from') || TODAY, q.get('to') || addDays(TODAY, 365)), note: 'Islamic dates follow the moon; those marked approx can move by a day or two.' }
   if (p === '/ss/planner/regenerate-week' && method === 'POST') {
     const wk = items.filter((i) => i.week_start === body.week_start && i.status === 'draft')

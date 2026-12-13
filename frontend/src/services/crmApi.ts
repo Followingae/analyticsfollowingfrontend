@@ -152,4 +152,4 @@ export function person(email: string | null | undefined): string {
 }
 
 export const aed = (n: number | null | undefined): string =>
-  n == null ? '—' : `AED ${Math.round(n).toLocaleString()}`
+  n == null ? '—' : `⃃${Math.round(n).toLocaleString()}`

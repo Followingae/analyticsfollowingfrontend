@@ -293,6 +293,7 @@ export const ssApi = {
   },
   account: {
     connect: (username: string) => ep<AccountStatus>('/ss/account/connect', async () => ad.accountStatus(await post('/ss/account/connect', { username })), P),
+    instagramStart: async () => (await post('/ss/account/instagram/start', {})) as { url: string },
     status: () => ep<AccountStatus>('/ss/account/status', async () => ad.accountStatus(await get('/ss/account/status'))),
     report: () => ep<AccountReport>('/ss/account/report', async () => ad.accountReport(await get('/ss/account/report'))),
   },

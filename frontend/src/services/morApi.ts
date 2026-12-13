@@ -172,4 +172,4 @@ export const PAYOUT_STATE_TITLES: Record<PayoutState, string> = {
 };
 
 export const formatAed = (value: number | null | undefined) =>
-  value == null ? '—' : `AED ${Number(value).toLocaleString('en-AE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  value == null ? '—' : `⃃${Number(value).toLocaleString('en-AE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;

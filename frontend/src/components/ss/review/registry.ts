@@ -16,6 +16,9 @@ export const REVIEW_REGISTRY: Record<string, ReviewModule> = {
     label: 'Account Intelligence', path: '/intelligence',
     states: [
       { name: 'not_connected', label: 'Not connected' },
+      { name: 'public_posts', label: 'No Business account (public posts)' },
+      { name: 'personal_account', label: 'Personal account, switch to Business' },
+      { name: 'ig_denied', label: 'Instagram login cancelled' },
       { name: 'reading', label: 'Connecting, reading posts' },
       { name: 'not_found', label: 'Wrong handle (not found)' },
       { name: 'private', label: 'Private account' },
