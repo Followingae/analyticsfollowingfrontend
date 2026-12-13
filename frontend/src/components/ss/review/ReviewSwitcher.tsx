@@ -13,32 +13,25 @@ export function ReviewSwitcher() {
     const p = new URLSearchParams(window.location.search)
     if (p.get('review') === '1') sessionStorage.setItem('ss-review', '1')
     if (p.get('review') === '0') sessionStorage.removeItem('ss-review')
-    setOn(sessionStorage.getItem('ss-review') === '1')
+    setOn(sessionStorage.getItem('ss-review') === '1' || (process.env.NODE_ENV !== 'production' && p.get('review') !== '0'))
     setCur({ path: window.location.pathname, state: p.get('state') })
   }, [])
   if (!on) return null
+  const view = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('view') : null
+  const key = Object.keys(REVIEW_REGISTRY).find((k) => REVIEW_REGISTRY[k].path === cur.path) ?? (cur.path === '/ss-preview' && view && REVIEW_REGISTRY[view] ? view : undefined)
+  const m = key ? REVIEW_REGISTRY[key] : null
+  if (!m || !key) return null
+  // Local review only: every state of this module as one row of chips at the top of the page.
   return (
-    <div className="fixed bottom-5 left-5 z-[60] w-[290px] overflow-hidden rounded-[20px] border border-[var(--line)] bg-[var(--bg)] shadow-[0_12px_40px_rgba(0,0,0,.14)]">
-      <button type="button" onClick={() => setOpen((v) => !v)} className="flex w-full items-center justify-between px-4 py-3 text-[13px] font-bold">
-        Review states<span className="text-[var(--mute)]">{open ? 'Hide' : 'Show'}</span>
-      </button>
-      {open && (
-        <div className="max-h-[60vh] overflow-y-auto border-t border-[var(--line)] px-2 py-2">
-          {Object.entries(REVIEW_REGISTRY).map(([key, m]) => (
-            <div key={key} className="mb-2">
-              <div className="px-2 py-1 text-[11px] font-bold uppercase tracking-[.08em] text-[var(--mute)]">{m.label}</div>
-              {m.states.map((s) => {
-                const active = cur.path === m.path && cur.state === s.name
-                return (
-                  <a key={s.name} href={reviewHref(key, s.name)}
-                    className={cn('block rounded-xl px-2 py-1.5 text-[13px]', active ? 'bg-[var(--lime)] font-semibold' : 'hover:bg-[var(--stage)]')}>{s.label}</a>
-                )
-              })}
-            </div>
-          ))}
-          <a href="?review=0&fixtures=0" className="block px-2 py-1.5 text-[12px] text-[var(--mute)]">Leave review mode</a>
-        </div>
-      )}
+    <div className="sticky top-0 z-[60] -mx-4 mb-4 border-b border-[var(--line)] bg-[var(--bg)]/95 px-4 py-2 backdrop-blur sm:-mx-8 sm:px-8">
+      <div className="mx-auto flex max-w-[1240px] items-center gap-2 overflow-x-auto">
+        <span className="shrink-0 text-[12px] font-bold text-[var(--mute)]">States</span>
+        <a href={`${m.path}?review=1`} className={cn('shrink-0 rounded-full px-3 py-1.5 text-[12px] font-semibold', !cur.state ? 'bg-[var(--ink)] text-[var(--bg)]' : 'bg-[var(--stage)] hover:bg-[var(--line)]')}>Live</a>
+        {m.states.map((x) => (
+          <a key={x.name} href={reviewHref(key, x.name)}
+            className={cn('shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-[12px] font-semibold', cur.state === x.name ? 'bg-[var(--ink)] text-[var(--bg)]' : 'bg-[var(--stage)] hover:bg-[var(--line)]')}>{x.label}</a>
+        ))}
+      </div>
     </div>
   )
 }
