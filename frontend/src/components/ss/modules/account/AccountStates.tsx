@@ -18,7 +18,8 @@ import { cn } from '@/lib/utils'
 import { compactNum, ssApi, ssRaw, SsCreditsError, type AccountStatus } from '@/services/ssApi'
 import { FX_FINDINGS, sellApi, type Findings } from '@/services/ssSell'
 import { NextSteps, PanelSlot, ShortlistSheet, FX_SHORTLIST } from '../../sell'
-import { Avatar, Icon, Write, handleSsError, useSsInvalidate } from '../../ui'
+import { Avatar, Icon, Write, handleSsError, useReadOnly, useSsInvalidate } from '../../ui'
+import { announceViewOnly } from '@/lib/viewOnly'
 import { ActionButton, StatusPill } from '../../mf'
 import { AuroraBorder } from '../../mf/Shaders'
 import { HandleSearch, useHandleLookup } from './HandleSearch'
@@ -191,6 +192,7 @@ export function ConnectedBar({ status, onChanged, review }: { status: AccountSta
   const invalidate = useSsInvalidate()
   const done = () => { setConfirm(null); onChanged(); invalidate() }
   const nextMatches = useHandleLookup(next)
+  const ro = useReadOnly()
 
   return (
     <div className="mb-6 flex flex-wrap items-center gap-3 rounded-[22px] border border-[var(--line)] bg-[var(--bg)] px-4 py-3">
@@ -201,7 +203,7 @@ export function ConnectedBar({ status, onChanged, review }: { status: AccountSta
           Connected{status.followers != null && <> · {compactNum(status.followers)} followers</>}{status.posts_read ? <> · {status.posts_read} posts read</> : null}
         </div>
       </div>
-      <Write>
+      <>
         <DropdownMenu>
           <DropdownMenuTrigger className="inline-flex h-10 items-center gap-2 rounded-full border border-[var(--line)] px-4 text-[14px] font-semibold hover:bg-[var(--stage)]">
             Account<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
@@ -209,15 +211,16 @@ export function ConnectedBar({ status, onChanged, review }: { status: AccountSta
           <DropdownMenuContent align="end" className="ss w-56 rounded-2xl p-1.5">
             {status.last_report_at && <div className="px-2.5 pb-1.5 pt-1 text-[12px] font-semibold text-[var(--mute)]">Updated {new Date(status.last_report_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</div>}
             <DropdownMenuItem className="rounded-xl py-2" onSelect={async () => {
+              if (ro) return announceViewOnly()
               if (review) return
               try { await ssRaw('/ss/account/refresh', { method: 'POST' }); done() } catch (e) { try { handleSsError(e) } catch { /* toast shown */ } }
             }}><Icon name="refresh" className="!size-4" />Re-read now</DropdownMenuItem>
-            <DropdownMenuItem className="rounded-xl py-2" onSelect={() => { setNext(''); setErr(null); setConfirm('switch') }}><Icon name="swap" className="!size-4" />Change account</DropdownMenuItem>
+            <DropdownMenuItem className="rounded-xl py-2" onSelect={() => { if (ro) return announceViewOnly(); setNext(''); setErr(null); setConfirm('switch') }}><Icon name="swap" className="!size-4" />Change account</DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem className="rounded-xl py-2 text-[#d4483b]" onSelect={() => setConfirm('disconnect')}><Icon name="alert" className="!size-4" />Disconnect</DropdownMenuItem>
+            <DropdownMenuItem className="rounded-xl py-2 text-[#d4483b]" onSelect={() => { if (ro) return announceViewOnly(); setConfirm('disconnect') }}><Icon name="alert" className="!size-4" />Disconnect</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
-      </Write>
+      </>
 
       <AlertDialog open={confirm != null} onOpenChange={(o: boolean) => !o && setConfirm(null)}>
         <AlertDialogContent className="ss rounded-[24px]">
