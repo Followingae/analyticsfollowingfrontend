@@ -104,11 +104,36 @@ export function Build({ data, onBuilding, onDone }: { data: CompetitorsResponse;
     w.done(); onDone()
   }
 
+  const [pickMode, setPickMode] = React.useState(false)
+  /* Not built yet: the agent shows how it found each rival, then asks. */
+  const introduce = async (w: WaypointsApi, list: RivalSuggestion[]) => {
+    w.begin('Find your rivals', ['Find brands like you', 'Choose who to track', 'Confirm credits', 'Read their posts', 'Find their creators', 'Compare with you'])
+    w.step('Finding')
+    for (const r of list.slice(0, 5)) w.log(`${r.full_name || '@' + r.username}${r.reason ? ': ' + r.reason.toLowerCase() : ''}`, r.followers != null ? compactNum(r.followers) : '')
+    w.step('Choose who to track')
+    const a = await w.ask(`Track these ${Math.min(5, list.length)}?`, [`Track all ${Math.min(5, list.length)}`, 'Pick myself'])
+    if (a.startsWith('Track')) { setPicked(new Set(list.slice(0, 5).map((x) => x.username))); agentRef.current = null; setBusy(true); onBuilding(true) }
+    else { w.log('You pick below', ''); setPickMode(true) }
+  }
+  const introduced = React.useRef(false)
+
   if (busy) {
     return (
       <section className="stage grid justify-items-center gap-4 p-6 sm:p-10">
-        <AgentWaypoints onReady={(w: WaypointsApi) => { if (!agentRef.current) { agentRef.current = w; runAgent(w) } }} />
+        <AgentWaypoints key="run" onReady={(w: WaypointsApi) => { if (!agentRef.current) { agentRef.current = w; runAgent(w) } }} />
       </section>
+    )
+  }
+  if (!pickMode) {
+    return (
+      <div className="grid gap-6">
+        {short && <CreditsShort error={short} onDismiss={() => setShort(null)} />}
+        <section className="stage grid justify-items-center gap-4 p-6 sm:p-10">
+          {sug.isError ? <ErrorState title="Suggestions did not load" error={sug.error} onRetry={() => sug.refetch()} />
+            : !sug.data ? <Skeleton className="h-[420px] w-full max-w-[460px] rounded-[22px]" />
+              : <AgentWaypoints key="intro" onReady={(w: WaypointsApi) => { if (!introduced.current) { introduced.current = true; introduce(w, items) } }} />}
+        </section>
+      </div>
     )
   }
 
