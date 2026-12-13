@@ -25,6 +25,9 @@ const subs: Record<string, { status: string; renews_at: string | null }> = {
   competitors: { status: 'off', renews_at: null },
 }
 
+/* Review: ?acct=managed is a managed client: agreement, no credits until they top up, modules off. */
+const MANAGED = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('acct') === 'managed'
+if (MANAGED) { balance = 0; subs.account.status = 'off'; subs.mentions.status = 'off' }
 /* Review: ?scene=store is a brand with no credits and only Account Intelligence on. */
 if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('scene') === 'store') {
   balance = 0; subs.mentions.status = 'off'; subs.mentions.renews_at = null; subs.competitors.status = 'off'; subs.competitors.renews_at = null
@@ -109,7 +112,7 @@ const mentionItems = MENTIONERS.map((u, i) => ({
 const RIVALS = [['dominos.uae.demo', "Domino's"], ['papajohns.uae.demo', 'Papa Johns'], ['shakeshack.demo', 'Shake Shack']]
 let compSet: any = SCENE === 'compnone' || SCENE === 'firstrun' ? null : { id: 'cs1', status: 'ready', built_at: '2026-12-04T08:00:00Z', next_refresh_at: '2026-12-17T00:00:00+00:00', steps: [], error: null }
 if (compSet) subs.competitors.status = 'on'
-if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('scene') === 'store') { compSet = null; subs.competitors.status = 'off' }
+if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('scene') === 'store' || MANAGED) { compSet = null; subs.competitors.status = 'off' }
 const steps = (active: string | null) => [['profiles', 'Reading rival profiles'], ['posts', 'Reading their posts'],
   ['creators', 'Finding the creators who post for them'], ['share', 'Working out share of voice']].map(([key, label], i, all) => {
   const ai = active ? all.findIndex((x) => x[0] === active) : all.length
@@ -195,7 +198,13 @@ const briefOut = (b: any) => ({ brief: { id: b.id, title: b.answers?.campaign?.n
 /* ── Billing ──────────────────────────────────────────────────────────── */
 
 let cancelAtEnd = false
-const summary = () => ({
+const summary = () => MANAGED ? ({
+  plan: { tier: 'managed', name: 'Managed', interval: null, status: 'active', price_aed: null, renews_at: '2027-03-31T00:00:00+00:00', cancel_at_period_end: false, legacy: false },
+  credits: { balance, plan_allowance: 0, next_monthly_charge: 0, low: true },
+  usage_by_module: [], modules: modulesState(), plans: [],
+  topups: [{ id: 'topup_500', credits: 500, price_aed: 499 }, { id: 'topup_1500', credits: 1500, price_aed: 1299 }],
+  payment_method: null, has_stripe_customer: false,
+}) : ({
   plan: { tier: 'growth', name: 'Growth', interval: 'monthly', status: 'active', price_aed: 3500, renews_at: '2027-01-10T00:00:00+00:00',
     cancel_at_period_end: cancelAtEnd, legacy: false },
   credits: { balance, plan_allowance: 1200, next_monthly_charge: nextCharge(), low: balance < nextCharge() },
@@ -346,7 +355,7 @@ export async function fixtureRaw(path: string, init: RequestInit = {}): Promise<
   if (p === '/ss/upsell/pick') return { moment: 'mentions_repay', eyebrow: 'Free mentions', title: 'Pay them to post again?', line: '14 creators posted about you for free.', cta: 'Ask us to book them' }
 
   if (p === '/ss/billing' || p === '/ss/billing/summary') return summary()
-  if (p === '/ss/billing/ledger') return ledger
+  if (p === '/ss/billing/ledger') return MANAGED ? { items: [] } : ledger
   if (p === '/ss/billing/checkout') return { url: '#', session_id: null, mode: 'portal' }
   if (p === '/ss/billing/topup') return { url: '#', session_id: 'cs_test' }
   if (p === '/ss/billing/portal') return { url: '#' }
