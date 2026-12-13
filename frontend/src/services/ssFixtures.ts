@@ -264,6 +264,7 @@ export async function fixtureRaw(path: string, init: RequestInit = {}): Promise<
   if (mr) { const m = mentionItems.find((x) => x.id === mr[1]); if (m) m.status = 'asked'; return { id: mr[1], status: 'asked' } }
   if (p === '/ss/mentions/invite') { const ids = body.mention_ids || []; mentionItems.forEach((m) => { if (ids.includes(m.id)) m.status = 'invited' }); return { invited: ids.length, request_id: 'rq1' } }
 
+  if (p === '/ss/competitors/resolve') { const n = q.get('name') || 'Brand'; const u = n.toLowerCase().replace(/[^a-z0-9]/g, '') + '.uae'; return { best: { username: u, full_name: n, avatar_url: av(14), followers: 128000, reason: `Found for "${n}"` }, others: [] } }
   if (p === '/ss/competitors/suggest') return { items: [...RIVALS, ['pizzahut.ksa.demo', 'Pizza Hut KSA'], ['littlecaesars.uae.demo', 'Little Caesars']].map(([u, n], i) => ({
     username: u, full_name: n, avatar_url: av(6 + i), followers: [412000, 168000, 96000, 300000, 54000][i], category: 'Restaurant',
     reason: i < 3 ? `Shares ${5 - i} creators with you` : 'Same category and city' })) }

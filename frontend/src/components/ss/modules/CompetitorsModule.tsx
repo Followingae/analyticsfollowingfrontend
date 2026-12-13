@@ -41,7 +41,6 @@ export function Build({ data, onBuilding, onDone }: { data: CompetitorsResponse;
   const invalidate = useSsInvalidate()
   const [picked, setPicked] = React.useState<Set<string>>(new Set())
   const [short, setShort] = React.useState<SsCreditsError | null>(null)
-  const [extra, setExtra] = React.useState('')
   const [busy, setBusy] = React.useState(data.state === 'building')
   const [step, setStep] = React.useState('Reading rival profiles')
 
@@ -104,31 +103,68 @@ export function Build({ data, onBuilding, onDone }: { data: CompetitorsResponse;
     w.done(); onDone()
   }
 
-  const [pickMode, setPickMode] = React.useState(false)
   /* Not built yet: the agent shows how it found each rival, then asks. */
   const pickedRef = React.useRef(picked); pickedRef.current = picked
+  const [found, setExtraRivals] = React.useState<Record<string, RivalSuggestion>>({})
+  const [swapping, setSwapping] = React.useState<string | null>(null)
+  const nameOf = (u: string) => (found[u] || items.find((i) => i.username === u))?.full_name || `@${u}`
+  const extraRef = React.useRef(found); extraRef.current = found
+  const nm = (u: string) => (extraRef.current[u] || items.find((i) => i.username === u))?.full_name || `@${u}`
+
+  /* Everything happens in the agent card: confirm, replace by brand name, add. */
   const introduce = async (w: WaypointsApi, list: RivalSuggestion[]) => {
     w.begin('Find your rivals', ['Find brands like you', 'Confirm your rivals', 'Confirm credits', 'Read their posts', 'Find their creators', 'Compare with you'])
     w.step('Finding')
     for (const r of list.slice(0, MAX_RIVALS)) w.log(`${r.full_name || '@' + r.username}${r.reason ? ': ' + r.reason.toLowerCase() : ''}`, r.followers != null ? compactNum(r.followers) : '')
     w.step('Confirm your rivals')
-    const a = await w.ask('Are these your rivals? Swap any above first.', ['Yes, track them', 'Change'])
-    if (a.startsWith('Yes')) go()
-    else { w.log('Swap them above, then press Track', ''); setPickMode(true) }
+    const find = async (name: string): Promise<RivalSuggestion | null> => {
+      try { const r = await ssApi.competitors.resolve(name); w.log(`Found ${r.best.full_name || name}: @${r.best.username}`, r.best.followers != null ? compactNum(r.best.followers) : ''); return r.best }
+      catch (e) { w.log(e instanceof Error ? e.message : `Could not find ${name}`, ''); return null }
+    }
+    for (;;) {
+      const cur = [...pickedRef.current]
+      const opts = ['Track them', ...cur.map((u) => `Replace ${nm(u)}`)]
+      const a = await w.ask(cur.length ? `Track these ${cur.length}?` : 'Which brands are your rivals?', cur.length ? opts : [],
+        { other: cur.length < MAX_RIVALS ? 'Add a brand' : false as never, placeholder: 'Brand name, e.g. Domino\'s' })
+      if (a === 'Track them') { go(); return }
+      const rep = cur.find((u) => a === `Replace ${nm(u)}`)
+      if (rep) {
+        setSwapping(rep)
+        const n = await w.ask(`Who instead of ${nm(rep)}?`, [], { other: 'Brand name', placeholder: 'Brand name, e.g. Domino\'s' })
+        const hit = n ? await find(n) : null
+        setSwapping(null)
+        if (hit) { setExtraRivals((x) => ({ ...x, [hit.username]: hit })); setPicked((p) => { const s2 = new Set([...p].map((u) => (u === rep ? hit.username : u))); return s2 }) }
+        await wait(50); continue
+      }
+      const hit = await find(a)
+      if (hit) { setExtraRivals((x) => ({ ...x, [hit.username]: hit })); setPicked((p) => new Set([...p, hit.username].slice(0, MAX_RIVALS))) }
+      await wait(50)
+    }
   }
   const go = () => { if (pickedRef.current.size < 1) { ssToast('Pick at least one rival'); return } agentRef.current = null; setBusy(true); onBuilding(true) }
   const introduced = React.useRef(false)
 
-  const lookup = (u: string) => items.find((i) => i.username === u)
-  const row = (locked: boolean) => (
-    <RivalRow picked={[...picked]} lookup={lookup} locked={locked} spare={items.filter((i) => !picked.has(i.username))}
-      onRemove={(u) => toggle(u)} onAdd={(u) => toggle(u)} />
+  const lookup = (u: string) => found[u] || items.find((i) => i.username === u)
+  const card = (agent: React.ReactNode) => (
+    <div className="grid w-full max-w-[460px]">
+      <ul className="flex items-start justify-center gap-4 rounded-t-[22px] border border-b-0 border-[var(--line)] bg-[var(--bg)] px-4 pb-8 pt-4">
+        {[...picked].map((u, i) => {
+          const r = lookup(u)
+          return (
+            <li key={u} className={cn('grid w-[72px] justify-items-center gap-1 text-center transition-all duration-300 animate-in fade-in zoom-in-90 fill-mode-both', swapping === u && 'scale-90 opacity-40')} style={{ animationDelay: `${i * 70}ms` }}>
+              <Avatar src={r?.avatar} name={u} size={44} className="ring-2 ring-[var(--bg)]" />
+              <span className="w-full truncate text-[11px] font-semibold">{r?.full_name || nameOf(u)}</span>
+            </li>
+          )
+        })}
+      </ul>
+      <div className="relative z-10 -mt-4 grid justify-items-center">{agent}</div>
+    </div>
   )
   if (busy) {
     return (
       <section className="stage grid justify-items-center gap-6 p-6 sm:p-10">
-        {row(true)}
-        <AgentWaypoints key="run" onReady={(w: WaypointsApi) => { if (!agentRef.current) { agentRef.current = w; runAgent(w) } }} />
+        {card(<AgentWaypoints key="run" onReady={(w: WaypointsApi) => { if (!agentRef.current) { agentRef.current = w; runAgent(w) } }} />)}
       </section>
     )
   }
@@ -136,16 +172,9 @@ export function Build({ data, onBuilding, onDone }: { data: CompetitorsResponse;
       <div className="grid gap-6">
         {short && <CreditsShort error={short} onDismiss={() => setShort(null)} />}
         <section className="stage grid justify-items-center gap-6 p-6 sm:p-10">
-          {sug.data && row(false)}
-          {pickMode && (
-            <button type="button" onClick={go} disabled={picked.size < 1}
-              className="inline-flex h-12 items-center gap-2 rounded-full bg-[var(--ink)] px-6 text-[15px] font-semibold text-[var(--bg)] transition-transform hover:scale-[1.02] active:scale-[.98] disabled:opacity-40">
-              Track {picked.size}<span className="rounded-full bg-[var(--lime)] px-2 py-0.5 text-[12px] font-bold text-[#111]">{BUILD_COST} credits</span>
-            </button>
-          )}
           {sug.isError ? <ErrorState title="Suggestions did not load" error={sug.error} onRetry={() => sug.refetch()} />
             : !sug.data ? <Skeleton className="h-[420px] w-full max-w-[460px] rounded-[22px]" />
-              : <AgentWaypoints key="intro" onReady={(w: WaypointsApi) => { if (!introduced.current) { introduced.current = true; introduce(w, items) } }} />}
+              : card(<AgentWaypoints key="intro" onReady={(w: WaypointsApi) => { if (!introduced.current) { introduced.current = true; introduce(w, items) } }} />)}
         </section>
       </div>
     )
@@ -174,48 +203,3 @@ export function BuildingCard({ title, step, faces = [] }: { title: string; step:
 
 const MAX_RIVALS = 4
 
-/** The rivals as logos: remove with ×, add from the suggestions or by handle. Up to four. */
-function RivalRow({ picked, lookup, locked, spare, onRemove, onAdd }: {
-  picked: string[]; lookup: (u: string) => RivalSuggestion | undefined; locked: boolean; spare: RivalSuggestion[]
-  onRemove: (u: string) => void; onAdd: (u: string) => void
-}) {
-  const [adding, setAdding] = React.useState(false)
-  const [handle, setHandle] = React.useState('')
-  const free = MAX_RIVALS - picked.length
-  return (
-    <div className="grid w-full max-w-[760px] gap-4">
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {picked.map((u, i) => {
-          const r = lookup(u)
-          return (
-            <li key={u} className="group relative grid min-w-0 justify-items-center gap-1.5 rounded-[22px] border border-[var(--line)] bg-[var(--bg)] p-4 text-center animate-in fade-in zoom-in-95 fill-mode-both" style={{ animationDelay: `${i * 70}ms` }}>
-              {!locked && <button type="button" aria-label={`Remove ${u}`} onClick={() => onRemove(u)} className="absolute right-2 top-2 grid size-7 place-items-center rounded-full text-[16px] text-[var(--mute)] transition-colors hover:bg-[var(--stage)] hover:text-[var(--ink)]">×</button>}
-              <Avatar src={r?.avatar} name={u} size={56} />
-              <b className="w-full truncate text-[14px]">{r?.full_name || `@${u}`}</b>
-              <span className="w-full truncate text-[12px] text-[var(--mute)]">{r?.followers != null ? compactNum(r.followers) : `@${u}`}</span>
-            </li>
-          )
-        })}
-        {!locked && Array.from({ length: free }, (_, i) => (
-          <li key={`free${i}`}>
-            <button type="button" onClick={() => setAdding(true)} className="grid h-full min-h-[132px] w-full place-items-center rounded-[22px] border border-dashed border-[var(--line2)] text-[var(--mute)] transition-colors hover:border-[var(--ink)] hover:text-[var(--ink)]">
-              <Icon name="plus" />
-            </button>
-          </li>
-        ))}
-      </ul>
-      {!locked && adding && free > 0 && (
-        <div className="flex flex-wrap items-center gap-2 animate-in fade-in slide-in-from-top-1">
-          {spare.slice(0, 6).map((s) => (
-            <button key={s.username} type="button" onClick={() => onAdd(s.username)} className="chip inline-flex items-center gap-2 !pl-1">
-              <Avatar src={s.avatar} name={s.username} size={24} />{s.full_name || `@${s.username}`}
-            </button>
-          ))}
-          <input autoFocus value={handle} onChange={(e) => setHandle(e.target.value.replace(/^@/, '').trim())} placeholder="@handle"
-            onKeyDown={(e) => { if (e.key === 'Enter' && handle) { onAdd(handle.toLowerCase()); setHandle('') } }}
-            className="h-9 w-36 rounded-full border border-[var(--line2)] bg-transparent px-3 text-[14px] outline-none focus:border-[var(--ink)]" autoCapitalize="off" spellCheck={false} />
-        </div>
-      )}
-    </div>
-  )
-}

@@ -312,6 +312,8 @@ export const ssApi = {
       return ad.competitors(await get('/ss/competitors'))
     }, P),
     get: () => ep<CompetitorsResponse>('/ss/competitors', async () => ad.competitors(await get('/ss/competitors'))),
+    /** A brand name in, its Instagram account out: finding the right one is our job, not theirs. */
+    resolve: async (name: string) => { const r = await get(`/ss/competitors/resolve?name=${encodeURIComponent(name)}`); return { best: ad.rivalSuggestion(r.best), others: (r.others || []).map(ad.rivalSuggestion) } as { best: RivalSuggestion; others: RivalSuggestion[] } },
   },
 
   planner: {
