@@ -16,7 +16,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { compApi, compHref, type Brand, type CompetitorsExt } from '@/services/ssCompetitors'
 import type { Range } from '@/services/ssDepth'
 import { Segmented } from '../../mf'
-import { Block, Delta, ExportMenu, PostThumb, RangeControl, useRange } from '../../depth/kit'
+import { Block, Delta, ExportMenu, PostThumb, RangeControl, RangeSelect, useRange } from '../../depth/kit'
 import { StackedArea, fmtNum, usePalette, type Palette } from '../../depth/charts'
 import { Avatar, ErrorState, UpsellCard } from '../../ui'
 import { SelectToggle } from '../../selection/SelectionTray'
@@ -46,9 +46,9 @@ export function CompetitorsOverview() {
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
       <BrandStrip brands={d?.brands} />
       <div className="sticky top-0 z-20 -mx-4 flex flex-wrap items-center gap-3 border-b border-[var(--line)] bg-[var(--bg)]/90 px-4 py-3 backdrop-blur sm:-mx-8 sm:px-8">
-        <div className="max-w-full overflow-x-auto"><Segmented options={[...TABS]} value={tab} onChange={(v: string) => go(v as Tab)} /></div>
+        <div className="min-w-0 max-w-full flex-1"><Segmented options={[...TABS]} value={tab} onChange={(v: string) => go(v as Tab)} /></div>
         <div className="ml-auto flex min-w-0 max-w-full items-center gap-2">
-          <div className="min-w-0 overflow-x-auto"><RangeControl value={range} onChange={setRange} /></div>
+          <RangeSelect value={range} onChange={setRange} />
           <ExportMenu filename={`competitors-report-${range}`} pdfPath={reportPath('competitors', range)} items={['PDF']} />
         </div>
       </div>
@@ -73,7 +73,7 @@ function BrandStrip({ brands }: { brands?: Brand[] }) {
   if (!brands) return <Skeleton className="h-[92px] rounded-[28px]" />
   const you = brands.find((b) => b.is_you)
   return (
-    <section className="stage flex items-center gap-4 overflow-x-auto p-4 sm:p-5">
+    <section className="stage flex flex-wrap items-center gap-4 p-4 sm:p-5">
       {you && (
         <div className="flex shrink-0 items-center gap-3 pr-2">
           <Avatar src={you.logo} name={you.username} size={52} className="ring-4 ring-[var(--lime)]" />
@@ -241,7 +241,7 @@ function H2HTab({ d, range }: { d: CompetitorsExt; range: Range }) {
   const b = rivals.find((x) => x.username === pick)
   return (
     <>
-      <div className="max-w-full overflow-x-auto"><Segmented options={rivals.map((r) => name(r))} value={name(b)} onChange={(v: string) => setPick(rivals.find((r) => name(r) === v)?.username)} /></div>
+      <div className="min-w-0 max-w-full flex-1"><Segmented options={rivals.map((r) => name(r))} value={name(b)} onChange={(v: string) => setPick(rivals.find((r) => name(r) === v)?.username)} /></div>
       {!q.data ? <Skeleton className="h-[420px] rounded-[28px]" /> : (
         <>
           <Block title={`You and ${name(b)}`} line="Metric by metric. Green where you are ahead." right={<Link href={compHref(pick!) + '?tab=headtohead'} className="text-[13px] font-semibold underline-offset-4 hover:underline">Full deep dive</Link>}>

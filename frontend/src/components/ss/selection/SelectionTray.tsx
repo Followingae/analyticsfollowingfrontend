@@ -164,7 +164,7 @@ function PricingSheet({ open, onClose, items }: { open: boolean; onClose: () => 
                             <select value={l.month} onChange={(e) => set(c.profile_id, { month: e.target.value })} className="h-10 rounded-full border border-[var(--line)] bg-[var(--bg)] px-3 text-[13px] text-[var(--ink)]">
                               {MONTH_OPTS.map((m) => <option key={m} value={m}>{monthName(m)}</option>)}</select></label>
                           <div className="grid min-w-0 gap-1 text-[12px] font-semibold text-[var(--mute)]">Usage rights
-                            <div className="max-w-full overflow-x-auto"><Segmented key={l.usage_rights} options={Object.values(USAGE_SHORT)} value={USAGE_SHORT[l.usage_rights]} onChange={(v: string) => set(c.profile_id, { usage_rights: (Object.keys(USAGE_SHORT) as Usage[]).find((k) => USAGE_SHORT[k] === v)! })} /></div>
+                            <div className="min-w-0 max-w-full flex-1"><Segmented key={l.usage_rights} options={Object.values(USAGE_SHORT)} value={USAGE_SHORT[l.usage_rights]} onChange={(v: string) => set(c.profile_id, { usage_rights: (Object.keys(USAGE_SHORT) as Usage[]).find((k) => USAGE_SHORT[k] === v)! })} /></div>
                             <span className="text-[11px] font-normal">{USAGE_HINT[l.usage_rights]}</span></div>
                         </div>
                         <input value={l.notes} onChange={(e) => set(c.profile_id, { notes: e.target.value })} maxLength={500} placeholder="A note for this creator (optional)"

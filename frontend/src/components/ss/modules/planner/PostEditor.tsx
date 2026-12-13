@@ -78,7 +78,7 @@ function Body({ it, onClose, onPickCreator, neighbours, onNav }: {
 
       <div className="grid gap-2">
         <span className="text-[12px] font-semibold text-[var(--mute)]">Status</span>
-        <div className="max-w-full overflow-x-auto">
+        <div className="min-w-0 max-w-full">
           <Segmented options={STATUSES.map((s) => STATUS_LABEL[s])} value={STATUS_LABEL[it.status]}
             onChange={(v: string) => { const s = STATUSES.find((x) => STATUS_LABEL[x] === v)!; if (s !== it.status && !readOnly) save({ status: s }).then(() => ssToast(`Marked ${v.toLowerCase()}`)) }} />
         </div>

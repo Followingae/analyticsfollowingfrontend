@@ -122,7 +122,7 @@ function Next({ d }: { d: MentionDetail }) {
         <b className="text-[16px]">Reuse this post</b>
         <p className="text-[13px] text-[var(--mute)]">Repost it on your page or run it as an ad, with the creator&rsquo;s yes. Track where you are here.</p>
         {readOnly ? <span className="chip">{RIGHTS_LABEL[rights]}</span>
-          : <div className="max-w-full overflow-x-auto"><Segmented options={Object.values(RIGHTS_LABEL)} value={RIGHTS_LABEL[rights]} onChange={(v: string) => setR((Object.keys(RIGHTS_LABEL) as Rights[]).find((k) => RIGHTS_LABEL[k] === v)!)} /></div>}
+          : <div className="min-w-0 max-w-full flex-1"><Segmented options={Object.values(RIGHTS_LABEL)} value={RIGHTS_LABEL[rights]} onChange={(v: string) => setR((Object.keys(RIGHTS_LABEL) as Rights[]).find((k) => RIGHTS_LABEL[k] === v)!)} /></div>}
         {rights === 'not_asked' && !readOnly && <ActionButton label="Ask to reuse" busyLabel="Saving" doneLabel="Marked as asked" resetAfter={2} onAction={() => setR('asked')} />}
       </section>
     </div>

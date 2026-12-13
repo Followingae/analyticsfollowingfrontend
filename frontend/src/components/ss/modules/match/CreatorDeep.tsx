@@ -15,7 +15,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { matchApi, type CreatorDeep as Deep } from '@/services/ssMatch'
 import { dirham, selectionApi, useTray, TRAY_KEY } from '@/services/ssSelection'
 import { ActionButton, Segmented, ssToast } from '../../mf'
-import { Block, Crumbs, ExportMenu, KpiCard, PostThumb, RangeControl, useRange } from '../../depth/kit'
+import { Block, Crumbs, ExportMenu, KpiCard, PostThumb, RangeControl, RangeSelect, useRange } from '../../depth/kit'
 import { FormatBars, SplitBar, fmtNum, usePalette } from '../../depth/charts'
 import { Avatar, useReadOnly } from '../../ui'
 
@@ -47,7 +47,7 @@ export function CreatorDeep({ handle }: { handle: string }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Crumbs items={[...crumbs, { label: `@${handle}` }]} />
         <span className="flex min-w-0 max-w-full items-center gap-2">
-          <div className="min-w-0 overflow-x-auto"><RangeControl value={range} onChange={setRange} /></div>
+          <RangeSelect value={range} onChange={setRange} />
           <ExportMenu filename={`creator-${handle}-${range}`} items={['PDF']} />
         </span>
       </div>

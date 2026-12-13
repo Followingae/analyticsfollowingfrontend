@@ -153,8 +153,8 @@ function BriefForm({ brief, setBrief, slot, format, why, like, onStarted }: { br
           <div className="grid gap-4 sm:grid-cols-3">
             <label className="grid gap-2 text-[13px] font-semibold text-[var(--mute)]">Engagement at least
               <span className="flex items-center gap-3"><input type="range" min={0} max={8} step={0.5} value={brief.er_min ?? 0} onChange={(e) => set({ er_min: +e.target.value || null })} className="flex-1 accent-[var(--ink)]" /><b className="w-10 text-right text-[var(--ink)]">{brief.er_min ? `${brief.er_min}%` : 'Any'}</b></span></label>
-            <div className="grid gap-2 text-[13px] font-semibold text-[var(--mute)]">Language<div className="max-w-full overflow-x-auto"><Segmented options={LANGS} value={brief.language || ANY} onChange={(v: string) => set({ language: v === ANY ? null : v })} /></div></div>
-            <div className="grid gap-2 text-[13px] font-semibold text-[var(--mute)]">Creator<div className="max-w-full overflow-x-auto"><Segmented options={GENDERS} value={brief.gender === 'female' ? 'Women' : brief.gender === 'male' ? 'Men' : ANY} onChange={(v: string) => set({ gender: v === 'Women' ? 'female' : v === 'Men' ? 'male' : null })} /></div></div>
+            <div className="grid gap-2 text-[13px] font-semibold text-[var(--mute)]">Language<div className="min-w-0 max-w-full flex-1"><Segmented options={LANGS} value={brief.language || ANY} onChange={(v: string) => set({ language: v === ANY ? null : v })} /></div></div>
+            <div className="grid gap-2 text-[13px] font-semibold text-[var(--mute)]">Creator<div className="min-w-0 max-w-full flex-1"><Segmented options={GENDERS} value={brief.gender === 'female' ? 'Women' : brief.gender === 'male' ? 'Men' : ANY} onChange={(v: string) => set({ gender: v === 'Women' ? 'female' : v === 'Men' ? 'male' : null })} /></div></div>
           </div>
           <div className="grid gap-2 sm:grid-cols-2">
             <SwitchRow label="Has worked with my rivals" on={!!brief.worked_with_rivals} onChange={(on: boolean) => set({ worked_with_rivals: on || null })} />

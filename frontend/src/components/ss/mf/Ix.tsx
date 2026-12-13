@@ -107,13 +107,21 @@ export function Segmented({ options, value, onChange, className }: {
   options: string[]; value: string; onChange: (v: string) => void; className?: string
 }) {
   const el = React.useRef<any>(null)
-  const narrow = useUnder480()
+  const box = React.useRef<HTMLSpanElement>(null)
+  const [room, setRoom] = React.useState<number>(9999)
+  React.useEffect(() => {
+    const b = box.current?.parentElement; if (!b) return
+    const ro = new ResizeObserver(() => setRoom(b.clientWidth))
+    ro.observe(b); setRoom(b.clientWidth)
+    return () => ro.disconnect()
+  }, [])
+  const narrow = segWidth(options) > room
   React.useEffect(() => {
     const s = el.current
     if (s && s.value !== undefined && s.value !== value) { try { s.value = value } catch { /* not yet defined */ } }
   }, [value])
-  /* On a phone, a control wider than the screen becomes a compact select, never a clipped row. */
-  if (narrow && segWidth(options) > 330) {
+  /* When the row has no room for every option, the control becomes a compact select: never a scroll bar. */
+  if (narrow) {
     return (
       <label className={'relative inline-flex h-10 min-w-[160px] max-w-full items-center rounded-full border border-[var(--line)] bg-[var(--bg)] ' + (className || '')}>
         <select value={value} onChange={(e) => onChange(e.target.value)} aria-label="Choose one"
@@ -121,13 +129,15 @@ export function Segmented({ options, value, onChange, className }: {
           {options.map((o) => <option key={o} value={o}>{o}</option>)}
         </select>
         <svg aria-hidden="true" viewBox="0 0 16 16" className="pointer-events-none absolute right-3.5 size-3.5 text-[var(--mute)]"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        <span ref={box} hidden />
       </label>
     )
   }
   return (
+    <><span ref={box} hidden />
     <MfElement ref={el} tag="segmented-control" lib="ix" className={className}
       attrs={{ ...BASE, options: options.join(', '), selected: value, indicator: '#ffffff', fill: '#f3f3f1' }}
-      on={{ change: (d) => { const v = String(d?.value ?? '').trim(); if (v) onChange(v) } }} />
+      on={{ change: (d) => { const v = String(d?.value ?? '').trim(); if (v) onChange(v) } }} /></>
   )
 }
 

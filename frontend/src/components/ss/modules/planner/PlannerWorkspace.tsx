@@ -85,7 +85,7 @@ export function PlannerWorkspace({ data, at, view: view0 }: { data: ItemsRespons
     <ChangedContext.Provider value={changed}>
     <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
       <div className="sticky top-0 z-20 -mx-4 flex flex-wrap items-center gap-3 border-b border-[var(--line)] bg-[var(--bg)]/90 px-4 py-3 backdrop-blur sm:-mx-8 sm:px-8">
-        <div className="max-w-full overflow-x-auto"><Segmented options={[...VIEWS]} value={view} onChange={(v: string) => setView(v as View)} /></div>
+        <div className="min-w-0 max-w-full flex-1"><Segmented options={[...VIEWS]} value={view} onChange={(v: string) => setView(v as View)} /></div>
         {view !== 'Quarter' && view !== 'Year' && (
           <div className="flex items-center gap-1.5">
             <button type="button" aria-label="Previous" onClick={() => step(-1)} className="grid size-10 place-items-center rounded-full border border-[var(--line)] hover:border-[var(--ink)]"><ChevronLeft className="size-4" /></button>

@@ -24,7 +24,7 @@ export function ReviewSwitcher() {
   // Local review only: every state of this module as one row of chips at the top of the page.
   return (
     <div className="sticky top-0 z-[60] -mx-4 mb-4 border-b border-[var(--line)] bg-[var(--bg)]/95 px-4 py-2 backdrop-blur sm:-mx-8 sm:px-8">
-      <div className="mx-auto flex max-w-[1240px] items-center gap-2 overflow-x-auto">
+      <div className="mx-auto flex max-w-[1240px] flex-wrap items-center gap-1.5">
         <span className="shrink-0 text-[12px] font-bold text-[var(--mute)]">States</span>
         <a href={`${m.path}?review=1`} className={cn('shrink-0 rounded-full px-3 py-1.5 text-[12px] font-semibold', !cur.state ? 'bg-[var(--ink)] text-[var(--bg)]' : 'bg-[var(--stage)] hover:bg-[var(--line)]')}>Live</a>
         {m.states.map((x) => (

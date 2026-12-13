@@ -17,7 +17,7 @@ import type { Range } from '@/services/ssDepth'
 import { creatorHref } from '@/services/ssMatch'
 import { dirham, selectionApi, TRAY_KEY } from '@/services/ssSelection'
 import { ActionButton, DarkroomCard, Segmented, ssToast } from '../../mf'
-import { Block, ExportMenu, KpiCard, RangeControl, SortTable, useRange, type Col } from '../../depth/kit'
+import { Block, ExportMenu, KpiCard, RangeControl, RangeSelect, SortTable, useRange, type Col } from '../../depth/kit'
 import { StackedArea, fmtNum, usePalette } from '../../depth/charts'
 import { Avatar, EmptyState, ErrorState, TypeBadge, UpsellCard, useReadOnly } from '../../ui'
 import { SelectToggle } from '../../selection/SelectionTray'
@@ -42,9 +42,9 @@ export function MentionsDepth() {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
       <div className="sticky top-0 z-20 -mx-4 flex flex-wrap items-center gap-3 border-b border-[var(--line)] bg-[var(--bg)]/90 px-4 py-3 backdrop-blur sm:-mx-8 sm:px-8">
-        <div className="max-w-full overflow-x-auto"><Segmented options={[...TABS]} value={tab} onChange={(v: string) => go(v as Tab)} /></div>
+        <div className="min-w-0 max-w-full flex-1"><Segmented options={[...TABS]} value={tab} onChange={(v: string) => go(v as Tab)} /></div>
         <div className="ml-auto flex min-w-0 max-w-full items-center gap-2">
-          <div className="min-w-0 overflow-x-auto"><RangeControl value={range} onChange={setRange} /></div>
+          <RangeSelect value={range} onChange={setRange} />
           <ExportMenu filename={`mentions-${slug(tab)}-${range}`} csvPath={mentionsApi.csvPath(range, filter)} pdfPath={reportPath('mentions', range)} />
         </div>
       </div>

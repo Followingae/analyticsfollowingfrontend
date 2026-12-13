@@ -18,7 +18,7 @@ import type { Post } from '@/services/ssDepth'
 import { selectionApi, TRAY_KEY, dirham } from '@/services/ssSelection'
 import { ActionButton, Segmented, SwitchRow, ssToast } from '../../mf'
 import { ssApi } from '@/services/ssApi'
-import { Block, Crumbs, Delta, ExportMenu, KpiCard, PostThumb, RangeControl, SortTable, useRange, type Col, Thumb } from '../../depth/kit'
+import { Block, Crumbs, Delta, ExportMenu, KpiCard, PostThumb, RangeControl, RangeSelect, SortTable, useRange, type Col, Thumb } from '../../depth/kit'
 import { FormatBars, Heatmap, SplitBar, fmtNum, usePalette } from '../../depth/charts'
 import { Avatar, ErrorState, useReadOnly } from '../../ui'
 import { SelectToggle } from '../../selection/SelectionTray'
@@ -55,9 +55,9 @@ export function CompetitorDeep({ handle }: { handle: string }) {
       {!d ? <Skeleton className="h-[300px] rounded-[32px]" /> : <Header d={d} handle={handle} />}
 
       <div className="sticky top-0 z-20 -mx-4 flex flex-wrap items-center gap-3 border-b border-[var(--line)] bg-[var(--bg)]/90 px-4 py-3 backdrop-blur sm:-mx-8 sm:px-8">
-        <div className="max-w-full overflow-x-auto"><Segmented options={[...TABS]} value={tab} onChange={(v: string) => go(v as Tab)} /></div>
+        <div className="min-w-0 max-w-full flex-1"><Segmented options={[...TABS]} value={tab} onChange={(v: string) => go(v as Tab)} /></div>
         <div className="ml-auto flex min-w-0 max-w-full items-center gap-2">
-          <div className="min-w-0 overflow-x-auto"><RangeControl value={range} onChange={setRange} /></div>
+          <RangeSelect value={range} onChange={setRange} />
           <ExportMenu filename={`${handle}-${slug(tab)}-${range}`} csvPath={tab === 'Creators' ? compApi.creatorsCsv(handle, range) : compApi.postsCsv(handle, range)} />
         </div>
       </div>

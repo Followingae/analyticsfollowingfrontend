@@ -64,8 +64,8 @@ export function BriefsDepth() {
       {!q.data ? <div className="grid gap-3 md:grid-cols-3 xl:grid-cols-6">{STAGES.map((s) => <Skeleton key={s} className="h-[320px] rounded-[24px]" />)}</div>
         : total === 0 ? <EmptyState icon="doc" title="No briefs yet" line="Draft one above. It lands here as a draft, then moves along as our team quotes and books it." />
           : (
-            <div className="-mx-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
-              <div className="grid min-w-[1080px] grid-cols-6 items-start gap-3">
+            <div>
+              <div className="grid grid-cols-2 items-start gap-3 md:grid-cols-3 xl:grid-cols-6">
                 {STAGES.map((s) => <Column key={s} stage={s} items={q.data!.board[s] || []} />)}
               </div>
             </div>
