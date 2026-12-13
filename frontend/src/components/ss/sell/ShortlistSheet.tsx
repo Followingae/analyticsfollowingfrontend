@@ -49,9 +49,9 @@ export function ShortlistSheet({ open, onOpenChange, need, findingId, prefill }:
 
   return (
     !open ? null :
-    <section className="overflow-hidden rounded-[28px] border border-[var(--line)] bg-[var(--bg)] animate-in fade-in slide-in-from-top-2 duration-300" aria-label={need.need}>
-        <header className="flex items-start justify-between gap-4 border-b border-[var(--line)] px-6 pb-5 pt-6">
-          <h3 className="disp text-[22px] font-bold leading-tight text-[var(--ink)]">{need.need}</h3>
+    <section className="relative overflow-hidden rounded-[28px] border border-[var(--line)] bg-[var(--bg)] animate-in fade-in slide-in-from-top-2 duration-300" aria-label={need.need}>
+        <header className={sent ? 'absolute right-4 top-4 z-10' : 'flex items-start justify-between gap-4 border-b border-[var(--line)] px-6 pb-5 pt-6'}>
+          <h3 className="disp text-[22px] font-bold leading-tight text-[var(--ink)]">{sent ? '' : need.need}</h3>
           <button type="button" onClick={() => onOpenChange(false)} aria-label="Close" className="grid size-9 shrink-0 place-items-center rounded-full text-[18px] text-[var(--mute)] hover:bg-[var(--stage)] hover:text-[var(--ink)]">×</button>
         </header>
 
@@ -172,21 +172,20 @@ function Empty({ need, findingId, onSent }: { need: string; findingId?: string |
   )
 }
 
-function Sent({ sent, count, onClose, creators = [] }: { sent: PricingSent; count: number; onClose: () => void; creators?: ShortlistCreator[] }) {
+function Sent({ sent, count, creators = [] }: { sent: PricingSent; count: number; onClose: () => void; creators?: ShortlistCreator[] }) {
   const hours = sent.expected_reply_hours ?? 24
   React.useEffect(() => { ssToast(sent.id === 'source' ? 'Sent. Our team is sourcing creators.' : `Pricing requested for ${count} creator${count === 1 ? '' : 's'}`) }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  const steps = ['Requested', 'Team confirms prices', 'Quote to approve', 'Booked']
+  const steps = ['Requested', `Prices within ${hours}h`, 'Quote to approve', 'Booked']
   return (
     <motion.div initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 24 }}
-      className="grid justify-items-center gap-5 py-8 text-center">
+      className="flex flex-wrap items-center gap-x-8 gap-y-5 py-2">
       <motion.span initial={{ scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 320, damping: 16, delay: 0.1 }}
         className="grid size-16 place-items-center rounded-full bg-[#d7f25c] text-[#0d0f12] shadow-[0_0_0_10px_rgba(215,242,92,.25)]">
         <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10" /></svg>
       </motion.span>
-      <h3 className="disp text-[28px] font-bold leading-tight">{sent.id === 'source' ? 'We are on it' : `Pricing requested for ${count}`}</h3>
-      {creators.length > 0 && <div className="flex -space-x-3">{creators.slice(0, 6).map((c) => <span key={c.profile_id} className="rounded-full ring-2 ring-[var(--bg)]"><Avatar src={c.avatar_url} name={c.name || c.handle} size={40} /></span>)}</div>}
-      <p className="m-0 text-[15px] text-[var(--ink2)]">Reply within {hours} hours, by email and on your dashboard.</p>
-      <ol className="flex w-full max-w-[560px] items-start">
+      <div className="grid gap-2"><h3 className="disp m-0 text-[26px] font-bold leading-tight">{sent.id === 'source' ? 'We are on it' : `Pricing requested for ${count}`}</h3>
+      {creators.length > 0 && <div className="flex -space-x-3">{creators.slice(0, 6).map((c) => <span key={c.profile_id} className="rounded-full ring-2 ring-[var(--bg)]"><Avatar src={c.avatar_url} name={c.name || c.handle} size={32} /></span>)}</div>}</div>
+      <ol className="ml-auto flex min-w-[340px] flex-1 items-start lg:max-w-[560px]">
         {steps.map((t, i) => (
           <li key={t} className="relative grid flex-1 justify-items-center gap-2 text-[12px] font-semibold">
             {i > 0 && <span className={'absolute right-1/2 top-3 h-0.5 w-full ' + (i === 1 ? 'bg-[#d7f25c]' : 'bg-[var(--line)]')} aria-hidden />}
@@ -195,7 +194,6 @@ function Sent({ sent, count, onClose, creators = [] }: { sent: PricingSent; coun
           </li>
         ))}
       </ol>
-      <button type="button" onClick={onClose} className="h-10 rounded-full border border-[var(--line2)] px-5 text-[14px] font-semibold hover:bg-[var(--stage)]">Done</button>
     </motion.div>
   )
 }

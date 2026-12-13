@@ -139,6 +139,7 @@ function Overview({ range, q, go, next }: { range: Range; q: UseQueryResult<Acco
         <KpiCard k={d.kpis[0]} sub={net != null ? `${net >= 0 ? '+' : ''}${fmtNum(net)} in ${range === '12m' ? '12 months' : range.replace('d', ' days')}` : undefined} />
         <div className="sm:col-span-2 lg:col-span-3">{next}</div>
       </div>
+      <div id="ss-panel" className="empty:hidden" />
       <Glance d={d} byCode={byCode} range={range} />
 
 

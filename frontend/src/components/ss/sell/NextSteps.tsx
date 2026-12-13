@@ -6,6 +6,7 @@
  * creator action. Every module uses this instead of stacks of finding cards.
  */
 import * as React from 'react'
+import { createPortal } from 'react-dom'
 import type { Finding } from '@/services/ssSell'
 import { ShortlistSheet } from './ShortlistSheet'
 
@@ -14,6 +15,14 @@ const short = (s: string, n: number) => (s.length <= n ? s : `${s.slice(0, n - 1
 const bigNum = (t: string) => t.match(/[+-]?\d+(?:\.\d+)?%/)?.[0] ?? null
 const tag = (t: string) => t.split(/\s(?:earn|earns|is|are|beats|get|gets)\s|:/i)[0].replace(/^Posts with an? /i, 'With a ').replace(/^Engagement$/i, 'Recent posts')
 const label = (t: string) => t.replace(/:\s*[+-]?\d+(?:\.\d+)?%\s*engagement/i, '').replace(/,.*$/, '')
+
+/** Shortlist panels open full width under the page's bento (the #ss-panel slot), not inside a small card. */
+export function PanelSlot({ children }: { children: React.ReactNode }) {
+  const [el, setEl] = React.useState<HTMLElement | null>(null)
+  React.useEffect(() => { setEl(document.getElementById('ss-panel')) }, [])
+  React.useEffect(() => { if (el) setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 80) }, [el])
+  return el ? createPortal(children, el) : <div className="mt-3">{children}</div>
+}
 
 export function NextSteps({ findings, title = 'What to do next' }: { findings: Finding[]; title?: string; line?: string }) {
   const list = findings.slice(0, 3)
@@ -39,8 +48,8 @@ export function NextSteps({ findings, title = 'What to do next' }: { findings: F
         )
       })}
       </div>
-      {open && <div className="mt-3"><ShortlistSheet open onOpenChange={(v: boolean) => { if (!v) setOpen(null) }} findingId={open.id}
-        need={{ need: open.action.need, niche: open.action.niche, country: open.action.country, formats: open.action.formats }} /></div>}
+      {open && <PanelSlot><ShortlistSheet open onOpenChange={(v: boolean) => { if (!v) setOpen(null) }} findingId={open.id}
+        need={{ need: open.action.need, niche: open.action.niche, country: open.action.country, formats: open.action.formats }} /></PanelSlot>}
     </section>
   )
 }

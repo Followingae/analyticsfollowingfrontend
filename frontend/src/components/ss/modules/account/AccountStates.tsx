@@ -17,7 +17,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 import { compactNum, ssApi, ssRaw, SsCreditsError, type AccountStatus } from '@/services/ssApi'
 import { FX_FINDINGS, sellApi, type Findings } from '@/services/ssSell'
-import { NextSteps, ShortlistSheet, FX_SHORTLIST } from '../../sell'
+import { NextSteps, PanelSlot, ShortlistSheet, FX_SHORTLIST } from '../../sell'
 import { Avatar, Icon, Write, handleSsError, useSsInvalidate } from '../../ui'
 import { ActionButton, StatusPill } from '../../mf'
 import { HandleSearch, useHandleLookup } from './HandleSearch'
@@ -243,13 +243,12 @@ export function FindingsSection({ review }: { review?: string | null }) {
     <section aria-label="Findings">
       <NextSteps findings={data.findings} />
       {review && sheet && (
-        <div ref={(el) => { if (el) setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'center' }), 600) }}
-          className="mt-4 rounded-[32px] ring-4 ring-[#d7f25c]/50 transition-shadow">
+        <PanelSlot>
         <ShortlistSheet open={sheet} onOpenChange={setSheet} findingId="format_mix" need={{ need: data.findings[0]?.action.need || FX_SHORTLIST.need, formats: ['reel'] }}
           prefill={review === 'shortlist_sent' ? { state: 'sent', creators: FX_SHORTLIST.creators }
             : review === 'shortlist_empty' ? { state: 'empty', creators: [] }
               : { state: 'ready', creators: FX_SHORTLIST.creators, reason: FX_SHORTLIST.reason }} />
-        </div>
+        </PanelSlot>
       )}
     </section>
   )
