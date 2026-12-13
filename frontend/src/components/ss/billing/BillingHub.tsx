@@ -347,7 +347,7 @@ function Upsell({ b, modules }: { b: SsBilling; modules: { key: string; status: 
             )
           })}
         </div>
-        {pack && <div className="flex items-center justify-between gap-2 text-[13px] font-semibold text-[#111]/70"><span>⃃{(pack.price_cents / 100 / pack.credits).toFixed(2)} a credit</span><span>Never expire</span></div>}
+        {pack && <div className="flex items-center justify-between gap-2 text-[13px] font-semibold text-[#111]/70"><span>⃃{(pack.price_cents / 100 / pack.credits).toFixed(2)} a credit</span></div>}
         {!view_only && pack && (
           <button type="button" onClick={buy} className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[#111] px-6 text-[15px] font-semibold text-[var(--lime)] transition-transform hover:scale-[1.02] active:scale-[.98]">
             Buy {pack.credits.toLocaleString()} credits · {aed(pack.price_cents)}<ArrowRight className="size-4" strokeWidth={2} />
