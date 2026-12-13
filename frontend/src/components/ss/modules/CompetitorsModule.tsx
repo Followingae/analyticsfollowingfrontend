@@ -8,9 +8,9 @@ import { useQuery } from '@tanstack/react-query'
 import { ssApi, compactNum, SsCreditsError, type CompetitorsResponse, type RivalSuggestion } from '@/services/ssApi'
 import { cn } from '@/lib/utils'
 import { Skeleton } from '@/components/ui/skeleton'
-import { ssToast } from '../mf'
+import { AgentWaypoints, ssToast, type WaypointsApi } from '../mf'
 import { CompetitorsOverview } from './competitors/CompetitorsOverview'
-import { Avatar, CreditsShort, ErrorState, Icon, ModuleGate, useSsInvalidate } from '../ui'
+import { Avatar, CreditsShort, ErrorState, Icon, ModuleGate, useOverview, useSsInvalidate } from '../ui'
 
 const BUILD_COST = 150
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
@@ -61,7 +61,6 @@ export function Build({ data, onBuilding, onDone }: { data: CompetitorsResponse;
     onDone()
   }, [onDone])
 
-  React.useEffect(() => { if (data.state === 'building') follow() }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const items: RivalSuggestion[] = sug.data?.items || []
   const toggle = (u: string) => setPicked((p) => {
@@ -70,17 +69,47 @@ export function Build({ data, onBuilding, onDone }: { data: CompetitorsResponse;
     return n
   })
 
-  const start = async () => {
+  const agentRef = React.useRef<WaypointsApi | null>(null)
+  const ov = useOverview()
+  const start = () => {
+    if (picked.size < 3) { ssToast('Pick at least 3 rivals'); return }
+    agentRef.current = null; setBusy(true); onBuilding(true)
+  }
+  /* The agent card: confirm the credits, start the build, then mirror the server's real steps. */
+  const runAgent = async (w: WaypointsApi) => {
     const usernames = [...picked]
-    if (usernames.length < 3) { ssToast('Pick at least 3 rivals'); return }
-    try { await ssApi.competitors.build(usernames) } catch (e) { if (e instanceof SsCreditsError) setShort(e); else ssToast(e instanceof Error ? e.message : 'Could not start'); return }
-    setBusy(true); onBuilding(true); invalidate()
-    await follow()
+    const already = data.state === 'building'
+    w.begin(already ? 'Building your competitor list' : `Track ${usernames.length} rivals`, ['Confirm credits', 'Read their posts', 'Find their creators', 'Compare with you'])
+    if (!already) {
+      w.step('Confirming')
+      const ok = await w.confirm(`Use ${BUILD_COST} credits? You have ${ov.data?.credits.balance ?? 0}.`, { meta: String(BUILD_COST) })
+      if (!ok) { w.log('Nothing spent', '0'); w.done(); setBusy(false); onBuilding(false); return }
+      try { await ssApi.competitors.build(usernames) } catch (e) {
+        if (e instanceof SsCreditsError) setShort(e)
+        w.log(e instanceof Error ? e.message : 'Could not start', 'stopped'); w.done(); setTimeout(() => { setBusy(false); onBuilding(false) }, 1500); return
+      }
+      w.log(`Tracking ${usernames.length} rivals`, `${BUILD_COST} credits`); invalidate()
+    }
+    const logged = new Set<string>()
+    for (let i = 0; i < 120; i++) {
+      const r = await ssApi.competitors.get().catch(() => null)
+      for (const s of r?.job?.steps || []) {
+        if (s.state === 'running' && !logged.has(`r:${s.label}`)) { logged.add(`r:${s.label}`); w.step(s.label) }
+        if (s.state === 'done' && !logged.has(`d:${s.label}`)) { logged.add(`d:${s.label}`); w.log(s.log || s.label, s.meta || 'done') }
+      }
+      if (!r || r.state === 'ready' || r.job?.state === 'done') break
+      if (r.job?.state === 'failed') { w.log('Something went wrong. Nothing more will be charged.', 'stopped'); break }
+      await wait(2000)
+    }
+    w.done(); onDone()
   }
 
   if (busy) {
-    const faces = items.filter((i) => picked.has(i.username)).map((i) => i.avatar)
-    return <BuildingCard title="Reading your rivals" step={step} faces={faces} />
+    return (
+      <section className="stage grid justify-items-center gap-4 p-6 sm:p-10">
+        <AgentWaypoints onReady={(w: WaypointsApi) => { if (!agentRef.current) { agentRef.current = w; runAgent(w) } }} />
+      </section>
+    )
   }
 
   return (
@@ -102,6 +131,7 @@ export function Build({ data, onBuilding, onDone }: { data: CompetitorsResponse;
                       <Avatar src={s.avatar} name={s.username} size={56} />
                       <b className="max-w-full truncate text-[15px]">{s.full_name || `@${s.username}`}</b>
                       <span className="text-[12px] text-[var(--mute)]">{s.followers != null ? compactNum(s.followers) : ''}</span>
+                      {s.reason && <span className="rounded-full bg-[var(--stage)] px-2.5 py-1 text-[11px] font-semibold text-[var(--ink2)]">{s.reason}</span>}
                     </button>
                   </li>
                 )

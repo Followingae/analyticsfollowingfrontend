@@ -61,7 +61,7 @@ function RivalPicker() {
 export function CompetitorsReview({ state }: { state: string }) {
   switch (state) {
     case 'no_competitors': return <RivalPicker />
-    case 'building': return <Building title="Reading your rivals" faces={FX_COMP.per_rival.map((r) => r.logo)} steps={['Reading rival profiles', 'Reading their posts', 'Finding the creators who tag them', 'Comparing with you']} />
+    case 'building': { const { Build } = require('../modules/CompetitorsModule') as typeof import('../modules/CompetitorsModule'); return <Build data={{ state: 'building', job: { state: 'running', steps: [] } } as never} onBuilding={() => {}} onDone={() => {}} /> }
     case 'failed': return <ErrorState title="We could not finish reading your rivals" error={new Error('Nothing more will be charged. Try again, or remove a private account from the list.')} onRetry={() => undefined} />
     case 'out_of_credits': return <CreditsShort error={credits()} />
     case 'hire': return <HireTheirCreatorsTab range="90d" data={FX_COMP} />
