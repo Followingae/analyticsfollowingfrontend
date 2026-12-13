@@ -175,7 +175,7 @@ export interface WaypointsApi {
   step: (label: string) => void
   log: (text: string, meta?: string) => void
   ask: (q: string, options: string[], opts?: { other?: string | false; placeholder?: string; meta?: string }) => Promise<string>
-  confirm: (q: string, opts?: { meta?: string }) => Promise<boolean>
+  confirm: (q: string, opts?: { meta?: string; yes?: string; no?: string }) => Promise<boolean>
   done: () => void
 }
 

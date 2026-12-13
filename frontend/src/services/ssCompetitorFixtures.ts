@@ -192,6 +192,6 @@ export function competitorFixture(p: string, q: URLSearchParams, method: string,
   const a = p.match(/^\/ss\/competitors\/([^/]+)\/alert$/)
   if (a) return { username: a[1], alert: !!body?.on }
   const m = p.match(/^\/ss\/competitors\/([^/]+)$/)
-  if (m && method === 'GET' && m[1] !== 'suggest') return deep(decodeURIComponent(m[1]), range)
+  if (m && method === 'GET' && m[1] !== 'suggest' && m[1] !== 'resolve') return deep(decodeURIComponent(m[1]), range)
   return undefined
 }

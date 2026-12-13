@@ -121,42 +121,31 @@ export function Build({ data, onBuilding, onDone }: { data: CompetitorsResponse;
       try { const r = await ssApi.competitors.resolve(name); w.log(`Found ${r.best.full_name || name}: @${r.best.username}`, r.best.followers != null ? compactNum(r.best.followers) : ''); return r.best }
       catch (e) { w.log(e instanceof Error ? e.message : `Could not find ${name}`, ''); return null }
     }
-    for (;;) {
-      const cur = [...pickedRef.current]
-      const opts = ['Track them', ...cur.map((u) => `Replace ${nm(u)}`)]
-      const a = await w.ask(cur.length ? `Track these ${cur.length}?` : 'Which brands are your rivals?', cur.length ? opts : [],
-        { other: cur.length < MAX_RIVALS ? 'Add a brand' : false as never, placeholder: 'Brand name, e.g. Domino\'s' })
-      if (a === 'Track them') { go(); return }
-      const rep = cur.find((u) => a === `Replace ${nm(u)}`)
-      if (rep) {
-        setSwapping(rep)
-        const n = await w.ask(`Who instead of ${nm(rep)}?`, [], { other: 'Brand name', placeholder: 'Brand name, e.g. Domino\'s' })
-        const hit = n ? await find(n) : null
-        setSwapping(null)
-        if (hit) { setExtraRivals((x) => ({ ...x, [hit.username]: hit })); setPicked((p) => { const s2 = new Set([...p].map((u) => (u === rep ? hit.username : u))); return s2 }) }
-        await wait(50); continue
-      }
-      const hit = await find(a)
-      if (hit) { setExtraRivals((x) => ({ ...x, [hit.username]: hit })); setPicked((p) => new Set([...p, hit.username].slice(0, MAX_RIVALS))) }
-      await wait(50)
-    }
+    const a = await w.ask('Your rivals are above. Tap one to replace it.', ['✓ Continue'], { other: false })
+    if (a) go()
+  }
+  /* Replace or add from the logo strip: a brand name in, we find the account. */
+  const swap = async (rep: string | null, name: string) => {
+    setSwapping(rep || '+')
+    try {
+      const r = await ssApi.competitors.resolve(name)
+      const hit = r.best
+      setExtraRivals((x) => ({ ...x, [hit.username]: hit }))
+      setPicked((p) => rep ? new Set([...p].map((u) => (u === rep ? hit.username : u))) : new Set([...p, hit.username].slice(0, MAX_RIVALS)))
+      introRef.current?.log(`${rep ? `Replaced ${nm(rep)} with` : 'Added'} ${hit.full_name || name}: @${hit.username}`, hit.followers != null ? compactNum(hit.followers) : '')
+    } catch (e) { ssToast(e instanceof Error ? e.message : `Could not find ${name}`) }
+    setSwapping(null)
   }
   const go = () => { if (pickedRef.current.size < 1) { ssToast('Pick at least one rival'); return } agentRef.current = null; setBusy(true); onBuilding(true) }
   const introduced = React.useRef(false)
+  const introRef = React.useRef<WaypointsApi | null>(null)
 
   const lookup = (u: string) => found[u] || items.find((i) => i.username === u)
-  const card = (agent: React.ReactNode) => (
+  const card = (agent: React.ReactNode, locked = false) => (
     <div className="grid w-full max-w-[460px]">
-      <ul className="flex items-start justify-center gap-4 rounded-t-[22px] border border-b-0 border-[var(--line)] bg-[var(--bg)] px-4 pb-8 pt-4">
-        {[...picked].map((u, i) => {
-          const r = lookup(u)
-          return (
-            <li key={u} className={cn('grid w-[72px] justify-items-center gap-1 text-center transition-all duration-300 animate-in fade-in zoom-in-90 fill-mode-both', swapping === u && 'scale-90 opacity-40')} style={{ animationDelay: `${i * 70}ms` }}>
-              <Avatar src={r?.avatar} name={u} size={44} className="ring-2 ring-[var(--bg)]" />
-              <span className="w-full truncate text-[11px] font-semibold">{r?.full_name || nameOf(u)}</span>
-            </li>
-          )
-        })}
+      <ul className="flex items-start justify-center gap-3 rounded-t-[22px] border border-b-0 border-[var(--line)] bg-[var(--bg)] px-4 pb-8 pt-4">
+        {[...picked].map((u, i) => <RivalLogo key={u} u={u} r={lookup(u)} i={i} locked={locked} busy={swapping === u} onSwap={(n) => swap(u, n)} onRemove={picked.size > 1 ? () => toggle(u) : undefined} />)}
+        {!locked && picked.size < MAX_RIVALS && <RivalLogo u="" i={picked.size} busy={swapping === '+'} onSwap={(n) => swap(null, n)} />}
       </ul>
       <div className="relative z-10 -mt-4 grid justify-items-center">{agent}</div>
     </div>
@@ -164,7 +153,7 @@ export function Build({ data, onBuilding, onDone }: { data: CompetitorsResponse;
   if (busy) {
     return (
       <section className="stage grid justify-items-center gap-6 p-6 sm:p-10">
-        {card(<AgentWaypoints key="run" onReady={(w: WaypointsApi) => { if (!agentRef.current) { agentRef.current = w; runAgent(w) } }} />)}
+        {card(<AgentWaypoints key="run" onReady={(w: WaypointsApi) => { if (!agentRef.current) { agentRef.current = w; limeYes(w); runAgent(w) } }} />, true)}
       </section>
     )
   }
@@ -174,7 +163,7 @@ export function Build({ data, onBuilding, onDone }: { data: CompetitorsResponse;
         <section className="stage grid justify-items-center gap-6 p-6 sm:p-10">
           {sug.isError ? <ErrorState title="Suggestions did not load" error={sug.error} onRetry={() => sug.refetch()} />
             : !sug.data ? <Skeleton className="h-[420px] w-full max-w-[460px] rounded-[22px]" />
-              : card(<AgentWaypoints key="intro" onReady={(w: WaypointsApi) => { if (!introduced.current) { introduced.current = true; introduce(w, items) } }} />)}
+              : card(<AgentWaypoints key="intro" onReady={(w: WaypointsApi) => { if (!introduced.current) { introduced.current = true; introRef.current = w; limeYes(w); introduce(w, items) } }} />)}
         </section>
       </div>
     )
@@ -203,3 +192,55 @@ export function BuildingCard({ title, step, faces = [] }: { title: string; step:
 
 const MAX_RIVALS = 4
 
+/** Lime yes button with our ink, inside the card's own shadow root. */
+function limeYes(w: WaypointsApi) {
+  /* Adopted sheet: survives the card re-rendering its shadow root. Retries until the root exists. */
+  const el = w as unknown as HTMLElement
+  const apply = (n: number) => {
+    const root = el.shadowRoot
+    if (!root) { if (n < 20) setTimeout(() => apply(n + 1), 100); return }
+    if ((root as unknown as { _ssLime?: boolean })._ssLime) return
+    const sheet = new CSSStyleSheet()
+    sheet.replaceSync('.opt.yes,.opt[data-o="0"]{background:#d7f25c!important;color:#111!important;border-color:#d7f25c!important;font-weight:600}.opt.yes:hover,.opt[data-o="0"]:hover{filter:brightness(.96)}')
+    root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
+    (root as unknown as { _ssLime?: boolean })._ssLime = true
+  }
+  apply(0)
+}
+
+
+/** One rival in the strip. Tap to replace it by brand name; the empty slot adds one. */
+function RivalLogo({ u, r, i, locked, busy, onSwap, onRemove }: {
+  u: string; r?: RivalSuggestion; i: number; locked?: boolean; busy?: boolean; onSwap: (name: string) => void; onRemove?: () => void
+}) {
+  const [edit, setEdit] = React.useState(false)
+  const [name, setName] = React.useState('')
+  const submit = () => { if (name.trim().length > 1) { onSwap(name.trim()); setEdit(false); setName('') } }
+  if (edit) {
+    return (
+      <li className="grid w-[150px] justify-items-center gap-1.5 animate-in fade-in zoom-in-95">
+        <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Brand name"
+          onKeyDown={(e) => { if (e.key === 'Enter') submit(); if (e.key === 'Escape') setEdit(false) }}
+          onBlur={() => { if (!name) setEdit(false) }}
+          className="h-11 w-full rounded-full border border-[var(--ink)] bg-[var(--bg)] px-4 text-center text-[14px] outline-none" />
+        <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={submit} className="text-[12px] font-semibold text-[var(--ink2)] hover:text-[var(--ink)]">{u ? 'Replace' : 'Add'}</button>
+      </li>
+    )
+  }
+  return (
+    <li className="group relative grid w-[76px] justify-items-center gap-1 text-center animate-in fade-in zoom-in-90 fill-mode-both" style={{ animationDelay: `${i * 70}ms` }}>
+      <button type="button" disabled={locked || busy} onClick={() => setEdit(true)} aria-label={u ? `Replace ${r?.full_name || u}` : 'Add a rival'}
+        className={cn('relative grid size-12 place-items-center rounded-full transition-transform duration-300', !locked && 'hover:scale-105', busy && 'animate-pulse opacity-50')}>
+        {u ? <Avatar src={r?.avatar} name={u} size={48} className="ring-2 ring-[var(--bg)]" />
+          : <span className="grid size-12 place-items-center rounded-full border border-dashed border-[var(--line2)] text-[var(--mute)] transition-colors group-hover:border-[var(--ink)] group-hover:text-[var(--ink)]"><Icon name="plus" /></span>}
+        {u && !locked && (
+          <span className="absolute inset-0 grid place-items-center rounded-full bg-black/55 text-white opacity-0 transition-opacity group-hover:opacity-100">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3M18 3v4h-4M6 21v-4h4" /></svg>
+          </span>
+        )}
+      </button>
+      {u && !locked && onRemove && <button type="button" onClick={onRemove} aria-label="Remove" className="absolute -right-0.5 -top-1 grid size-5 place-items-center rounded-full bg-[var(--bg)] text-[12px] text-[var(--mute)] opacity-0 shadow ring-1 ring-[var(--line)] transition-opacity hover:text-[var(--ink)] group-hover:opacity-100">×</button>}
+      <span className="w-full truncate text-[11px] font-semibold">{u ? r?.full_name || `@${u}` : 'Add'}</span>
+    </li>
+  )
+}
