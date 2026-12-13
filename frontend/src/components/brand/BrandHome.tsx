@@ -178,7 +178,7 @@ export function BrandHome() {
   const rfpQuotes = liveRfps.reduce((s, r) => s + (r.quotes_count || 0), 0)
 
   return (
-    <div className="flex min-h-[calc(100dvh-5rem)] w-full flex-col gap-6 p-4 sm:p-6">
+    <div className="flex min-h-[calc(100dvh-5rem)] w-full flex-col gap-4 p-4 sm:p-5">
       <ShellHeader
         lead={`${greetingWord()},`}
         accent={company || (firstRun ? 'welcome' : 'welcome back')}
@@ -191,64 +191,35 @@ export function BrandHome() {
 
       {!viewer && <PoolStrip pool={pool} />}
 
-      <section aria-label="Right now" className="flex min-h-0 flex-1 flex-col gap-4">
-        {/* The cloud: one card, or up to three when several things are waiting. */}
-        {firstRun ? null : !heroes ? (
-          <Tile className="min-h-[44dvh] flex-[3] items-center justify-center border-0 bg-card">
-            <div className="size-24 animate-pulse rounded-full bg-muted" />
-          </Tile>
-        ) : heroes.length === 1 ? (
-          <HeroCard hero={heroes[0]} size="lg" className="min-h-[44dvh] flex-[3]" />
-        ) : heroes.length === 2 ? (
-          <div className="grid min-h-[44dvh] flex-[3] grid-cols-1 gap-4 md:grid-cols-2">
-            <HeroCard hero={heroes[0]} size="md" />
-            <HeroCard hero={heroes[1]} size="md" />
-          </div>
-        ) : (
-          <div className="grid min-h-[44dvh] flex-[3] grid-cols-1 gap-4 md:grid-cols-[1.35fr_1fr] md:grid-rows-2">
-            <HeroCard hero={heroes[0]} size="md" className="md:row-span-2" />
-            <HeroCard hero={heroes[1]} size="sm" />
-            <HeroCard hero={heroes[2]} size="sm" />
+      <section aria-label="Right now"
+        className={cn('grid flex-1 grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4',
+                      !firstRun && !viewer && 'lg:h-[calc(100dvh-10.5rem)] lg:min-h-[560px] lg:grid-rows-3')}>
+        {/* The cloud: what is waiting, one to three cards, in the top-left 2x2. */}
+        {firstRun ? null : (
+          <div className={cn('grid min-h-[300px] gap-3 md:col-span-2 lg:row-span-2 lg:min-h-0',
+                             heroes && heroes.length === 2 && 'grid-rows-2', heroes && heroes.length === 3 && 'grid-cols-2 grid-rows-[1.3fr_1fr]')}>
+            {!heroes ? <div className="animate-pulse rounded-[24px] bg-muted/60" />
+              : heroes.length === 1 ? <HeroCard hero={heroes[0]} size="md" className="h-full min-h-0" />
+              : heroes.length === 2 ? heroes.map((h, n) => <HeroCard key={n} hero={h} size="sm" className="h-full min-h-0" />)
+              : <>
+                  <HeroCard hero={heroes[0]} size="sm" className="col-span-2 h-full min-h-0" />
+                  <HeroCard hero={heroes[1]} size="sm" className="h-full min-h-0" />
+                  <HeroCard hero={heroes[2]} size="sm" className="h-full min-h-0" />
+                </>}
           </div>
         )}
 
-        {/* The bento: four bold numbers, each a door, then the modules. */}
-        {!viewer && <>
-        <div className="grid grid-flow-row-dense grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
-          {/* First run (nothing connected): the connect tile leads and these facts follow it. */}
-          <IntelBento i={intel} facts={firstRun ? null : <>
-            <Fact href="/proposals" icon={FileText} tone="paper" label="waiting on you"
-                  value={!loaded.proposals ? null : String(pending ?? 0)} />
-            <Fact href="/campaigns" icon={Megaphone} tone="paper" label="live campaigns"
-                  value={campaignsLoading && !content ? null : String(live ?? 0)} />
-            <Fact href="/content-review"
-                  icon={PlayCircle} tone="paper" label="content to approve"
-                  value={!loaded.content && reviewCount == null ? null : String(awaiting ?? 0)} />
-            <Fact href="/creators" icon={Users} tone="paper" label="creators unlocked"
-                  value={profilesLoading ? null : profilesError || unlockedProfilesCount == null ? 'failed' : String(unlockedProfilesCount)} onRetry={refetchProfiles} />
-            </>} />
-        {/* Inflink: post a brief, creators quote you. Not repeated when the cloud already says it. */}
-          {!firstRun && !(quietOnly && !liveRfps.length) && <Link href={liveRfps.length ? '/inflink' : '/inflink/new'}
-                className={cn(HOVER_TILE, 'group flex min-h-[150px] flex-col justify-between gap-4 p-6 md:col-span-2 lg:col-span-1')}>
-            <span className={cn('inline-flex size-12 shrink-0 items-center justify-center rounded-full', LIME)}>
-              <Send className="size-5" strokeWidth={1.75} />
-            </span>
-            <span className="flex min-w-0 flex-col">
-              <span className="text-[15px] font-semibold tracking-[-0.01em]">Creator RFP <span className="font-normal text-muted-foreground">on Inflink</span></span>
-              <span className="text-[13px] text-muted-foreground">
-                {liveRfps.length
-                  ? `${rfpQuotes} quote${rfpQuotes === 1 ? '' : 's'} in on ${liveRfps.length} live brief${liveRfps.length === 1 ? '' : 's'}`
-                  : 'Post a brief. UAE creators send you their quotes.'}
-              </span>
-            </span>
-            <span className="inline-flex h-10 w-fit items-center gap-2 rounded-full bg-foreground px-5 text-sm font-medium text-background transition-opacity group-hover:opacity-90">
-              {liveRfps.length ? 'See quotes' : briefsOn ? 'Get creator quotes' : 'Post a brief'}<ArrowRight className="size-4" strokeWidth={2} />
-            </span>
-          </Link>}
-          </div>
-
-        {!waiting && <OpenQuotesCard />}
-        </>}
+        {!viewer && (
+          <IntelBento i={intel} facts={firstRun ? null : (
+            <Numbers className="lg:col-start-3 lg:row-start-1" rows={[
+              { href: '/proposals', icon: FileText, label: 'Waiting on you', value: !loaded.proposals ? null : pending ?? 0 },
+              { href: '/campaigns', icon: Megaphone, label: 'Live campaigns', value: campaignsLoading && !content ? null : live ?? 0 },
+              { href: '/content-review', icon: PlayCircle, label: 'To approve', value: !loaded.content && reviewCount == null ? null : awaiting ?? 0 },
+              { href: '/creators', icon: Users, label: 'Unlocked', value: profilesLoading ? null : profilesError || unlockedProfilesCount == null ? 'failed' : unlockedProfilesCount, onRetry: refetchProfiles },
+              { href: liveRfps.length ? '/inflink' : '/inflink/new', icon: Send, label: liveRfps.length ? 'RFP quotes' : 'Post an RFP', value: liveRfps.length ? rfpQuotes : '+' },
+            ]} />
+          )} />
+        )}
       </section>
     </div>
   )
@@ -339,6 +310,23 @@ const TONE: Record<'lime' | 'mist' | 'paper' | 'forest', { tile: string; disc: s
   mist: { tile: 'border-0 bg-primary/20 text-foreground', disc: 'bg-card/70', label: 'text-foreground/70' },
   paper: { tile: 'bg-card', disc: 'bg-muted', label: 'text-muted-foreground' },
   forest: { tile: cn(FOREST, 'border-0'), disc: 'bg-white/10', label: 'opacity-70' },
+}
+
+/** The home numbers in one card: five doors, each a figure and a word. */
+function Numbers({ rows, className }: { rows: { href: string; icon: typeof Users; label: string; value: number | string | null; onRetry?: () => void }[]; className?: string }) {
+  return (
+    <div className={cn(HOVER_TILE, 'flex flex-col justify-center gap-0.5 p-2 hover:translate-y-0', className)}>
+      {rows.map((r) => (
+        <Link key={r.label} href={r.href} className="group flex items-center gap-3 rounded-[14px] px-3 py-1.5 transition-colors hover:bg-muted/70">
+          <r.icon className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.75} />
+          <span className="flex-1 truncate text-[13px] text-muted-foreground group-hover:text-foreground">{r.label}</span>
+          {r.value == null ? <span className="h-5 w-8 animate-pulse rounded-md bg-muted" />
+            : r.value === 'failed' ? <button type="button" onClick={(e) => { e.preventDefault(); r.onRetry?.() }} className="text-[12px] font-semibold underline">Retry</button>
+            : <span className="text-[20px] font-medium leading-none tracking-[-0.03em] tabular-nums">{r.value}</span>}
+        </Link>
+      ))}
+    </div>
+  )
 }
 
 /** A home number. null while loading; 'failed' when it could not be read: a retry, never a dash. */

@@ -188,8 +188,8 @@ export const HOVER_TILE = 'rounded-[24px] border bg-card transition-[transform,b
 const ORDER = ['max-md:order-[11]', 'max-md:order-[12]', 'max-md:order-[13]', 'max-md:order-[14]', 'max-md:order-[15]', 'max-md:order-[16]']
 
 const SPAN: Record<ModuleKey, string> = {
-  account: 'md:col-span-2 lg:row-span-2',
-  planner: 'md:col-span-2',
+  account: 'lg:col-start-4 lg:row-start-1 lg:row-span-2',
+  planner: 'lg:col-start-3 lg:row-start-2',
   mentions: '', competitors: '', match: '', briefs: '',
 }
 
@@ -218,7 +218,6 @@ export function IntelBento({ i, facts }: { i: Intel; facts?: React.ReactNode }) 
   }
   const list = tiles(i)
   const rank = [...list].sort((a, b) => b.urgency - a.urgency).map((t) => t.key)
-  const pitch = !view_only && i.ov.upsell
   return (
     <>
       {list.filter((t) => t.key === 'account').map((t) => (
@@ -231,7 +230,6 @@ export function IntelBento({ i, facts }: { i: Intel; facts?: React.ReactNode }) 
           className={cn(SPAN[t.key], ORDER[rank.indexOf(t.key)],
                         arrived && 'animate-in fade-in slide-in-from-bottom-3 fill-mode-both duration-700')} />
       ))}
-      {pitch && <PitchTile i={i} className="max-md:order-[20] md:col-span-2 lg:col-span-1" />}
     </>
   )
 }
@@ -243,26 +241,23 @@ function ModuleTile({ t, i, readOnly, className, style }: { t: TileState; i: Int
   const big = t.key === 'account'
   const wide = t.key === 'planner'
   return (
-    <article style={style} className={cn(HOVER_TILE, 'group relative isolate flex min-h-[220px] flex-col overflow-hidden', className)}>
+    <article style={style} className={cn(HOVER_TILE, 'group relative isolate flex min-h-[150px] flex-col overflow-hidden lg:min-h-0', className)}>
       <Link href={t.href} className="absolute inset-0 z-0 rounded-[24px] outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={info.title} />
-      <div className="pointer-events-none relative z-10 flex flex-1 flex-col gap-4 p-5 sm:p-6">
+      <div className="pointer-events-none relative z-10 flex min-h-0 flex-1 flex-col gap-3 p-4">
         <div className="flex items-start gap-3">
-          <span className={cn('inline-flex size-10 shrink-0 items-center justify-center rounded-full', t.off ? 'bg-muted text-muted-foreground' : LIME)}>
-            <Icon className="size-[18px]" strokeWidth={1.75} />
+          <span className={cn('inline-flex size-8 shrink-0 items-center justify-center rounded-full', t.off ? 'bg-muted text-muted-foreground' : LIME)}>
+            <Icon className="size-4" strokeWidth={1.75} />
           </span>
-          <span className="flex min-w-0 flex-col">
-            <span className="text-[15px] font-semibold leading-tight tracking-[-0.01em]">{info.title}</span>
-            <span className="text-[13px] leading-snug text-muted-foreground">{PLAIN[t.key]}</span>
-          </span>
+          <span className="truncate pt-1 text-[14px] font-semibold leading-tight tracking-[-0.01em]" title={PLAIN[t.key]}>{info.title}</span>
         </div>
 
         <div className="flex flex-col gap-1">
           {t.value && <span className={cn('font-medium leading-none tracking-[-0.03em] tabular-nums',
-                              big ? 'text-[34px] sm:text-[40px]' : 'text-[26px]', t.off && 'text-muted-foreground')}>{t.value}</span>}
-          {t.sub && <span className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">{t.sub}</span>}
+                              big ? 'text-[30px]' : 'text-[22px]', t.off && 'text-muted-foreground')}>{t.value}</span>}
+          {t.sub && <span className="text-[12px] text-muted-foreground">{t.sub}</span>}
         </div>
 
-        {t.off ? <Unlocks k={t.key} /> : big ? <Insights i={i} /> : wide ? <WeekStrip i={i} />
+        {t.off ? (big ? <Unlocks k={t.key} /> : null) : big ? <Insights i={i} /> : wide ? <WeekStrip i={i} />
           : t.key === 'mentions' ? <Faces people={(i.mentions?.items || []).map((m) => ({ src: m.avatar, name: m.username }))} />
           : t.key === 'competitors' ? <Faces people={(i.competitors?.share_of_voice || []).filter((s) => !s.is_you).map((s) => ({ src: s.logo, name: s.label }))} square />
           : null}
@@ -414,10 +409,10 @@ function Insights({ i }: { i: Intel }) {
   const ins = (i.report?.headline_insights || []).filter((x) => x.value != null).slice(0, 2)
   if (!ins.length) return null
   return (
-    <div className="grid flex-1 content-center gap-5">
+    <div className="grid flex-1 content-center gap-3">
       {ins.map((x) => (
         <div key={x.label} className="grid gap-1">
-          <span className="text-[44px] font-medium leading-none tracking-[-0.04em] tabular-nums">{x.value}</span>
+          <span className="text-[32px] font-medium leading-none tracking-[-0.04em] tabular-nums">{x.value}</span>
           <span className="text-[14px] text-muted-foreground">{x.label}</span>
         </div>
       ))}
@@ -468,11 +463,11 @@ function WeekStrip({ i }: { i: Intel }) {
       {days.map((d, n) => {
         const posts = i.upcoming.filter((p) => p.date === ymd(d))
         return (
-          <div key={n} className={cn('flex min-h-[78px] flex-col items-center gap-1.5 rounded-[14px] border bg-card/85 px-1 py-2 backdrop-blur-sm',
+          <div key={n} className={cn('flex min-h-[54px] flex-col items-center gap-1 rounded-[10px] border bg-card/85 px-0.5 py-1.5',
                                      ymd(d) === i.today && 'border-foreground/40')}>
             <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">{d.toLocaleDateString('en-GB', { weekday: 'short' })}</span>
             <span className="text-[13px] font-semibold tabular-nums">{d.getDate()}</span>
-            {posts.slice(0, 2).map((p) => (
+            {posts.slice(0, 1).map((p) => (
               <span key={p.id} title={`${p.type}: ${p.title}`} className="grid size-6 place-items-center rounded-[7px]"
                 style={{ background: TONE[p.type][1], color: TONE[p.type][0] }}>
                 <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"
