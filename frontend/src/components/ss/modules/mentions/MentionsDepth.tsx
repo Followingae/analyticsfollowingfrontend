@@ -16,10 +16,10 @@ import { mentionsApi, mentionHref, RIGHTS_LABEL, type LeaderRow, type MentionV2,
 import type { Range } from '@/services/ssDepth'
 import { creatorHref } from '@/services/ssMatch'
 import { dirham, selectionApi, TRAY_KEY } from '@/services/ssSelection'
-import { ActionButton, DarkroomCard, Segmented, ssToast } from '../../mf'
+import { ActionButton, AiBadge, DarkroomCard, RidgeCard, ssToast } from '../../mf'
 import { Block, ExportMenu, KpiCard, RangeControl, RangeSelect, SortTable, useRange, type Col } from '../../depth/kit'
 import { StackedArea, fmtNum, usePalette } from '../../depth/charts'
-import { Avatar, EmptyState, ErrorState, TypeBadge, UpsellCard, useReadOnly } from '../../ui'
+import { Avatar, EmptyState, ErrorState, Icon, TypeBadge, useReadOnly } from '../../ui'
 import { SelectToggle } from '../../selection/SelectionTray'
 import { reportPath } from '../../report/intel'
 import { MentionsFindings } from './MentionsFindings'
@@ -32,62 +32,81 @@ const day = (s: string) => new Date(s).toLocaleDateString('en-GB', { day: 'numer
 
 export function MentionsDepth() {
   const [range, setRange] = useRange('90d')
-  const [tab, setTab] = React.useState<Tab>('Overview')
   const [filter, setFilter] = React.useState<WallFilter>({})
-  React.useEffect(() => { const t = new URLSearchParams(window.location.search).get('tab'); const m = TABS.find((x) => slug(x) === t); if (m) setTab(m) }, [])
-  const go = (t: Tab, f: WallFilter = {}) => { setTab(t); setFilter(f); const u = new URL(window.location.href); u.searchParams.set('tab', slug(t)); window.history.replaceState(null, '', u) }
-  const ov = useQuery({ queryKey: ['ss', 'v2', 'mentions', 'overview', range], queryFn: () => mentionsApi.overview(range), staleTime: 60_000 })
+  const ov = useQuery({ queryKey: ['ss', 'v2', 'mentions', 'overview', range], queryFn: () => mentionsApi.overview(range), staleTime: 60_000, placeholderData: (p) => p })
   if (ov.isError) return <ErrorState error={ov.error} onRetry={() => ov.refetch()} />
-  if (ov.data && ov.data.coverage.mentions === 0) return <EmptyState icon="heart" title="No mentions yet" line="We check every week for posts that tag you. The first ones show here, with what they would have cost." />
+  if (ov.data && ov.data.coverage.mentions === 0) return <EmptyState icon="heart" title="No mentions yet" line="We check every week for posts that tag you." />
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
-      <div className="sticky top-0 z-20 -mx-4 flex flex-wrap items-center gap-3 border-b border-[var(--line)] bg-[var(--bg)]/90 px-4 py-3 backdrop-blur sm:-mx-8 sm:px-8">
-        <div className="min-w-0 max-w-full flex-1"><Segmented options={[...TABS]} value={tab} onChange={(v: string) => go(v as Tab)} /></div>
-        <div className="ml-auto flex min-w-0 max-w-full items-center gap-2">
-          <RangeSelect value={range} onChange={setRange} />
-          <ExportMenu filename={`mentions-${slug(tab)}-${range}`} csvPath={mentionsApi.csvPath(range, filter)} pdfPath={reportPath('mentions', range)} />
-        </div>
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <RangeSelect value={range} onChange={setRange} />
+        <ExportMenu filename={`mentions-${range}`} csvPath={mentionsApi.csvPath(range, filter)} pdfPath={reportPath('mentions', range)} />
       </div>
-      {tab === 'Overview' && <><MentionsFindings range={range} /><Overview range={range} go={go} /></>}
-      {tab === 'Wall' && <Wall range={range} filter={filter} setFilter={setFilter} />}
-      {tab === 'Creators' && <Creators range={range} />}
-      {tab === 'Reuse rights' && <RightsBoard />}
+      <Overview range={range} />
+      <MentionsFindings range={range} />
+      <Wall range={range} filter={filter} setFilter={setFilter} />
+      <More title="Every creator" icon="users"><Creators range={range} /></More>
+      <More title="Reuse rights" icon="check"><RightsBoard /></More>
     </div>
   )
 }
 
-function Overview({ range, go }: { range: Range; go: (t: Tab, f?: WallFilter) => void }) {
+/** A closed section that opens in place with a spring. */
+function More({ title, icon, children }: { title: string; icon: string; children: React.ReactNode }) {
+  const [open, setOpen] = React.useState(false)
+  return (
+    <section className="grid gap-4">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open}
+        className="group flex items-center gap-3 rounded-[22px] border border-[var(--line)] bg-[var(--bg)] p-4 text-left transition-all hover:-translate-y-0.5 hover:border-[var(--ink)]">
+        <span className="grid size-9 place-items-center rounded-full bg-[var(--lime)] text-[#111] transition-transform group-hover:-rotate-12"><Icon name={icon} className="!size-4" /></span>
+        <b className="flex-1 text-[15px]">{title}</b>
+        <span className={cn('text-[18px] text-[var(--mute)] transition-transform duration-300', open && 'rotate-45')}>+</span>
+      </button>
+      {open && <div className="animate-in fade-in slide-in-from-top-2 duration-300">{children}</div>}
+    </section>
+  )
+}
+
+function Overview({ range }: { range: Range }) {
   const p = usePalette()
-  const ov = useQuery({ queryKey: ['ss', 'v2', 'mentions', 'overview', range], queryFn: () => mentionsApi.overview(range), staleTime: 60_000 })
+  const ov = useQuery({ queryKey: ['ss', 'v2', 'mentions', 'overview', range], queryFn: () => mentionsApi.overview(range), staleTime: 60_000, placeholderData: (x) => x })
   const wall = useQuery({ queryKey: ['ss', 'v2', 'mentions', 'wall', range, {}], queryFn: () => mentionsApi.wall(range, {}), staleTime: 60_000 })
-  if (!ov.data) return <div className="grid gap-4"><div className="grid grid-cols-2 gap-3 lg:grid-cols-3">{[0, 1, 2, 3, 4, 5].map((i) => <Skeleton key={i} className="h-[176px] rounded-[24px]" />)}</div><Skeleton className="h-[300px] rounded-[28px]" /></div>
+  if (!ov.data) return <div className="grid gap-3 lg:grid-cols-4">{[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className={cn('h-[176px] rounded-[24px]', i === 0 && 'lg:col-span-2 lg:row-span-2 lg:h-auto')} />)}</div>
   const d = ov.data
   const value = d.kpis.find((k) => k.key === 'est_value')
+  const rest = d.kpis.filter((k) => k.key !== 'est_value').slice(0, 4)
   const featured = (wall.data?.items || []).filter((m) => m.media).sort((a, b) => (b.er_pct ?? 0) - (a.er_pct ?? 0)).slice(0, 6)
-  const notInvited = d.leaderboard.filter((r) => r.in_our_db && !r.invited)
   return (
     <>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">{d.kpis.map((k, i) => <KpiCard key={k.key} k={k.key === 'est_value' ? { ...k, label: 'Estimated value' } : k} lime={k.key === 'est_value'} sub={k.key === 'est_value' ? 'What these posts would have cost' : i === 5 ? 'Bookable through Following' : undefined} />)}</div>
-      <Block title="Mentions over time" line="By format. Stories are saved before they vanish once Instagram approves our app.">
-        <StackedArea bars rows={d.timeline.map((r) => ({ ...r, week: r.d }))} pct={false} height={220}
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {value && (
+          <div className="sm:col-span-2 lg:row-span-2">
+            <div className="relative h-full min-h-[260px] overflow-hidden rounded-[26px] border border-[var(--line)] bg-[radial-gradient(120%_90%_at_0%_0%,#e9f9a6,var(--lime2)_45%,var(--bg))]">
+              <div className="grid h-full content-between gap-4 p-6">
+                <AiBadge label="Worth to you" />
+                <div><div className="disp text-[64px] font-extrabold leading-none tracking-[-.04em] tabular-nums">{value.value != null ? dirham(fmtNum(Math.round(value.value / 100))) : ''}</div>
+                  <div className="mt-2 text-[14px] font-semibold text-[var(--ink2)]">What these posts would have cost</div></div>
+                <div className="flex -space-x-3">{d.leaderboard.slice(0, 7).map((r) => <Avatar key={r.username} src={r.avatar} name={r.username} size={40} className="ring-2 ring-[var(--bg)]" />)}</div>
+              </div>
+            </div>
+          </div>
+        )}
+        {rest.map((k) => <KpiCard key={k.key} k={k} />)}
+      </div>
+      <Block title="Mentions over time">
+        <StackedArea bars rows={d.timeline.map((r) => ({ ...r, week: r.d }))} pct={false} height={240}
           keys={(['reel', 'carousel', 'post', 'story'] as const).map((k) => ({ key: k, label: TYPE[k], color: p[k] }))} />
       </Block>
-      {/* Chart full width; best posts and the leaderboard side by side, so no column runs empty. */}
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <Block className="overflow-hidden" title="Their best posts about you" line="Highest engagement in this period" action={<button type="button" onClick={() => go('Wall')} className="inline-flex items-center gap-1 text-[13px] font-semibold">See every mention<ArrowRight className="size-4" /></button>}>
+        <Block className="overflow-hidden" title="Their best posts about you">
           {featured.length ? <div className="grid justify-items-center"><DarkroomCard images={featured.map((m) => m.media!)} /></div> : <Skeleton className="h-[300px] rounded-[24px]" />}
         </Block>
-        <Block title="Who talks about you most" line="Tap a creator for their full profile" action={<button type="button" onClick={() => go('Creators')} className="inline-flex items-center gap-1 text-[13px] font-semibold">Every creator, {d.leaderboard.length}<ArrowRight className="size-4" /></button>}>
+        <Block title="Who talks about you most">
           <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1 2xl:grid-cols-2">
             {d.leaderboard.slice(0, 6).map((r, i) => <LeaderCard key={r.username} r={r} rank={i} />)}
           </ul>
         </Block>
       </div>
-      {notInvited.length > 0 && value?.value != null && (
-        <UpsellCard moment="mentions" eyebrow="Turn fans into a campaign" icon="heart"
-          title={`${notInvited.length} creators already love you. Their posts were worth ${dirham(fmtNum(Math.round(value.value / 100)))}.`}
-          line="Select them and get their prices, or have us run a paid campaign with them." cta="Have us run it" doneLabel="We will call you" payload={{ creators: notInvited.map((r) => r.username) }} />
-      )}
     </>
   )
 }
@@ -121,24 +140,24 @@ function FilterChips<K extends string>({ label, value, options, onChange }: { la
 }
 
 function Wall({ range, filter, setFilter }: { range: Range; filter: WallFilter; setFilter: (f: WallFilter) => void }) {
-  const q = useQuery({ queryKey: ['ss', 'v2', 'mentions', 'wall', range, filter], queryFn: () => mentionsApi.wall(range, filter), staleTime: 60_000 })
-  const set = (p: Partial<WallFilter>) => setFilter({ ...filter, ...p })
+  const q = useQuery({ queryKey: ['ss', 'v2', 'mentions', 'wall', range, filter], queryFn: () => mentionsApi.wall(range, filter), staleTime: 60_000, placeholderData: (x) => x })
+  const [n, setN] = React.useState(12)
+  const set = (p: Partial<WallFilter>) => { setN(12); setFilter({ ...filter, ...p }) }
+  const items = q.data?.items || []
   return (
-    <>
-      <div className="card grid gap-3 p-4">
-        <FilterChips label="Format" value={filter.type} options={TYPE} onChange={(type) => set({ type })} />
-        <FilterChips label="Comments" value={filter.sentiment} options={SENT} onChange={(sentiment) => set({ sentiment })} />
-        <FilterChips label="Creator size" value={filter.size} options={SIZES} onChange={(size) => set({ size })} />
-        <FilterChips label="Reuse" value={filter.rights} options={RIGHTS_LABEL} onChange={(rights) => set({ rights })} />
+    <Block title={`Every mention${q.data ? `, ${q.data.total}` : ''}`}>
+      <div className="mb-4 flex flex-wrap gap-x-5 gap-y-2">
+        <FilterChips label="" value={filter.type} options={TYPE} onChange={(type) => set({ type })} />
+        <FilterChips label="" value={filter.rights} options={RIGHTS_LABEL} onChange={(rights) => set({ rights })} />
       </div>
       {!q.data ? <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="aspect-[4/5] rounded-[22px]" />)}</div>
-        : !q.data.items.length ? <p className="rounded-[24px] bg-[var(--stage)] p-8 text-center text-[15px] text-[var(--mute)]">No mention fits those filters in this period.</p> : (
+        : !items.length ? <p className="rounded-[24px] bg-[var(--stage)] p-8 text-center text-[15px] text-[var(--mute)]">Nothing fits those filters.</p> : (
           <>
-            <p className="text-[13px] text-[var(--mute)]">{q.data.total} mentions</p>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{q.data.items.map((m, i) => <MentionTile key={m.id} m={m} i={i} />)}</div>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{items.slice(0, n).map((m, i) => <MentionTile key={m.id} m={m} i={i} />)}</div>
+            {items.length > n && <button type="button" onClick={() => setN((x) => x + 12)} className="mx-auto mt-4 flex h-11 items-center rounded-full border border-[var(--line)] px-5 text-[14px] font-semibold hover:border-[var(--ink)]">Show 12 more</button>}
           </>
         )}
-    </>
+    </Block>
   )
 }
 
@@ -182,7 +201,7 @@ function Creators({ range }: { range: Range }) {
     { key: 'sel', label: '', render: (r) => (r.profile_id ? <SelectToggle profileId={r.profile_id} source="mention" compact /> : null) },
   ]
   return (
-    <Block title={`Every creator who mentioned you, ${rows.length}`} line="Select the ones you would pay to post again; we price them in one quote."
+    <Block title={`${rows.length} creators`}
       action={!readOnly && bookable.length ? <ActionButton label={`Select all ${bookable.length} bookable`} busyLabel="Adding" doneLabel="Added" tone="lime" resetAfter={2}
         onAction={async () => { qc.setQueryData(TRAY_KEY, await selectionApi.add(bookable.map((r) => r.profile_id!), 'mention')); ssToast(`${bookable.length} creators in your selection`) }} /> : undefined}>
       <SortTable rows={rows} cols={cols} rowKey={(r) => r.username} initial={{ key: 'mentions', dir: -1 }} />

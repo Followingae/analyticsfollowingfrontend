@@ -77,7 +77,7 @@ export function MentionsReview({ state }: { state: string }) {
     case 'failed': return <ErrorState title="We could not read your mentions" error={new Error('Nothing was charged. Try again in a minute.')} onRetry={() => undefined} />
     case 'out_of_credits': return <CreditsShort error={credits()} />
     case 'fans_sheet': return <SheetOpen creators={FX_MENTIONS.fans} title="Turn your best fans into paid creators" line="Ranked by the views their posts about you earned." source="mention" />
-    default: return <MentionsFindings range="90d" data={FX_MENTIONS} />
+    default: { const { MentionsDepth } = require('../modules/mentions/MentionsDepth') as typeof import('../modules/mentions/MentionsDepth'); return <MentionsDepth /> }
   }
 }
 

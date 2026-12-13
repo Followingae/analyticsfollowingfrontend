@@ -25,11 +25,11 @@ export function MentionsFindings({ range, data }: { range: Range; data?: Mention
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
       <IntelFindings findings={d.findings} creators={d.fans} source="mention" />
-      <Block title="Turn your best fans into paid creators" line="They already post about you without a brief. A paid post from them, with the rights to reuse it, starts from a known audience."
+      <Block title="Turn your best fans into paid creators"
         right={<HireButton label="Get pricing" onClick={() => setOpen(true)} />}>
-        <ul className="grid gap-2.5 lg:grid-cols-2">{top.map((c) => <CreatorRow key={c.username} c={c} />)}</ul>
+        <ul className="grid gap-2.5 md:grid-cols-2">{top.map((c) => <CreatorRow key={c.username} c={c} />)}</ul>
       </Block>
-      <HireSheet open={open} onOpenChange={setOpen} title="Turn your best fans into paid creators" line="Ranked by the views their posts about you earned."
+      <HireSheet open={open} onOpenChange={setOpen} title="Turn your best fans into paid creators" line=""
         creators={d.fans} source="mention" />
     </div>
   )
