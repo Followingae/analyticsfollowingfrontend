@@ -645,7 +645,7 @@ export function CreditsPill({ i }: { i: Intel }) {
   )
 }
 
-function TopUpPanel({ i, onClose }: { i: Intel; onClose: () => void }) {
+export function TopUpPanel({ i, onClose }: { i: Intel; onClose: () => void }) {
   const { view_only } = useViewOnly()
   const bill = useQuery({ queryKey: ['ss', 'billing'], queryFn: ssApi.billing.get, staleTime: 300_000, retry: 0 })
   const packs = (bill.data?.topups?.length ? bill.data.topups : PACKS).slice(0, 2)
