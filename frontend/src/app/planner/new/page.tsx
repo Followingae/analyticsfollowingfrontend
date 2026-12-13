@@ -4,15 +4,15 @@ import { Suspense } from 'react'
 import { AuthGuard } from '@/components/AuthGuard'
 import { BrandUserInterface } from '@/components/brand/BrandUserInterface'
 import { SsPage } from '@/components/ss/ui'
-import { PlannerNew } from '@/components/ss/modules/planner/PlannerNew'
+import { CalendarNew } from '@/components/ss/modules/planner/calendar/CalendarNew'
 
-/** /planner/new: set up a plan, then watch it being drafted. */
+/** /planner/new: set up a creator calendar, then watch it being drafted. */
 export default function Page() {
   return (
     <AuthGuard requireAuth={true}>
       <BrandUserInterface>
         <Suspense>
-          <SsPage><PlannerNew /></SsPage>
+          <SsPage><CalendarNew /></SsPage>
         </Suspense>
       </BrandUserInterface>
     </AuthGuard>

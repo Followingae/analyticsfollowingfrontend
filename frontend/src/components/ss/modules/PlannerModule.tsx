@@ -12,22 +12,23 @@ import { PlannerWorkspace } from './planner/PlannerWorkspace'
 import { NotConnected, PlannerNew } from './planner/PlannerNew'
 import { PLANNER_SETUP_STATE } from './planner/states'
 import { useReviewState } from '../review/registry'
+import { CalendarEmpty, CalendarHome } from './planner/calendar/CalendarHome'
 import { SsError } from '@/services/ssApi'
 
 export function PlannerModule() {
-  return <ModuleGate moduleKey="planner">{() => <PlannerBody />}</ModuleGate>
+  return <ModuleGate moduleKey="planner">{() => <CalendarHome fallback={<PlannerBody />} />}</ModuleGate>
 }
 
 function PlannerBody() {
   const q = useQuery({ queryKey: ['ss', 'planner', 'v2', 'items'], queryFn: () => plannerApi.items() })
   const st = useReviewState('planner')
   if (st === 'no_instagram') return <NotConnected />
-  if (st === 'setup_start') return <NoPlan />
+  if (st === 'setup_start') return <CalendarEmpty />
   if (st && PLANNER_SETUP_STATE[st]) return <PlannerNew review={PLANNER_SETUP_STATE[st]} />
   if (q.isLoading) return <Skeleton className="h-[640px] rounded-[32px]" />
   if (q.isError && q.error instanceof SsError && q.error.status === 409) return <NotConnected />
   if (q.isError) return <ErrorState error={q.error} onRetry={() => q.refetch()} />
-  if (!q.data!.items.length) return <NoPlan />
+  if (!q.data!.items.length) return <CalendarEmpty />
   return <PlannerWorkspace data={q.data!} at={st === 'empty_week' ? '2027-06-07' : undefined} view={st === 'ideas' ? 'Ideas' : undefined} />
 }
 
