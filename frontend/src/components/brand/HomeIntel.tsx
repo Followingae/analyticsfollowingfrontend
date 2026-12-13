@@ -182,7 +182,14 @@ function tiles(i: Intel): TileState[] {
 }
 
 /** One card for every home tile: same border, radius and surface; lifts on hover. */
-export const HOVER_TILE = 'rounded-[24px] border bg-card transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-1 hover:border-foreground/20 hover:shadow-[0_22px_50px_-28px_rgba(0,0,0,0.35)]'
+export const HOVER_TILE = 'home-tile rounded-[24px] border bg-card transition-[transform,box-shadow,border-color] duration-500 ease-[cubic-bezier(.2,.8,.2,1)] hover:-translate-y-0.5 hover:border-foreground/15 hover:shadow-[0_30px_60px_-34px_rgba(0,0,0,0.4)]'
+
+/** Cursor spotlight for home tiles: sets --mx/--my, the CSS paints a soft lime glow under the pointer. */
+export function spot(e: React.MouseEvent<HTMLElement>) {
+  const r = e.currentTarget.getBoundingClientRect()
+  e.currentTarget.style.setProperty('--mx', `${e.clientX - r.left}px`)
+  e.currentTarget.style.setProperty('--my', `${e.clientY - r.top}px`)
+}
 
 /** Mobile order: news first, off last (desktop keeps the fixed bento). */
 const ORDER = ['max-md:order-[11]', 'max-md:order-[12]', 'max-md:order-[13]', 'max-md:order-[14]', 'max-md:order-[15]', 'max-md:order-[16]']
@@ -241,11 +248,11 @@ function ModuleTile({ t, i, readOnly, className, style }: { t: TileState; i: Int
   const big = t.key === 'account'
   const wide = t.key === 'planner'
   return (
-    <article style={style} className={cn(HOVER_TILE, 'group relative isolate flex min-h-[150px] flex-col overflow-hidden lg:min-h-0', className)}>
+    <article style={style} onMouseMove={spot} className={cn(HOVER_TILE, 'group relative isolate flex min-h-[150px] flex-col overflow-hidden lg:min-h-0', className)}>
       <Link href={t.href} className="absolute inset-0 z-0 rounded-[24px] outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={info.title} />
       <div className="pointer-events-none relative z-10 flex min-h-0 flex-1 flex-col gap-3 p-4">
         <div className="flex items-start gap-3">
-          <span className={cn('inline-flex size-8 shrink-0 items-center justify-center rounded-full', t.off ? 'bg-muted text-muted-foreground' : LIME)}>
+          <span className={cn('inline-flex size-8 shrink-0 items-center justify-center rounded-full transition-transform duration-500 group-hover:-rotate-12 group-hover:scale-110', t.off ? 'bg-muted text-muted-foreground' : LIME)}>
             <Icon className="size-4" strokeWidth={1.75} />
           </span>
           <span className="truncate pt-1 text-[14px] font-semibold leading-tight tracking-[-0.01em]" title={PLAIN[t.key]}>{info.title}</span>
@@ -257,9 +264,11 @@ function ModuleTile({ t, i, readOnly, className, style }: { t: TileState; i: Int
           {t.sub && <span className="text-[12px] text-muted-foreground">{t.sub}</span>}
         </div>
 
-        {t.off ? (big ? <Unlocks k={t.key} /> : null) : big ? <Insights i={i} /> : wide ? <WeekStrip i={i} />
+        {t.off ? (big ? <Unlocks k={t.key} /> : null) : big ? <><Insights i={i} /><FormatBar i={i} /></> : wide ? <WeekDots i={i} />
           : t.key === 'mentions' ? <Faces people={(i.mentions?.items || []).map((m) => ({ src: m.avatar, name: m.username }))} />
           : t.key === 'competitors' ? <Faces people={(i.competitors?.share_of_voice || []).filter((s) => !s.is_you).map((s) => ({ src: s.logo, name: s.label }))} square />
+          : t.key === 'match' ? <Faces people={(i.match?.results || []).map((m: { avatar?: string | null; username: string }) => ({ src: m.avatar, name: m.username }))} />
+          : t.key === 'briefs' ? <BriefDots items={i.briefs || []} />
           : null}
 
         <span className="mt-auto inline-flex items-center gap-1.5 text-[13px] font-semibold text-muted-foreground transition-colors group-hover:text-foreground">
@@ -479,6 +488,47 @@ function WeekStrip({ i }: { i: Intel }) {
       })}
     </div>
   )
+}
+
+/** Planner: seven quiet days, a dot per post, today ringed. */
+function WeekDots({ i }: { i: Intel }) {
+  if (!i.upcoming.length) return null
+  const start = new Date(`${i.today}T00:00:00`)
+  const days = Array.from({ length: 7 }, (_, n) => { const d = new Date(start); d.setDate(d.getDate() + n); return d })
+  return (
+    <div className="ss-tones mt-auto grid grid-cols-7 gap-1">
+      {days.map((d, n) => {
+        const posts = i.upcoming.filter((p) => p.date === ymd(d))
+        return (
+          <div key={n} className="flex flex-col items-center gap-1.5">
+            <span className={cn('text-[10px] font-semibold text-muted-foreground', n === 0 && 'text-foreground')}>{d.toLocaleDateString('en-GB', { weekday: 'narrow' })}</span>
+            <span className="flex h-7 w-full items-center justify-center gap-0.5 rounded-lg bg-muted/60">{posts.slice(0, 3).map((p) => <span key={p.id} className="size-2 rounded-full" style={{ background: TONE[p.type][0] }} />)}</span>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+/** Account: the format mix as one slim bar. */
+function FormatBar({ i }: { i: Intel }) {
+  const mix = (i.report?.format_mix || []).filter((f) => f.share_pct > 0)
+  if (!mix.length) return null
+  const col: Record<string, string> = { reel: '#3d5ce0', carousel: '#14a38b', post: '#e8711a' }
+  return (
+    <div className="ss-tones grid gap-2">
+      <div className="flex h-2 overflow-hidden rounded-full">{mix.map((f) => <span key={f.type} style={{ width: `${f.share_pct}%`, background: col[String(f.type).toLowerCase()] || '#999' }} />)}</div>
+      <div className="flex gap-3 text-[11px] text-muted-foreground">{mix.map((f) => <span key={f.type} className="inline-flex items-center gap-1"><span className="size-1.5 rounded-full" style={{ background: col[String(f.type).toLowerCase()] || '#999' }} />{f.type} {Math.round(f.share_pct)}%</span>)}</div>
+    </div>
+  )
+}
+
+/** Briefs: one chip per status. */
+function BriefDots({ items }: { items: { status: string }[] }) {
+  if (!items.length) return null
+  const n = (k: string) => items.filter((b) => b.status === k).length
+  const chips = [['draft', 'Draft'], ['sent', 'With us'], ['quote_ready', 'Quote ready'], ['approved', 'Booked']].filter(([k]) => n(k))
+  return <div className="flex flex-wrap gap-1.5">{chips.map(([k, l]) => <span key={k} className={cn('rounded-full px-2.5 py-1 text-[11px] font-semibold', k === 'quote_ready' ? LIME : 'bg-muted text-muted-foreground')}>{n(k)} {l}</span>)}</div>
 }
 
 /** Mentions and Competitors: a row of faces or logos. */

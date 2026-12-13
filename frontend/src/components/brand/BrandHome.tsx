@@ -38,7 +38,7 @@ import { OpenQuotesCard } from '@/components/brand/OpenQuotesCard'
 import { useViewOnly } from '@/lib/viewOnly'
 import { useReviewCount } from '@/components/brand/review/ReviewQueue'
 import { brandReviewApi } from '@/services/brandReviewApi'
-import { useIntel, intelHeroes, INTEL_SAMPLE, IntelBento, isFirstRun, HOVER_TILE } from '@/components/brand/HomeIntel'
+import { useIntel, intelHeroes, INTEL_SAMPLE, IntelBento, isFirstRun, HOVER_TILE, spot } from '@/components/brand/HomeIntel'
 
 type Waiting = { id: string; title: string; cover?: string | null; quote: boolean; creators?: number | null }
 type Hero = { icon: typeof Users; title: string; line: string; cta: string; href: string; cover?: string | null
@@ -193,19 +193,18 @@ export function BrandHome() {
 
       <section aria-label="Right now"
         className={cn('grid flex-1 grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4',
-                      !firstRun && !viewer && 'lg:h-[calc(100dvh-10.5rem)] lg:min-h-[560px] lg:grid-rows-3')}>
+                      !firstRun && !viewer && 'lg:h-[calc(100dvh-10.5rem)] lg:min-h-[560px] lg:grid-rows-[1fr_1fr_.72fr]')}>
         {/* The cloud: what is waiting, one to three cards, in the top-left 2x2. */}
         {firstRun ? null : (
-          <div className={cn('grid min-h-[300px] gap-3 md:col-span-2 lg:row-span-2 lg:min-h-0',
-                             heroes && heroes.length === 2 && 'grid-rows-2', heroes && heroes.length === 3 && 'grid-cols-2 grid-rows-[1.3fr_1fr]')}>
-            {!heroes ? <div className="animate-pulse rounded-[24px] bg-muted/60" />
-              : heroes.length === 1 ? <HeroCard hero={heroes[0]} size="md" className="h-full min-h-0" />
-              : heroes.length === 2 ? heroes.map((h, n) => <HeroCard key={n} hero={h} size="sm" className="h-full min-h-0" />)
-              : <>
-                  <HeroCard hero={heroes[0]} size="sm" className="col-span-2 h-full min-h-0" />
-                  <HeroCard hero={heroes[1]} size="sm" className="h-full min-h-0" />
-                  <HeroCard hero={heroes[2]} size="sm" className="h-full min-h-0" />
-                </>}
+          <div className="flex min-h-[300px] flex-col gap-3 md:col-span-2 lg:row-span-2 lg:min-h-0">
+            {!heroes ? <div className="flex-1 animate-pulse rounded-[24px] bg-muted/60" /> : <>
+              <HeroCard hero={heroes[0]} size="md" className="min-h-0 flex-1" />
+              {heroes.length > 1 && (
+                <div className={cn('grid gap-3', heroes.length > 2 && 'sm:grid-cols-2')}>
+                  {heroes.slice(1).map((h, n) => <AlsoCard key={n} hero={h} />)}
+                </div>
+              )}
+            </>}
           </div>
         )}
 
@@ -245,6 +244,25 @@ function PoolStrip({ pool }: { pool: { available: number; funded: number } | nul
       </span>
       <span className="inline-flex h-10 items-center gap-2 rounded-full bg-foreground px-5 text-sm font-medium text-background">
         Top up<ArrowRight className="size-4" strokeWidth={2} />
+      </span>
+    </Link>
+  )
+}
+
+/** Secondary waiting items: one quiet row each, never a second hero. */
+function AlsoCard({ hero }: { hero: Hero }) {
+  return (
+    <Link href={hero.href} onMouseMove={spot} className={cn(HOVER_TILE, 'group flex items-center gap-3 overflow-hidden p-3 pr-4')}>
+      <span className={cn('relative inline-flex size-10 shrink-0 items-center justify-center rounded-full transition-transform duration-500 group-hover:-rotate-12', LIME)}>
+        <hero.icon className="size-[18px]" strokeWidth={1.75} />
+        <span className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full bg-[#e5484d] ring-2 ring-card" aria-label="new" />
+      </span>
+      <span className="relative min-w-0 flex-1">
+        <span className="block truncate text-[14px] font-semibold">{hero.title}</span>
+        <span className="block truncate text-[12px] text-muted-foreground">{hero.line}</span>
+      </span>
+      <span className="relative inline-flex h-8 items-center gap-1 rounded-full bg-foreground px-3 text-[12px] font-medium text-background transition-[padding] duration-300 group-hover:pr-2.5">
+        {hero.cta}<ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" strokeWidth={2} />
       </span>
     </Link>
   )
@@ -315,9 +333,9 @@ const TONE: Record<'lime' | 'mist' | 'paper' | 'forest', { tile: string; disc: s
 /** The home numbers in one card: five doors, each a figure and a word. */
 function Numbers({ rows, className }: { rows: { href: string; icon: typeof Users; label: string; value: number | string | null; onRetry?: () => void }[]; className?: string }) {
   return (
-    <div className={cn(HOVER_TILE, 'flex flex-col justify-center gap-0.5 p-2 hover:translate-y-0', className)}>
+    <div onMouseMove={spot} className={cn(HOVER_TILE, 'flex flex-col justify-center gap-0.5 p-2', className)}>
       {rows.map((r) => (
-        <Link key={r.label} href={r.href} className="group flex items-center gap-3 rounded-[14px] px-3 py-1.5 transition-colors hover:bg-muted/70">
+        <Link key={r.label} href={r.href} className="group relative flex items-center gap-3 rounded-[14px] px-3 py-1.5 transition-[background-color,padding] duration-300 hover:bg-muted/70 hover:pl-4">
           <r.icon className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.75} />
           <span className="flex-1 truncate text-[13px] text-muted-foreground group-hover:text-foreground">{r.label}</span>
           {r.value == null ? <span className="h-5 w-8 animate-pulse rounded-md bg-muted" />

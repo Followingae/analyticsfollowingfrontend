@@ -900,3 +900,12 @@
 
   --console-lime: oklch(0.9354 0.2254 121.4851);
 }
+/* Home tiles: a soft lime spotlight follows the pointer. */
+.home-tile { position: relative; }
+.home-tile::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 0;
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 0%), oklch(0.93 0.2 121 / .22), transparent 45%);
+  opacity: 0; transition: opacity .4s ease;
+}
+.home-tile:hover::before { opacity: 1; }
+.dark .home-tile::before { background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 0%), oklch(0.93 0.2 121 / .10), transparent 45%); }
