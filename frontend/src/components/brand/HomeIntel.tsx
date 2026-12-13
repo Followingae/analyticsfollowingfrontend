@@ -267,21 +267,30 @@ function ModuleTile({ t, i, readOnly, className, style }: { t: TileState; i: Int
         </div>
 
         <div className="flex flex-col gap-1">
-          {t.value && <span className={cn('font-medium leading-none tracking-[-0.03em] tabular-nums',
-                              big ? 'text-[30px]' : 'text-[22px]', t.off && 'text-muted-foreground')}>{t.value}</span>}
-          {t.sub && <span className="text-[12px] text-muted-foreground">{t.sub}</span>}
+          {t.off ? <span className={cn('font-medium leading-tight tracking-[-0.02em]', big ? 'text-[22px]' : 'text-[17px]')}>{PEEK_LINE[t.key]}</span>
+            : t.value && <span className={cn('font-medium leading-none tracking-[-0.03em] tabular-nums', big ? 'text-[30px]' : 'text-[22px]')}>{t.value}</span>}
+          {!t.off && t.sub && <span className="text-[12px] text-muted-foreground">{t.sub}</span>}
         </div>
 
-        {t.off ? (big ? <Unlocks k={t.key} /> : null) : big ? <><Insights i={i} /><FormatBar i={i} /></> : wide ? <WeekDots i={i} />
+        {t.off ? <OffPeek k={t.key} big={big} /> : big ? <><Insights i={i} /><FormatBar i={i} /></> : wide ? <WeekDots i={i} />
           : t.key === 'mentions' ? <Faces people={(i.mentions?.items || []).map((m) => ({ src: m.avatar, name: m.username }))} />
           : t.key === 'competitors' ? <Faces people={(i.competitors?.share_of_voice || []).filter((s) => !s.is_you).map((s) => ({ src: s.logo, name: s.label }))} square />
           : t.key === 'match' ? <Faces people={(i.match?.results || []).map((m: { avatar?: string | null; username: string }) => ({ src: m.avatar, name: m.username }))} />
           : t.key === 'briefs' ? <BriefDots items={i.briefs || []} />
           : null}
 
+        {t.off && !readOnly ? (
+          <span className="mt-auto flex items-center gap-2">
+            <span className={cn('inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold transition-all duration-300 group-hover:gap-2.5', t.href === '/intelligence' ? 'bg-foreground text-background' : LIME)}>
+              {t.href === '/intelligence' ? <Lock className="size-3.5" strokeWidth={2.2} /> : <Sparkles className="size-3.5" strokeWidth={2.2} />}
+              {t.action}<ArrowRight className="size-4" strokeWidth={2} />
+            </span>
+            {PRICE[t.key] && t.key !== 'account' && <span className="text-[12px] font-semibold tabular-nums text-muted-foreground">{PRICE[t.key].first} credits</span>}
+          </span>
+        ) : (
         <span className="mt-auto inline-flex items-center gap-1.5 text-[13px] font-semibold text-muted-foreground transition-colors group-hover:text-foreground">
           {readOnly ? 'Open' : t.action}<ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" strokeWidth={2} />
-        </span>
+        </span>)}
       </div>
     </article>
   )
@@ -610,7 +619,31 @@ const MONTHLY = new Set<ModuleKey>(['account', 'mentions', 'competitors'])
 const ORDER_KEYS: ModuleKey[] = ['account', 'mentions', 'competitors', 'planner', 'match', 'briefs']
 const PACKS = [{ key: 'topup_500', credits: 500, price_cents: 49900 }, { key: 'topup_1500', credits: 1500, price_cents: 129900 }]
 
-export function CreditsHero({ i, className }: { i: Intel; className?: string }) {
+/** The balance in the header. Low or empty glows lime; a tap opens the top-up panel. */
+export function CreditsPill({ i }: { i: Intel }) {
+  const [open, setOpen] = React.useState(false)
+  React.useEffect(() => { if (new URLSearchParams(window.location.search).get('scene') === 'store') setOpen(true) }, [])
+  const bal = i.ov?.credits.balance
+  if (bal == null) return null
+  const low = bal < Math.max(40, i.ov?.credits.next_charge || 0)
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)}
+        className={cn('group relative inline-flex h-9 items-center gap-2 rounded-full border bg-card pl-1.5 pr-3.5 text-[13px] font-semibold transition-all hover:-translate-y-px hover:border-foreground/30',
+          low && 'border-transparent shadow-[0_0_0_3px_rgba(215,242,92,.55)]')}>
+        <span className={cn('inline-flex size-6 items-center justify-center rounded-full', low ? LIME : 'bg-muted')}>
+          <Sparkles className="size-3.5" strokeWidth={2} />
+        </span>
+        <span className="tabular-nums">{bal.toLocaleString()}</span>
+        <span className="text-muted-foreground group-hover:text-foreground">{low ? 'Top up' : 'credits'}</span>
+        {low && <span className="absolute -right-0.5 -top-0.5 size-2.5 animate-ping rounded-full bg-[#d7f25c]" />}
+      </button>
+      {open && <TopUpPanel i={i} onClose={() => setOpen(false)} />}
+    </>
+  )
+}
+
+function TopUpPanel({ i, onClose }: { i: Intel; onClose: () => void }) {
   const { view_only } = useViewOnly()
   const bill = useQuery({ queryKey: ['ss', 'billing'], queryFn: ssApi.billing.get, staleTime: 300_000, retry: 0 })
   const packs = (bill.data?.topups?.length ? bill.data.topups : PACKS).slice(0, 2)
@@ -620,75 +653,117 @@ export function CreditsHero({ i, className }: { i: Intel; className?: string }) 
   const linked = i.status?.state === 'ready' || i.status?.state === 'reading'
   const mod = (k: ModuleKey) => i.ov?.modules.find((m) => m.key === k)
   const first = (k: ModuleKey) => (k === 'competitors' ? PRICE[k].first : mod(k)?.monthly_credits || mod(k)?.unit_credits || PRICE[k].first)
-  /* What the chosen pack turns on, cheapest first, until it runs out. */
   let left = balance + (pack?.credits || 0)
   const covers = new Set<ModuleKey>()
   for (const k of [...ORDER_KEYS].sort((a, b) => first(a) - first(b))) {
-    if (MONTHLY.has(k) && mod(k)?.status === 'on' && k !== 'account') continue
+    if (MONTHLY.has(k) && mod(k)?.status === 'on') continue
     if (first(k) <= left) { covers.add(k); left -= first(k) }
   }
   const aed = (c: number) => `⃃${Math.round(c / 100).toLocaleString()}`
+  React.useEffect(() => { const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose(); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k) }, [onClose])
   return (
-    <article onMouseMove={spot} className={cn(HOVER_TILE, 'relative isolate flex flex-col gap-5 overflow-hidden p-5 sm:p-6', className)}>
-      <div className="flex items-end justify-between gap-4">
-        <div className="flex items-baseline gap-2">
-          <span className="text-[56px] font-semibold leading-none tracking-[-0.05em] tabular-nums">{balance.toLocaleString()}</span>
-          <span className="text-[15px] font-medium text-muted-foreground">credits</span>
+    <div className="fixed inset-0 z-[80] grid place-items-center p-4" role="dialog" aria-modal="true" aria-label="Top up credits">
+      <button type="button" aria-label="Close" onClick={onClose} className="absolute inset-0 bg-black/45 backdrop-blur-[3px] animate-in fade-in" />
+      <div className="relative w-full max-w-[640px] overflow-hidden rounded-[28px] border bg-card shadow-[0_40px_120px_-40px_rgba(0,0,0,.6)] animate-in fade-in zoom-in-95 slide-in-from-bottom-2 duration-300">
+        <div className="flex items-center justify-between px-5 pt-5 sm:px-6">
+          <span className="flex items-baseline gap-1.5"><span className="text-[22px] font-semibold tabular-nums tracking-[-0.03em]">{balance.toLocaleString()}</span><span className="text-[13px] text-muted-foreground">credits now</span></span>
+          <button type="button" onClick={onClose} aria-label="Close" className="grid size-9 place-items-center rounded-full text-[18px] text-muted-foreground transition-transform hover:rotate-90 hover:bg-muted">×</button>
         </div>
-        <Link href="/billing" className="text-[13px] font-semibold text-muted-foreground hover:text-foreground">Billing</Link>
-      </div>
 
-      <div className="grid grid-cols-2 gap-3">
-        {packs.map((p, n) => {
-          const on = p.key === pack?.key
-          return (
-            <button key={p.key} type="button" onClick={() => setPick(n)} aria-pressed={on}
-              className={cn('relative grid gap-1 rounded-[20px] border p-4 text-left transition-all duration-300 hover:-translate-y-0.5',
-                on ? 'border-foreground bg-[var(--lime2,#f3fbd0)] dark:bg-[#2a3112]' : 'bg-background hover:border-foreground/30')}>
-              {n === packs.length - 1 && packs.length > 1 && <span className={cn('absolute right-3 top-3 rounded-full px-2 py-0.5 text-[11px] font-bold', LIME)}>Best value</span>}
-              <span className="text-[28px] font-semibold leading-none tracking-[-0.03em] tabular-nums">{p.credits.toLocaleString()}</span>
-              <span className="text-[13px] text-muted-foreground">{aed(p.price_cents)}</span>
-            </button>
-          )
-        })}
-      </div>
-
-      {/* The map: what this pack turns on. Mentions and Competitors hang off Account Intelligence. */}
-      <ul className="grid content-start gap-2 sm:grid-cols-2">
-        {ORDER_KEYS.map((k, n) => {
-          const Icon = ICON[k]
-          const isOn = MONTHLY.has(k) && mod(k)?.status === 'on' && k !== 'account'
-          const free = k === 'account'
-          const ok = isOn || free || covers.has(k)
-          const need = NEEDS[k]
-          return (
-            <li key={k} style={{ animationDelay: `${n * 60}ms` }}
-              className={cn('flex min-w-0 items-center gap-3 rounded-[16px] border p-2.5 pr-3 transition-all duration-500 animate-in fade-in slide-in-from-bottom-1 fill-mode-both',
-                ok ? 'bg-background' : 'border-dashed bg-transparent opacity-60', k === 'account' && 'sm:col-span-2', need && 'ml-5')}>
-              <span className={cn('relative inline-flex size-8 shrink-0 items-center justify-center rounded-full transition-colors', ok ? LIME : 'bg-muted text-muted-foreground')}>
-                <Icon className="size-4" strokeWidth={1.75} />
-                {need && <span className="absolute -left-[22px] -top-[30px] h-[46px] w-3 rounded-bl-[10px] border-b border-l border-foreground/25" aria-hidden />}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-[13px] font-semibold">{moduleInfo(k).title}</span>
-                <span className="block truncate text-[12px] text-muted-foreground">
-                  {free ? (linked ? 'Connected' : 'First report free') : isOn ? 'On' : `${first(k)} · ${PRICE[k].unit}`}
+        {/* Packs: two tall cards; the chosen one is lime with its own glow. */}
+        <div className="grid grid-cols-2 gap-3 px-5 pt-3 sm:px-6">
+          {packs.map((p, n) => {
+            const on = p.key === pack?.key
+            return (
+              <button key={p.key} type="button" onClick={() => setPick(n)} aria-pressed={on}
+                className={cn('relative grid min-h-[170px] content-between overflow-hidden rounded-[22px] border p-5 text-left transition-all duration-300',
+                  on ? 'border-transparent bg-[#d7f25c] text-[#111] shadow-[0_24px_50px_-24px_rgba(140,170,20,.9)]' : 'bg-background hover:-translate-y-0.5 hover:border-foreground/30')}>
+                {on && <span className="pointer-events-none absolute -right-10 -top-10 size-40 rounded-full bg-white/40 blur-2xl" />}
+                <span className="flex items-center justify-between">
+                  <span className={cn('inline-flex size-7 items-center justify-center rounded-full border', on ? 'border-[#111] bg-[#111] text-[#d7f25c]' : 'border-border')}>
+                    {on && <Check className="size-4" strokeWidth={3} />}
+                  </span>
+                  {n === packs.length - 1 && packs.length > 1 && <span className={cn('rounded-full px-2.5 py-1 text-[11px] font-bold', on ? 'bg-[#111] text-[#d7f25c]' : LIME)}>Best value</span>}
                 </span>
-              </span>
-              {need && !linked ? <Lock className="size-3.5 shrink-0 text-muted-foreground" strokeWidth={2} aria-label="Needs Account Intelligence" />
-                : ok ? <Check className="size-4 shrink-0" strokeWidth={2.4} /> : null}
-            </li>
-          )
-        })}
-      </ul>
-
-      {!view_only && pack && (
-        <div className="mt-auto flex flex-wrap items-center gap-3">
-          <ActionButton tone="lime" label={`Top up ${pack.credits.toLocaleString()}, ${aed(pack.price_cents)}`} busyLabel="Opening checkout" doneLabel="Opening" resetAfter={3}
-            onAction={async () => { const r = await ssApi.billing.topup(pack.key); if (r.url && r.url !== '#') window.location.href = r.url }} />
-          {!linked && <Link href="/intelligence" className="text-[13px] font-semibold text-muted-foreground hover:text-foreground">Connect Instagram free</Link>}
+                <span className="relative">
+                  <span className="block text-[44px] font-semibold leading-none tracking-[-0.05em] tabular-nums">{p.credits.toLocaleString()}</span>
+                  <span className={cn('mt-1 block text-[15px] font-semibold', !on && 'text-muted-foreground')}>{aed(p.price_cents)}</span>
+                </span>
+              </button>
+            )
+          })}
         </div>
-      )}
-    </article>
+
+        {/* What this pack turns on: icons in a row; Mentions and Competitors hang from Account Intelligence. */}
+        <div className="grid gap-3 p-5 sm:p-6">
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+            {ORDER_KEYS.map((k, n) => {
+              const Icon = ICON[k]
+              const isOn = MONTHLY.has(k) && mod(k)?.status === 'on'
+              const blocked = !!NEEDS[k] && !linked
+              const ok = !blocked && (isOn || covers.has(k))
+              return (
+                <div key={k} style={{ animationDelay: `${n * 60}ms` }}
+                  className={cn('group relative grid justify-items-center gap-1.5 rounded-[18px] border p-3 text-center transition-all duration-500 animate-in fade-in slide-in-from-bottom-2 fill-mode-both',
+                    ok ? 'bg-background' : 'border-dashed')}>
+                  <span className={cn('relative inline-flex size-10 items-center justify-center rounded-full transition-all duration-500', ok ? cn(LIME, 'scale-100') : 'scale-90 bg-muted text-muted-foreground')}>
+                    <Icon className="size-[18px]" strokeWidth={1.75} />
+                    <span className={cn('absolute -bottom-1 -right-1 inline-flex size-[18px] items-center justify-center rounded-full ring-2 ring-card transition-transform duration-300',
+                      ok ? 'scale-100 bg-foreground text-background' : blocked ? 'scale-100 bg-muted text-muted-foreground' : 'scale-0')}>
+                      {blocked ? <Lock className="size-2.5" strokeWidth={2.5} /> : <Check className="size-2.5" strokeWidth={3} />}
+                    </span>
+                  </span>
+                  <span className="line-clamp-2 text-[11px] font-semibold leading-tight">{moduleInfo(k).title}</span>
+                  <span className="text-[11px] tabular-nums text-muted-foreground">{k === 'account' ? 'Free' : isOn ? 'On' : first(k)}</span>
+                </div>
+              )
+            })}
+          </div>
+          {!linked && (
+            <Link href="/intelligence" onClick={onClose} className="flex items-center gap-2 rounded-[16px] bg-muted/60 px-3 py-2.5 text-[13px] font-semibold transition-colors hover:bg-muted">
+              <Lock className="size-3.5" strokeWidth={2} />Mentions and Competitors read your Instagram. Connect it free.<ArrowRight className="ml-auto size-4" strokeWidth={2} />
+            </Link>
+          )}
+          {!view_only && pack && (
+            <button type="button" onClick={async () => { const r = await ssApi.billing.topup(pack.key); if (r.url && r.url !== '#') window.location.href = r.url }}
+              className="mt-1 inline-flex h-13 w-full items-center justify-center gap-2 rounded-full bg-foreground py-3.5 text-[15px] font-semibold text-background transition-transform hover:scale-[1.01] active:scale-[.99]">
+              Add {pack.credits.toLocaleString()} credits · {aed(pack.price_cents)}<ArrowRight className="size-4" strokeWidth={2} />
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/* ── off tiles: a blurred peek of what the module shows, sharpening on hover ── */
+const PEEK_LINE: Record<ModuleKey, string> = {
+  account: 'Your real reach, saves and best hour',
+  mentions: 'Who posts about you for free',
+  competitors: 'Who your rivals pay, and what works',
+  planner: 'A month of posts, drafted',
+  match: 'Creators ranked for your goal',
+  briefs: 'A brief written from your data',
+}
+const PEEK_FACES = [12, 32, 47, 5, 26].map((n) => `https://i.pravatar.cc/80?img=${n}`)
+
+function OffPeek({ k, big }: { k: ModuleKey; big?: boolean }) {
+  const wrap = 'pointer-events-none relative flex-1 min-h-[56px] select-none overflow-hidden rounded-[16px] transition-all duration-700 [filter:blur(3px)_grayscale(1)] opacity-60 group-hover:[filter:blur(0)_grayscale(0)] group-hover:opacity-100'
+  const faces = (n: number, size = 34) => (
+    <div className="flex -space-x-2.5">{PEEK_FACES.slice(0, n).map((src, i) => (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img key={i} src={src} alt="" className="rounded-full object-cover ring-2 ring-card transition-transform duration-500 group-hover:translate-y-[-2px]" style={{ width: size, height: size, transitionDelay: `${i * 40}ms` }} />
+    ))}</div>
+  )
+  return (
+    <div className={wrap} aria-hidden>
+      {k === 'mentions' && <div className="grid gap-2">{faces(5)}<div className="flex h-4 items-end gap-1">{[5, 9, 4, 12, 7, 14, 10].map((h, i) => <span key={i} className="w-full rounded-t bg-[#e0559c]" style={{ height: h + 2 }} />)}</div></div>}
+      {k === 'competitors' && <div className="grid gap-2">{[['#e4002b', 72], ['#d7f25c', 58], ['#1e7a3c', 41]].map(([c, w], i) => (
+        <div key={i} className="flex items-center gap-2"><span className="size-5 rounded-full" style={{ background: c as string }} /><span className="h-2 rounded-full" style={{ width: `${w}%`, background: c as string }} /></div>))}</div>}
+      {k === 'planner' && <div className="grid grid-cols-7 gap-1">{['#3e63dd', '#e0559c', '#3e63dd', '#12a594', '#e0559c', '#3e63dd', '#f76b15'].map((c, i) => <span key={i} className="grid aspect-square place-items-center rounded-lg bg-muted"><span className="size-2 rounded-full" style={{ background: c }} /></span>)}</div>}
+      {k === 'match' && <div className="grid gap-2">{faces(4, 38)}<div className="flex gap-1.5">{['96%', '91%', '88%'].map((x) => <span key={x} className="rounded-full bg-[#d7f25c] px-2 py-0.5 text-[11px] font-bold text-[#111]">{x}</span>)}</div></div>}
+      {k === 'briefs' && <div className="grid gap-1.5">{[90, 70, 82, 50].map((w, i) => <span key={i} className="h-2 rounded-full bg-foreground/20" style={{ width: `${w}%` }} />)}<span className="mt-1 w-fit rounded-full bg-[#d7f25c] px-2 py-0.5 text-[11px] font-bold text-[#111]">Quote ready</span></div>}
+      {k === 'account' && <div className={cn('grid gap-2', big && 'gap-3')}><span className="text-[34px] font-semibold leading-none tracking-[-0.04em]">+41%</span><div className="flex h-2 overflow-hidden rounded-full"><span className="w-[47%] bg-[#3e63dd]" /><span className="w-[30%] bg-[#12a594]" /><span className="w-[23%] bg-[#f76b15]" /></div></div>}
+    </div>
   )
 }
