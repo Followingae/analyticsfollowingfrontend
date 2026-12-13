@@ -38,7 +38,7 @@ import { OpenQuotesCard } from '@/components/brand/OpenQuotesCard'
 import { useViewOnly } from '@/lib/viewOnly'
 import { useReviewCount } from '@/components/brand/review/ReviewQueue'
 import { brandReviewApi } from '@/services/brandReviewApi'
-import { useIntel, intelHeroes, INTEL_SAMPLE, IntelBento, isFirstRun } from '@/components/brand/HomeIntel'
+import { useIntel, intelHeroes, INTEL_SAMPLE, IntelBento, isFirstRun, HOVER_TILE } from '@/components/brand/HomeIntel'
 
 type Waiting = { id: string; title: string; cover?: string | null; quote: boolean; creators?: number | null }
 type Hero = { icon: typeof Users; title: string; line: string; cta: string; href: string; cover?: string | null
@@ -217,37 +217,37 @@ export function BrandHome() {
         <div className="grid grid-flow-row-dense grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
           {/* First run (nothing connected): the connect tile leads and these facts follow it. */}
           <IntelBento i={intel} facts={firstRun ? null : <>
-            <Fact href="/proposals" icon={FileText} tone="lime" label="waiting on you"
+            <Fact href="/proposals" icon={FileText} tone="paper" label="waiting on you"
                   value={!loaded.proposals ? null : String(pending ?? 0)} />
-            <Fact href="/campaigns" icon={Megaphone} tone="mist" label="live campaigns"
+            <Fact href="/campaigns" icon={Megaphone} tone="paper" label="live campaigns"
                   value={campaignsLoading && !content ? null : String(live ?? 0)} />
             <Fact href="/content-review"
-                  icon={PlayCircle} tone="forest" label="content to approve"
+                  icon={PlayCircle} tone="paper" label="content to approve"
                   value={!loaded.content && reviewCount == null ? null : String(awaiting ?? 0)} />
             <Fact href="/creators" icon={Users} tone="paper" label="creators unlocked"
                   value={profilesLoading ? null : profilesError || unlockedProfilesCount == null ? 'failed' : String(unlockedProfilesCount)} onRetry={refetchProfiles} />
             </>} />
-        </div>
-
         {/* Inflink: post a brief, creators quote you. Not repeated when the cloud already says it. */}
-        {!firstRun && !(quietOnly && !liveRfps.length) && <Link href={liveRfps.length ? '/inflink' : '/inflink/new'}
-              className="group flex flex-wrap items-center gap-4 rounded-[20px] border bg-card p-4 pr-5 transition-colors hover:border-foreground/30">
-          <span className={cn('inline-flex size-12 shrink-0 items-center justify-center rounded-full', LIME)}>
-            <Send className="size-5" strokeWidth={1.75} />
-          </span>
-          <span className="flex min-w-[12rem] flex-1 basis-[14rem] flex-col">
-            <span className="text-[15px] font-semibold tracking-[-0.01em]">Creator RFP <span className="font-normal text-muted-foreground">on Inflink</span></span>
-            <span className="text-[13px] text-muted-foreground">
-              {liveRfps.length
-                ? `${rfpQuotes} quote${rfpQuotes === 1 ? '' : 's'} in on ${liveRfps.length} live brief${liveRfps.length === 1 ? '' : 's'}`
-                : 'Post a brief. UAE creators send you their quotes.'}
+          {!firstRun && !(quietOnly && !liveRfps.length) && <Link href={liveRfps.length ? '/inflink' : '/inflink/new'}
+                className={cn(HOVER_TILE, 'group flex min-h-[150px] flex-col justify-between gap-4 p-6 md:col-span-2 lg:col-span-1')}>
+            <span className={cn('inline-flex size-12 shrink-0 items-center justify-center rounded-full', LIME)}>
+              <Send className="size-5" strokeWidth={1.75} />
             </span>
-          </span>
-          <span className="inline-flex h-10 items-center gap-2 rounded-full bg-foreground px-5 text-sm font-medium text-background transition-opacity group-hover:opacity-90">
-            {liveRfps.length ? 'See quotes' : briefsOn ? 'Get creator quotes' : 'Post a brief'}<ArrowRight className="size-4" strokeWidth={2} />
-          </span>
-        </Link>}
-        <OpenQuotesCard />
+            <span className="flex min-w-0 flex-col">
+              <span className="text-[15px] font-semibold tracking-[-0.01em]">Creator RFP <span className="font-normal text-muted-foreground">on Inflink</span></span>
+              <span className="text-[13px] text-muted-foreground">
+                {liveRfps.length
+                  ? `${rfpQuotes} quote${rfpQuotes === 1 ? '' : 's'} in on ${liveRfps.length} live brief${liveRfps.length === 1 ? '' : 's'}`
+                  : 'Post a brief. UAE creators send you their quotes.'}
+              </span>
+            </span>
+            <span className="inline-flex h-10 w-fit items-center gap-2 rounded-full bg-foreground px-5 text-sm font-medium text-background transition-opacity group-hover:opacity-90">
+              {liveRfps.length ? 'See quotes' : briefsOn ? 'Get creator quotes' : 'Post a brief'}<ArrowRight className="size-4" strokeWidth={2} />
+            </span>
+          </Link>}
+          </div>
+
+        {!waiting && <OpenQuotesCard />}
         </>}
       </section>
     </div>
@@ -348,7 +348,7 @@ function Fact({ href, icon: Icon, value, label, tone, onRetry }: {
   const t = TONE[tone]
   return (
     <Link href={href} className="group rounded-[20px] outline-none focus-visible:ring-2 focus-visible:ring-ring">
-      <Tile as="div" className={cn('h-full min-h-[150px] justify-between gap-5 p-6 transition-transform group-hover:-translate-y-0.5', t.tile)}>
+      <Tile as="div" className={cn('h-full min-h-[150px] justify-between gap-5 p-6 transition-[transform,box-shadow,border-color] duration-300 group-hover:-translate-y-1 group-hover:border-foreground/20 group-hover:shadow-[0_22px_50px_-28px_rgba(0,0,0,0.35)]', t.tile)}>
         <div className="flex items-center justify-between">
           <span className={cn('inline-flex size-11 items-center justify-center rounded-full', t.disc)}>
             <Icon className="size-5" strokeWidth={1.75} />

@@ -181,11 +181,14 @@ function tiles(i: Intel): TileState[] {
   return out
 }
 
+/** One card for every home tile: same border, radius and surface; lifts on hover. */
+export const HOVER_TILE = 'rounded-[24px] border bg-card transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-1 hover:border-foreground/20 hover:shadow-[0_22px_50px_-28px_rgba(0,0,0,0.35)]'
+
 /** Mobile order: news first, off last (desktop keeps the fixed bento). */
 const ORDER = ['max-md:order-[11]', 'max-md:order-[12]', 'max-md:order-[13]', 'max-md:order-[14]', 'max-md:order-[15]', 'max-md:order-[16]']
 
 const SPAN: Record<ModuleKey, string> = {
-  account: 'md:col-span-2',
+  account: 'md:col-span-2 lg:row-span-2',
   planner: 'md:col-span-2',
   mentions: '', competitors: '', match: '', briefs: '',
 }
@@ -218,14 +221,17 @@ export function IntelBento({ i, facts }: { i: Intel; facts?: React.ReactNode }) 
   const pitch = !view_only && i.ov.upsell
   return (
     <>
+      {list.filter((t) => t.key === 'account').map((t) => (
+        <ModuleTile key={t.key} t={t} i={i} readOnly={view_only} className={cn(SPAN[t.key], ORDER[rank.indexOf(t.key)])} />
+      ))}
       {facts}
-      {list.map((t, n) => (
+      {list.filter((t) => t.key !== 'account').map((t, n) => (
         <ModuleTile key={t.key} t={t} i={i} readOnly={view_only}
           style={arrived ? { animationDelay: `${n * 90}ms` } : undefined}
           className={cn(SPAN[t.key], ORDER[rank.indexOf(t.key)],
                         arrived && 'animate-in fade-in slide-in-from-bottom-3 fill-mode-both duration-700')} />
       ))}
-      {pitch && <PitchTile i={i} className="max-md:order-[20] md:col-span-2 lg:col-span-4" />}
+      {pitch && <PitchTile i={i} className="max-md:order-[20] md:col-span-2 lg:col-span-1" />}
     </>
   )
 }
@@ -237,9 +243,7 @@ function ModuleTile({ t, i, readOnly, className, style }: { t: TileState; i: Int
   const big = t.key === 'account'
   const wide = t.key === 'planner'
   return (
-    <article style={style} className={cn('group relative isolate flex min-h-[236px] flex-col overflow-hidden rounded-[24px] border bg-card',
-                           className)}>
-      {!t.off && <CardEffect className="-z-10" />}
+    <article style={style} className={cn(HOVER_TILE, 'group relative isolate flex min-h-[220px] flex-col overflow-hidden', className)}>
       <Link href={t.href} className="absolute inset-0 z-0 rounded-[24px] outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={info.title} />
       <div className="pointer-events-none relative z-10 flex flex-1 flex-col gap-4 p-5 sm:p-6">
         <div className="flex items-start gap-3">
@@ -263,16 +267,9 @@ function ModuleTile({ t, i, readOnly, className, style }: { t: TileState; i: Int
           : t.key === 'competitors' ? <Faces people={(i.competitors?.share_of_voice || []).filter((s) => !s.is_you).map((s) => ({ src: s.logo, name: s.label }))} square />
           : null}
 
-        <div className="pointer-events-auto mt-auto flex items-center gap-3">
-          {readOnly ? (
-            <Link href={t.href} className="inline-flex h-10 items-center gap-2 rounded-full border bg-card px-4 text-[13px] font-medium">
-              Open<ArrowRight className="size-4" strokeWidth={2} />
-            </Link>
-          ) : (
-            <ActionButton label={t.action} busyLabel="Opening" doneLabel="Opening" resetAfter={1}
-              tone={t.off ? 'lime' : 'ink'} onAction={() => router.push(t.href)} />
-          )}
-        </div>
+        <span className="mt-auto inline-flex items-center gap-1.5 text-[13px] font-semibold text-muted-foreground transition-colors group-hover:text-foreground">
+          {readOnly ? 'Open' : t.action}<ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" strokeWidth={2} />
+        </span>
       </div>
     </article>
   )
@@ -414,24 +411,16 @@ function Unlocks({ k }: { k: ModuleKey }) {
 
 /** Account: the three headline insights, inside the 2x2 tile. */
 function Insights({ i }: { i: Intel }) {
-  const ins = i.report?.headline_insights?.slice(0, 3) || []
+  const ins = (i.report?.headline_insights || []).filter((x) => x.value != null).slice(0, 2)
   if (!ins.length) return null
   return (
-    <div className="grid flex-1 content-start gap-2.5">
-      <div className="grid gap-2.5 sm:grid-cols-3">
+    <div className="grid flex-1 content-center gap-5">
       {ins.map((x) => (
-        <div key={x.label} className="flex flex-col justify-end gap-2 rounded-[18px] border bg-card/85 p-4 backdrop-blur-sm sm:p-5">
-          {x.value != null ? <>
-            <span className="text-[30px] font-medium leading-none tracking-[-0.03em] tabular-nums sm:text-[36px]">{x.value}</span>
-            <span className="text-[13px] leading-snug text-muted-foreground">{x.label}</span>
-          </> : <>
-            <span className="text-[18px] font-medium leading-tight tracking-[-0.02em] sm:text-[20px]">{x.label}</span>
-            <span className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">Few posts</span>
-          </>}
+        <div key={x.label} className="grid gap-1">
+          <span className="text-[44px] font-medium leading-none tracking-[-0.04em] tabular-nums">{x.value}</span>
+          <span className="text-[14px] text-muted-foreground">{x.label}</span>
         </div>
       ))}
-      </div>
-      <ReportMore i={i} />
     </div>
   )
 }
@@ -530,14 +519,14 @@ function PitchTile({ i, className }: { i: Intel; className?: string }) {
   if (!card) return null
   const moment = UPSELL_MOMENT[card.moment]
   return (
-    <article className={cn('flex min-h-[236px] flex-col justify-between gap-5 rounded-[24px] border bg-card p-5 sm:p-6', className)}>
+    <article className={cn(HOVER_TILE, 'flex min-h-[220px] flex-col justify-between gap-5 p-5 sm:p-6', className)}>
       <div className="flex items-start gap-3">
         <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-muted">
           <Headset className="size-[18px]" strokeWidth={1.75} />
         </span>
         <span className="flex min-w-0 flex-col">
           <span className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">{card.eyebrow}</span>
-          <span className="mt-1 text-[22px] font-medium leading-tight tracking-[-0.02em]">{card.title}</span>
+          <span className="mt-1 text-[20px] font-medium leading-tight tracking-[-0.02em]">{card.title}</span>
           <span className="mt-1.5 max-w-md text-[14px] text-muted-foreground">{sent ? 'Sent. Our team will be in touch within a day.' : card.line}</span>
         </span>
       </div>
