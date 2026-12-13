@@ -99,7 +99,7 @@ export const INTEL_SAMPLE: Record<'mentions' | 'plan' | 'insight', IntelHero> = 
 
 /* ── the bento ─────────────────────────────────────────────────────────── */
 
-const ICON: Record<ModuleKey, typeof Sparkles> = {
+export const ICON: Record<ModuleKey, typeof Sparkles> = {
   account: BarChart3, mentions: AtSign, competitors: Target, planner: CalendarDays, match: UserSearch, briefs: FileText,
 }
 /** One plain line each: what the module is. */
@@ -272,15 +272,17 @@ function ModuleTile({ t, i, readOnly, className, style }: { t: TileState; i: Int
           {!t.off && t.sub && <span className="text-[12px] text-muted-foreground">{t.sub}</span>}
         </div>
 
+        <FitOrHide>
         {t.off ? <OffPeek k={t.key} big={big} /> : big ? <><Insights i={i} /><FormatBar i={i} /></> : wide ? <WeekDots i={i} />
           : t.key === 'mentions' ? <Faces people={(i.mentions?.items || []).map((m) => ({ src: m.avatar, name: m.username }))} />
           : t.key === 'competitors' ? <Faces people={(i.competitors?.share_of_voice || []).filter((s) => !s.is_you).map((s) => ({ src: s.logo, name: s.label }))} square />
           : t.key === 'match' ? <Faces people={(i.match?.results || []).map((m: { avatar?: string | null; username: string }) => ({ src: m.avatar, name: m.username }))} />
           : t.key === 'briefs' ? <BriefDots items={i.briefs || []} />
           : null}
+        </FitOrHide>
 
         {t.off && !readOnly ? (
-          <span className="mt-auto flex items-center gap-2">
+          <span className="flex shrink-0 items-center gap-2">
             <span className={cn('inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold transition-all duration-300 group-hover:gap-2.5', t.href === '/intelligence' ? 'bg-foreground text-background' : LIME)}>
               {t.href === '/intelligence' ? <Lock className="size-3.5" strokeWidth={2.2} /> : <Sparkles className="size-3.5" strokeWidth={2.2} />}
               {t.action}<ArrowRight className="size-4" strokeWidth={2} />
@@ -288,7 +290,7 @@ function ModuleTile({ t, i, readOnly, className, style }: { t: TileState; i: Int
             {PRICE[t.key] && t.key !== 'account' && <span className="text-[12px] font-semibold tabular-nums text-muted-foreground">{PRICE[t.key].first} credits</span>}
           </span>
         ) : (
-        <span className="mt-auto inline-flex items-center gap-1.5 text-[13px] font-semibold text-muted-foreground transition-colors group-hover:text-foreground">
+        <span className="inline-flex shrink-0 items-center gap-1.5 text-[13px] font-semibold text-muted-foreground transition-colors group-hover:text-foreground">
           {readOnly ? 'Open' : t.action}<ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" strokeWidth={2} />
         </span>)}
       </div>
@@ -605,7 +607,7 @@ function PitchTile({ i, className }: { i: Intel; className?: string }) {
 /* ── no credits: the main card sells credits and shows what each pack turns on ── */
 
 /** First charge per module, and what it costs after. Server prices win where it sends them. */
-const PRICE: Record<ModuleKey, { first: number; unit: string }> = {
+export const PRICE: Record<ModuleKey, { first: number; unit: string }> = {
   account: { first: 80, unit: 'a month' },
   mentions: { first: 80, unit: 'a month' },
   competitors: { first: 150, unit: 'then 100 a month' },
@@ -614,7 +616,7 @@ const PRICE: Record<ModuleKey, { first: number; unit: string }> = {
   briefs: { first: 20, unit: 'a draft' },
 }
 /** Mentions and Competitors read the brand's own Instagram, linked in Account Intelligence. */
-const NEEDS: Partial<Record<ModuleKey, ModuleKey>> = { mentions: 'account', competitors: 'account' }
+export const NEEDS: Partial<Record<ModuleKey, ModuleKey>> = { mentions: 'account', competitors: 'account' }
 const MONTHLY = new Set<ModuleKey>(['account', 'mentions', 'competitors'])
 const ORDER_KEYS: ModuleKey[] = ['account', 'mentions', 'competitors', 'planner', 'match', 'briefs']
 const PACKS = [{ key: 'topup_500', credits: 500, price_cents: 49900 }, { key: 'topup_1500', credits: 1500, price_cents: 129900 }]
@@ -737,7 +739,7 @@ function TopUpPanel({ i, onClose }: { i: Intel; onClose: () => void }) {
 }
 
 /* ── off tiles: a blurred peek of what the module shows, sharpening on hover ── */
-const PEEK_LINE: Record<ModuleKey, string> = {
+export const PEEK_LINE: Record<ModuleKey, string> = {
   account: 'Your real reach, saves and best hour',
   mentions: 'Who posts about you for free',
   competitors: 'Who your rivals pay, and what works',
@@ -747,8 +749,8 @@ const PEEK_LINE: Record<ModuleKey, string> = {
 }
 const PEEK_FACES = [12, 32, 47, 5, 26].map((n) => `https://i.pravatar.cc/80?img=${n}`)
 
-function OffPeek({ k, big }: { k: ModuleKey; big?: boolean }) {
-  const wrap = 'pointer-events-none relative flex-1 min-h-[56px] select-none overflow-hidden rounded-[16px] transition-all duration-700 [filter:blur(3px)_grayscale(1)] opacity-60 group-hover:[filter:blur(0)_grayscale(0)] group-hover:opacity-100'
+export function OffPeek({ k, big }: { k: ModuleKey; big?: boolean }) {
+  const wrap = 'pointer-events-none relative min-h-0 flex-1 select-none overflow-hidden rounded-[16px] transition-all duration-700 [filter:blur(3px)_grayscale(1)] opacity-60 group-hover:[filter:blur(0)_grayscale(0)] group-hover:opacity-100'
   const faces = (n: number, size = 34) => (
     <div className="flex -space-x-2.5">{PEEK_FACES.slice(0, n).map((src, i) => (
       // eslint-disable-next-line @next/next/no-img-element
@@ -764,6 +766,25 @@ function OffPeek({ k, big }: { k: ModuleKey; big?: boolean }) {
       {k === 'match' && <div className="grid gap-2">{faces(4, 38)}<div className="flex gap-1.5">{['96%', '91%', '88%'].map((x) => <span key={x} className="rounded-full bg-[#d7f25c] px-2 py-0.5 text-[11px] font-bold text-[#111]">{x}</span>)}</div></div>}
       {k === 'briefs' && <div className="grid gap-1.5">{[90, 70, 82, 50].map((w, i) => <span key={i} className="h-2 rounded-full bg-foreground/20" style={{ width: `${w}%` }} />)}<span className="mt-1 w-fit rounded-full bg-[#d7f25c] px-2 py-0.5 text-[11px] font-bold text-[#111]">Quote ready</span></div>}
       {k === 'account' && <div className={cn('grid gap-2', big && 'gap-3')}><span className="text-[34px] font-semibold leading-none tracking-[-0.04em]">+41%</span><div className="flex h-2 overflow-hidden rounded-full"><span className="w-[47%] bg-[#3e63dd]" /><span className="w-[30%] bg-[#12a594]" /><span className="w-[23%] bg-[#f76b15]" /></div></div>}
+    </div>
+  )
+}
+
+/** A tile's middle: shown whole or not at all. Never a half-cut chart when the screen is short. */
+function FitOrHide({ children }: { children: React.ReactNode }) {
+  const box = React.useRef<HTMLDivElement>(null)
+  const inner = React.useRef<HTMLDivElement>(null)
+  const [fits, setFits] = React.useState(true)
+  React.useEffect(() => {
+    const b = box.current, i = inner.current
+    if (!b || !i) return
+    const check = () => setFits(i.scrollHeight <= b.clientHeight + 1)
+    const ro = new ResizeObserver(check); ro.observe(b); ro.observe(i); check()
+    return () => ro.disconnect()
+  }, [])
+  return (
+    <div ref={box} className="relative min-h-0 flex-1 overflow-hidden">
+      <div ref={inner} className={cn('flex flex-col gap-3 transition-opacity duration-300', !fits && 'invisible opacity-0')}>{children}</div>
     </div>
   )
 }
