@@ -5,12 +5,14 @@
  * <ShortlistSheet open onOpenChange need={{ need, formats, country }} findingId? />
  */
 import * as React from 'react'
+import { motion } from 'motion/react'
 import { useQuery } from '@tanstack/react-query'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 import { compactNum, dirhams, fixturesOn, ssRaw, SsCreditsError } from '@/services/ssApi'
 import { sellApi, type PricingSent, type ShortlistCreator, type ShortlistNeed } from '@/services/ssSell'
 import { Avatar, Icon, Write } from '../ui'
+import { ssToast } from '../mf'
 import { CreditCost } from '../credits'
 import { ActionButton, ToggleSave } from '../mf'
 
@@ -54,7 +56,7 @@ export function ShortlistSheet({ open, onOpenChange, need, findingId, prefill }:
         </header>
 
         <div className="px-6 py-5">
-          {sent ? <Sent sent={sent} count={chosen.length || creators.length} onClose={() => onOpenChange(false)} />
+          {sent ? <Sent sent={sent} count={chosen.length || creators.length} creators={chosen.length ? chosen : creators} onClose={() => onOpenChange(false)} />
             : state === 'loading' ? <Loading />
               : state === 'error' ? <Problem error={q.error} onRetry={() => q.refetch()} />
                 : state === 'empty' ? <Empty need={need.need} findingId={findingId} onSent={setSent} />
@@ -170,22 +172,30 @@ function Empty({ need, findingId, onSent }: { need: string; findingId?: string |
   )
 }
 
-function Sent({ sent, count, onClose }: { sent: PricingSent; count: number; onClose: () => void }) {
+function Sent({ sent, count, onClose, creators = [] }: { sent: PricingSent; count: number; onClose: () => void; creators?: ShortlistCreator[] }) {
   const hours = sent.expected_reply_hours ?? 24
+  React.useEffect(() => { ssToast(sent.id === 'source' ? 'Sent. Our team is sourcing creators.' : `Pricing requested for ${count} creator${count === 1 ? '' : 's'}`) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  const steps = ['Requested', 'Team confirms prices', 'Quote to approve', 'Booked']
   return (
-    <div className="grid justify-items-start gap-4 py-6">
-      <span className="grid size-14 place-items-center rounded-2xl bg-[var(--lime)]"><Icon name="check" /></span>
-      <h3 className="disp text-[26px] font-bold leading-tight">Sent to our team</h3>
-      <p className="max-w-[42ch] text-[15px] text-[var(--ink2)]">
-        {sent.id === 'source' ? 'We will find creators for this' : `We are checking availability and prices for ${count} creator${count === 1 ? '' : 's'}`}.
-        You will hear from us within {hours} hours, by email and here in your dashboard.
-      </p>
-      <ol className="grid gap-2 text-[14px]">
-        {['We confirm who is free and their prices', 'You get one quote to approve', 'We book, brief and deliver'].map((t, i) => (
-          <li key={t} className="flex items-center gap-3"><span className="grid size-6 place-items-center rounded-full border border-[var(--line2)] text-[12px] font-bold">{i + 1}</span>{t}</li>
+    <motion.div initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 24 }}
+      className="grid justify-items-center gap-5 py-8 text-center">
+      <motion.span initial={{ scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 320, damping: 16, delay: 0.1 }}
+        className="grid size-16 place-items-center rounded-full bg-[#d7f25c] text-[#0d0f12] shadow-[0_0_0_10px_rgba(215,242,92,.25)]">
+        <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10" /></svg>
+      </motion.span>
+      <h3 className="disp text-[28px] font-bold leading-tight">{sent.id === 'source' ? 'We are on it' : `Pricing requested for ${count}`}</h3>
+      {creators.length > 0 && <div className="flex -space-x-3">{creators.slice(0, 6).map((c) => <span key={c.profile_id} className="rounded-full ring-2 ring-[var(--bg)]"><Avatar src={c.avatar_url} name={c.name || c.handle} size={40} /></span>)}</div>}
+      <p className="m-0 text-[15px] text-[var(--ink2)]">Reply within {hours} hours, by email and on your dashboard.</p>
+      <ol className="flex w-full max-w-[560px] items-start">
+        {steps.map((t, i) => (
+          <li key={t} className="relative grid flex-1 justify-items-center gap-2 text-[12px] font-semibold">
+            {i > 0 && <span className={'absolute right-1/2 top-3 h-0.5 w-full ' + (i === 1 ? 'bg-[#d7f25c]' : 'bg-[var(--line)]')} aria-hidden />}
+            <span className={'relative z-10 grid size-6 place-items-center rounded-full text-[11px] font-bold ' + (i === 0 ? 'bg-[#d7f25c] text-[#0d0f12]' : i === 1 ? 'border-2 border-[#d7f25c] bg-[var(--bg)]' : 'border border-[var(--line2)] bg-[var(--bg)] text-[var(--mute)]')}>{i === 0 ? '✓' : i + 1}</span>
+            <span className={i <= 1 ? '' : 'text-[var(--mute)]'}>{t}</span>
+          </li>
         ))}
       </ol>
-      <ActionButton label="Done" doneLabel="Closed" tone="light" resetAfter={1} onAction={onClose} />
-    </div>
+      <button type="button" onClick={onClose} className="h-10 rounded-full border border-[var(--line2)] px-5 text-[14px] font-semibold hover:bg-[var(--stage)]">Done</button>
+    </motion.div>
   )
 }

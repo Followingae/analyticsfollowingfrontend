@@ -242,11 +242,14 @@ export function FindingsSection({ review }: { review?: string | null }) {
   return (
     <section aria-label="Findings">
       <NextSteps findings={data.findings} />
-      {review && (
+      {review && sheet && (
+        <div ref={(el) => { if (el) setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'center' }), 600) }}
+          className="mt-4 rounded-[32px] ring-4 ring-[#d7f25c]/50 transition-shadow">
         <ShortlistSheet open={sheet} onOpenChange={setSheet} findingId="format_mix" need={{ need: data.findings[0]?.action.need || FX_SHORTLIST.need, formats: ['reel'] }}
           prefill={review === 'shortlist_sent' ? { state: 'sent', creators: FX_SHORTLIST.creators }
             : review === 'shortlist_empty' ? { state: 'empty', creators: [] }
               : { state: 'ready', creators: FX_SHORTLIST.creators, reason: FX_SHORTLIST.reason }} />
+        </div>
       )}
     </section>
   )
