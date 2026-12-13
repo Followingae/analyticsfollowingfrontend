@@ -9,13 +9,13 @@
  */
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowUpRight, Check, CreditCard, Download, Eye, EyeOff, FileText, Plus, Sparkles } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, Check, CreditCard, ExternalLink, Lock, Pause, Play, Receipt, Download, Eye, EyeOff, FileText, Plus, Sparkles } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { ssApi, type ModuleKey, type SsBilling } from '@/services/ssApi'
 import { useViewOnly } from '@/lib/viewOnly'
 import { moduleInfo } from '@/components/ss/catalogue'
 import { AuroraBorder, RidgeCard, Segmented, ssToast } from '@/components/ss/mf'
-import { ICON, PRICE, TopUpPanel, useIntel } from '@/components/brand/HomeIntel'
+import { ICON, NEEDS, OffPeek, PEEK_LINE, PRICE, TopUpPanel, useIntel } from '@/components/brand/HomeIntel'
 import { ssFont } from '@/components/ss/ui'
 import '@/components/ss/ss.css'
 
@@ -43,11 +43,12 @@ export function BillingHub({ managed, invoices = [], invoicesLoading }: { manage
             <Balance b={b} managed={managed} onTopup={() => setTopup(true)} onPlans={() => setPlans(true)} />
             <PlanCard b={b} managed={managed} />
           </div>
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <Upsell b={b} modules={intel.ov?.modules || []} />
+          <div className="grid gap-4 md:grid-cols-2">
             <Spent b={b} onTopup={() => setTopup(true)} />
-            <Modules modules={intel.ov?.modules || []} />
             <Invoices list={invoices} loading={invoicesLoading} />
           </div>
+          <Payment b={b} managed={managed} refetch={() => q.refetch()} onTopup={() => setTopup(true)} onPlans={() => setPlans(true)} />
         </>
       )}
       {topup && <TopUpPanel i={intel} onClose={() => setTopup(false)} />}
@@ -204,7 +205,7 @@ function Modules({ modules }: { modules: { key: string; status: string }[] }) {
 
 function Invoices({ list, loading }: { list: HubInvoice[]; loading?: boolean }) {
   return (
-    <section className={cn(CARD, 'grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-3 overflow-hidden p-6 md:col-span-2 xl:col-span-1')}>
+    <section className={cn(CARD, 'grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-3 overflow-hidden p-6')}>
       <Head icon={<FileText className="size-4" strokeWidth={1.75} />} title="Invoices" />
       {loading ? <div className="grid gap-2">{[0, 1, 2].map((i) => <div key={i} className="h-14 animate-pulse rounded-[16px] bg-[var(--stage)]" />)}</div>
         : !list.length ? <div className="grid h-[180px] place-items-center rounded-[20px] bg-[var(--stage)]"><FileText className="size-6 text-[var(--mute)]" strokeWidth={1.5} /></div> : (
@@ -287,3 +288,142 @@ export const SAMPLE_INVOICES = (managed: boolean): HubInvoice[] => managed ? [
   { key: 's2', what: '500 credits', dateIso: '2026-11-22', gross: 524, currency: 'AED', status: 'paid', fileUrl: '#', viewUrl: null },
   { key: 's3', what: 'Growth, November', dateIso: '2026-11-10', gross: 3675, currency: 'AED', status: 'paid', fileUrl: '#', viewUrl: null },
 ]
+
+/* ── upsell: what credits buy + packs, bought right here ─────────────── */
+
+function Upsell({ b, modules }: { b: SsBilling; modules: { key: string; status: string }[] }) {
+  const { view_only } = useViewOnly()
+  const packs = b.topups.slice(0, 2)
+  const [pick, setPick] = React.useState(Math.max(0, packs.length - 1))
+  const [k, setK] = React.useState<ModuleKey>('account')
+  const pack = packs[pick]
+  const st = (m: ModuleKey) => modules.find((x) => x.key === m)?.status
+  const accountOn = st('account') === 'on'
+  const buy = async () => {
+    if (!pack) return
+    try { const r = await ssApi.billing.topup(pack.key); if (r.url && r.url !== '#') window.location.href = r.url; else ssToast('Checkout opens here') } catch (e) { ssToast(e instanceof Error ? e.message : 'Could not open checkout') }
+  }
+  const Icon = ICON[k]
+  return (
+    <section className={cn(CARD, 'grid gap-5 overflow-hidden p-6 sm:p-7 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]')}>
+      <div className="grid min-w-0 content-start gap-4">
+        <div className="flex items-center gap-3"><span className="grid size-10 place-items-center rounded-full bg-[var(--lime)] text-[#111]"><Sparkles className="size-4" strokeWidth={2} /></span><b className="disp text-[22px]">What credits unlock</b></div>
+        <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+          {KEYS.map((m) => {
+            const I = ICON[m]; const on = MONTHLY.has(m) && st(m) === 'on'
+            return (
+              <button key={m} type="button" onMouseEnter={() => setK(m)} onFocus={() => setK(m)} onClick={() => setK(m)}
+                className={cn('relative grid justify-items-center gap-1.5 rounded-[18px] border p-3 transition-all duration-300', k === m ? 'border-[var(--ink)] bg-[var(--stage)] -translate-y-0.5' : 'border-[var(--line)] hover:bg-[var(--stage)]')}>
+                <span className="grid size-9 place-items-center rounded-full text-white" style={{ background: TONES[m] }}><I className="size-4" strokeWidth={1.9} /></span>
+                <span className="text-[12px] font-bold tabular-nums">{on ? 'On' : PRICE[m].first}</span>
+                {on && <span className="absolute right-1.5 top-1.5 grid size-4 place-items-center rounded-full bg-[var(--lime)] text-[#111]"><Check className="size-2.5" strokeWidth={3.5} /></span>}
+              </button>
+            )
+          })}
+        </div>
+        <div key={k} className="grid min-h-[150px] grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-4 rounded-[22px] bg-[var(--stage)] p-4 animate-in fade-in slide-in-from-bottom-1 duration-300">
+          <div className="grid min-w-0 gap-2">
+            <span className="flex items-center gap-2"><Icon className="size-4" strokeWidth={1.9} style={{ color: TONES[k] }} /><b className="truncate text-[14px]">{moduleInfo(k).title}</b></span>
+            <span className="text-[16px] font-semibold leading-snug">{PEEK_LINE[k]}</span>
+            <span className="text-[13px] font-semibold tabular-nums text-[var(--mute)]">{PRICE[k].first} credits · {PRICE[k].unit}</span>
+            {NEEDS[k] && !accountOn && <span className="inline-flex w-fit items-center gap-1 rounded-full bg-[var(--bg)] px-2.5 py-1 text-[11px] font-bold"><Lock className="size-3" strokeWidth={2.2} />With Account Intelligence</span>}
+          </div>
+          <div className="min-w-0"><OffPeek k={k} /></div>
+        </div>
+      </div>
+      <div className="grid min-w-0 content-between gap-4 rounded-[24px] bg-[var(--lime)] p-5 text-[#111]">
+        <div className="grid grid-cols-2 gap-2.5">
+          {packs.map((p, n) => {
+            const on = n === pick
+            return (
+              <button key={p.key} type="button" onClick={() => setPick(n)} aria-pressed={on}
+                className={cn('relative grid gap-1 rounded-[18px] p-4 text-left transition-all duration-300', on ? 'bg-white shadow-[0_18px_40px_-24px_rgba(0,0,0,.45)]' : 'bg-white/45 hover:bg-white/70')}>
+                {n === packs.length - 1 && packs.length > 1 && <span className="absolute right-2.5 top-2.5 rounded-full bg-[#111] px-2 py-0.5 text-[10px] font-bold text-[var(--lime)]">Best value</span>}
+                <span className={cn('grid size-5 place-items-center rounded-full border', on ? 'border-[#111] bg-[#111] text-[var(--lime)]' : 'border-[#111]/30')}>{on && <Check className="size-3" strokeWidth={3} />}</span>
+                <b className="disp mt-2 text-[30px] leading-none tracking-[-.04em] tabular-nums">{p.credits.toLocaleString()}</b>
+                <span className="text-[12px] font-semibold text-[#111]/60">credits</span>
+                <span className="text-[15px] font-bold">{aed(p.price_cents)}</span>
+              </button>
+            )
+          })}
+        </div>
+        {pack && <div className="flex items-center justify-between gap-2 text-[13px] font-semibold text-[#111]/70"><span>⃃{(pack.price_cents / 100 / pack.credits).toFixed(2)} a credit</span><span>Never expire</span></div>}
+        {!view_only && pack && (
+          <button type="button" onClick={buy} className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[#111] px-6 text-[15px] font-semibold text-[var(--lime)] transition-transform hover:scale-[1.02] active:scale-[.98]">
+            Buy {pack.credits.toLocaleString()} credits · {aed(pack.price_cents)}<ArrowRight className="size-4" strokeWidth={2} />
+          </button>
+        )}
+      </div>
+    </section>
+  )
+}
+
+/* ── payment + subscription management (Stripe) ──────────────────────── */
+
+function Payment({ b, managed, refetch, onTopup, onPlans }: { b: SsBilling; managed: boolean; refetch: () => void; onTopup: () => void; onPlans: () => void }) {
+  const { view_only } = useViewOnly()
+  const [busy, setBusy] = React.useState<string | null>(null)
+  const [confirm, setConfirm] = React.useState(false)
+  const pm = b.payment_method
+  const canPortal = b.can_manage_card !== false && (!!pm || !managed)
+  const portal = async () => {
+    setBusy('portal')
+    try { const r = await ssApi.billing.portal(); if (r.url && r.url !== '#') window.location.href = r.url; else ssToast('Stripe opens here') } catch (e) { ssToast(e instanceof Error ? e.message : 'Could not open Stripe') } finally { setBusy(null) }
+  }
+  const cancel = async () => {
+    setBusy('cancel')
+    try { await ssApi.billing.cancel(); ssToast(`Cancelled. Your plan works until ${day(b.plan.renews_at)}.`); setConfirm(false); refetch() } catch (e) { ssToast(e instanceof Error ? e.message : 'Could not cancel') } finally { setBusy(null) }
+  }
+  const resume = async () => {
+    setBusy('resume')
+    try { await ssApi.billing.resume(); ssToast('Your plan carries on.'); refetch() } catch (e) { ssToast(e instanceof Error ? e.message : 'Could not resume') } finally { setBusy(null) }
+  }
+  const btn = 'inline-flex h-11 items-center gap-2 rounded-full border border-[var(--line)] px-4 text-[14px] font-semibold transition-colors hover:border-[var(--ink)] disabled:opacity-50'
+  return (
+    <section className={cn('grid gap-4', !managed && 'lg:grid-cols-2')}>
+      <div className={cn(CARD, 'grid gap-5 p-6 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center')}>
+        <div className="relative h-[150px] w-[240px] overflow-hidden rounded-[20px] bg-[#141414] p-5 text-white shadow-[0_24px_50px_-28px_rgba(0,0,0,.7)]">
+          <span className="absolute -right-10 -top-10 size-36 rounded-full bg-[var(--lime)]/25 blur-2xl" />
+          <div className="relative flex h-full flex-col justify-between">
+            <div className="flex items-center justify-between"><span className="h-6 w-8 rounded-[5px] bg-gradient-to-br from-[#e8d38a] to-[#b89a4a]" /><b className="text-[13px] tracking-[.12em]">{pm ? pm.brand.toUpperCase() : 'CARD'}</b></div>
+            <div><div className="whitespace-nowrap font-mono text-[15px] tracking-[.12em]">•••• •••• •••• {pm ? pm.last4 : '••••'}</div><div className="mt-1 text-[11px] text-white/60">{pm ? `Expires ${pm.exp}` : 'No card yet'}</div></div>
+          </div>
+        </div>
+        <div className="grid min-w-0 gap-3">
+          <div className="flex items-center gap-3"><span className="grid size-10 place-items-center rounded-full border border-[var(--line)]"><CreditCard className="size-4" strokeWidth={1.75} /></span><b className="text-[17px]">Payment method</b></div>
+          {!view_only && (
+            <div className="flex flex-wrap gap-2">
+              {pm ? <button type="button" disabled={busy === 'portal'} onClick={portal} className={btn}><CreditCard className="size-4" strokeWidth={1.75} />Update card</button>
+                : <button type="button" onClick={canPortal ? portal : onTopup} className={btn}><CreditCard className="size-4" strokeWidth={1.75} />Add card</button>}
+              {canPortal && <button type="button" disabled={busy === 'portal'} onClick={portal} className={btn}><Receipt className="size-4" strokeWidth={1.75} />Billing details</button>}
+            </div>
+          )}
+        </div>
+      </div>
+      {!managed && (
+        <div className={cn(CARD, 'grid content-between gap-4 p-6')}>
+          <div className="flex items-center gap-3">
+            <span className="grid size-10 place-items-center rounded-full border border-[var(--line)]"><Sparkles className="size-4" strokeWidth={1.75} /></span>
+            <b className="flex-1 text-[17px]">Subscription</b>
+            <span className={cn('rounded-full px-3 py-1 text-[12px] font-bold', b.plan.cancel_at_period_end ? 'bg-[#fff3ea] text-[#d9480f]' : 'bg-[var(--lime)] text-[#111]')}>{b.plan.cancel_at_period_end ? `Ends ${day(b.plan.renews_at, false)}` : `${b.plan.label} · ${b.plan.interval === 'annual' ? 'Annual' : 'Monthly'}`}</span>
+          </div>
+          {!view_only && (confirm ? (
+            <div className="flex flex-wrap items-center gap-2 rounded-[18px] bg-[#fff3ea] p-3 dark:bg-[#2a1e14]">
+              <b className="flex-1 text-[14px]">Cancel at the end of this period?</b>
+              <button type="button" onClick={() => setConfirm(false)} className="h-10 rounded-full px-4 text-[14px] font-semibold">Keep plan</button>
+              <button type="button" disabled={busy === 'cancel'} onClick={cancel} className="h-10 rounded-full bg-[#d9480f] px-4 text-[14px] font-semibold text-white disabled:opacity-50">Cancel plan</button>
+            </div>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={onPlans} className={btn}><ArrowUpRight className="size-4" strokeWidth={1.75} />Change plan</button>
+              <button type="button" disabled={busy === 'portal'} onClick={portal} className={btn}><ExternalLink className="size-4" strokeWidth={1.75} />Manage in Stripe</button>
+              {b.plan.cancel_at_period_end
+                ? <button type="button" disabled={busy === 'resume'} onClick={resume} className={btn}><Play className="size-4" strokeWidth={1.75} />Resume plan</button>
+                : b.plan.status !== 'free' && <button type="button" onClick={() => setConfirm(true)} className={cn(btn, 'text-[var(--mute)]')}><Pause className="size-4" strokeWidth={1.75} />Cancel plan</button>}
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  )
+}
