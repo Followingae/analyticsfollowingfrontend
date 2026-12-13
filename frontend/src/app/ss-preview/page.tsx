@@ -1,5 +1,6 @@
 'use client'
 /* LOCAL ONLY preview harness. Delete before every commit. */
+import { SubscriptionsPage } from '@/components/ss/billing/SubscriptionsPage'
 import { BillingHub, SAMPLE_INVOICES } from '@/components/ss/billing/BillingHub'
 import * as React from 'react'
 import { useTheme } from 'next-themes'
@@ -39,6 +40,7 @@ export default function Preview() {
   if (!ok) return null
   const body = view === 'home' ? <BrandHome />
     : view === 'billing' ? <BillingHub managed={q.get('acct') === 'managed'} invoices={SAMPLE_INVOICES(q.get('acct') === 'managed')} />
+    : view === 'plans' ? <SubscriptionsPage managed={q.get('acct') === 'managed'} backHref={`/ss-preview?view=billing${q.get('acct') ? '&acct=' + q.get('acct') : ''}`} />
     : view === 'plannernew' ? <SsPage><PlannerNew /></SsPage>
     : view === 'planreport' ? <SsPage><PlanReport planId="plan-1" /></SsPage>
     : view === 'brief' ? <SsPage><BriefDeep id={q.get('id') || 'b3'} /></SsPage>

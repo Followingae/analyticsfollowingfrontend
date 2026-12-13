@@ -43,6 +43,7 @@ export function BillingHub({ managed, invoices = [], invoicesLoading }: { manage
             <Balance b={b} managed={managed} onTopup={() => setTopup(true)} onPlans={() => setPlans(true)} />
             <PlanCard b={b} managed={managed} />
           </div>
+          {b.plans.length > 0 && <PlansRow b={b} managed={managed} />}
           <Upsell b={b} modules={intel.ov?.modules || []} />
           <div className="grid gap-4 md:grid-cols-2">
             <Spent b={b} onTopup={() => setTopup(true)} />
@@ -243,27 +244,51 @@ function PlansPanel({ b, onClose }: { b: SsBilling; onClose: () => void }) {
     <div className="fixed inset-0 z-[80] grid place-items-center p-4" role="dialog" aria-modal="true" aria-label="Plans">
       <button type="button" aria-label="Close" onClick={onClose} className="absolute inset-0 bg-black/45 backdrop-blur-[3px] animate-in fade-in" />
       <div className={cn(ssFont, 'ss relative w-full max-w-[880px] rounded-[30px] border border-[var(--line)] bg-[var(--bg)] p-5 shadow-[0_40px_120px_-40px_rgba(0,0,0,.6)] animate-in fade-in zoom-in-95 duration-300 sm:p-6')}>
-        <div className="mb-4 flex items-center justify-between gap-3">
-          <div className="w-[230px]"><Segmented options={['Monthly', 'Annual']} value={iv} onChange={(v: string) => setIv(v as 'Monthly' | 'Annual')} /></div>
-          <button type="button" onClick={onClose} aria-label="Close" className="grid size-9 place-items-center rounded-full text-[18px] text-[var(--mute)] transition-transform hover:rotate-90 hover:bg-[var(--stage)]">×</button>
-        </div>
-        <div className="grid gap-3 md:grid-cols-3">
-          {b.plans.map((p) => {
-            const cur = p.key === b.plan.key
-            const price = annual ? p.annual_cents / 12 : p.monthly_cents
-            return (
-              <div key={p.key} className={cn('grid content-between gap-6 rounded-[24px] p-5', cur ? 'bg-[var(--lime)] text-[#111]' : 'border border-[var(--line)]')}>
-                <div className="flex items-center justify-between"><b className="text-[16px]">{p.label}</b>{cur && <Check className="size-5" strokeWidth={2.6} />}</div>
-                <div><span className="disp text-[40px] font-semibold leading-none tracking-[-.04em] tabular-nums">{aed(price)}</span><span className={cn('text-[13px] font-semibold', cur ? 'text-[#111]/60' : 'text-[var(--mute)]')}> /mo</span></div>
-                <span className="inline-flex items-center gap-2 text-[14px] font-semibold"><Sparkles className="size-4" strokeWidth={2} />{p.credits_month.toLocaleString()}</span>
-                {cur ? <span className="h-10" /> : (
-                  <button type="button" onClick={async () => { try { const r = await ssApi.billing.checkoutPlan(p.key, annual ? 'annual' : 'monthly'); if (r.url && r.url !== '#') window.location.href = r.url; else ssToast('Checkout opens here') } catch (e) { ssToast(e instanceof Error ? e.message : 'Could not open checkout') } }}
-                    className="inline-flex h-10 items-center justify-center rounded-full bg-[var(--ink)] text-[14px] font-semibold text-[var(--bg)] transition-transform hover:scale-[1.02]">Switch</button>
-                )}
-              </div>
-            )
-          })}
-        </div>
+        <div className="mb-1 flex justify-end"><button type="button" onClick={onClose} aria-label="Close" className="grid size-9 place-items-center rounded-full text-[18px] text-[var(--mute)] transition-transform hover:rotate-90 hover:bg-[var(--stage)]">×</button></div>
+        <PlanGrid b={b} />
+      </div>
+    </div>
+  )
+}
+
+const BARTER: Record<string, string> = { starter: 'Micro creators', growth: 'Up to mid-tier', pro: 'Every creator size' }
+
+function PlansRow({ b, managed }: { b: SsBilling; managed: boolean }) {
+  return (
+    <section className={cn(CARD, 'p-5 sm:p-6')}>
+      <Head icon={<Sparkles className="size-4" />} title={managed ? 'Credits every month' : 'Plans'} chip={managed ? 'Cheaper than top-ups' : undefined} />
+      <PlanGrid b={b} />
+      <a href={`?view=plans${managed ? '&acct=managed' : ''}`} className="mt-4 inline-flex items-center gap-2 text-[14px] font-semibold underline-offset-4 hover:underline">Compare every plan in full<ArrowRight className="size-4" /></a>
+    </section>
+  )
+}
+
+function PlanGrid({ b }: { b: SsBilling }) {
+  const [iv, setIv] = React.useState<'Monthly' | 'Annual'>(b.plan.interval === 'annual' ? 'Annual' : 'Monthly')
+  const annual = iv === 'Annual'
+  return (
+    <div className="grid gap-4">
+      <div className="w-[230px]"><Segmented options={['Monthly', 'Annual']} value={iv} onChange={(v: string) => setIv(v as 'Monthly' | 'Annual')} /></div>
+      <div className="grid gap-3 md:grid-cols-3">
+        {b.plans.map((p) => {
+          const cur = p.key === b.plan.key
+          const price = annual ? p.annual_cents / 12 : p.monthly_cents
+          return (
+            <div key={p.key} className={cn('grid content-between gap-5 rounded-[24px] p-5', cur ? 'bg-[var(--lime)] text-[#111]' : 'border border-[var(--line)]')}>
+              <div className="flex items-center justify-between"><b className="text-[16px]">{p.label}</b>{cur ? <span className="inline-flex items-center gap-1 text-[12px] font-bold"><Check className="size-4" strokeWidth={2.6} />Current</span> : p.key === 'growth' ? <span className="rounded-full bg-[var(--stage)] px-2.5 py-1 text-[11px] font-bold">Popular</span> : null}</div>
+              <div><span className="disp text-[40px] font-semibold leading-none tracking-[-.04em] tabular-nums">{aed(price)}</span><span className={cn('text-[13px] font-semibold', cur ? 'text-[#111]/60' : 'text-[var(--mute)]')}> /mo</span></div>
+              <ul className="m-0 grid list-none gap-2 p-0 text-[14px] font-semibold">
+                <li className="flex items-center gap-2"><Sparkles className="size-4 shrink-0" strokeWidth={2} />{p.credits_month.toLocaleString()} credits a month</li>
+                <li className="flex items-center gap-2"><Check className="size-4 shrink-0" strokeWidth={2.4} />Barter: {BARTER[p.key]}</li>
+                <li className="flex items-center gap-2"><Check className="size-4 shrink-0" strokeWidth={2.4} />Paid: any creator</li>
+              </ul>
+              {cur ? <span className="h-10" /> : (
+                <button type="button" onClick={async () => { try { const r = await ssApi.billing.checkoutPlan(p.key, annual ? 'annual' : 'monthly'); if (r.url && r.url !== '#') window.location.href = r.url; else ssToast('Checkout opens here') } catch (e) { ssToast(e instanceof Error ? e.message : 'Could not open checkout') } }}
+                  className="inline-flex h-10 items-center justify-center rounded-full bg-[var(--ink)] text-[14px] font-semibold text-[var(--bg)] transition-transform hover:scale-[1.02]">{b.plan.key && b.plans.some((x) => x.key === b.plan.key) ? 'Switch' : 'Choose'}</button>
+              )}
+            </div>
+          )
+        })}
       </div>
     </div>
   )

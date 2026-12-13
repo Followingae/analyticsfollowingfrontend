@@ -198,10 +198,12 @@ const briefOut = (b: any) => ({ brief: { id: b.id, title: b.answers?.campaign?.n
 /* ── Billing ──────────────────────────────────────────────────────────── */
 
 let cancelAtEnd = false
+const planList = (cur: string | null) => [['starter', 'Starter', 1500, 400], ['growth', 'Growth', 3500, 1200], ['pro', 'Pro', 7500, 3000]].map(([t, n, m, c]) => ({
+  tier: t, name: n, monthly_aed: m, annual_aed: (m as number) * 10, annual_monthly_aed: Math.round(((m as number) * 10) / 12), credits: c, current: t === cur }))
 const summary = () => MANAGED ? ({
   plan: { tier: 'managed', name: 'Managed', interval: null, status: 'active', price_aed: null, renews_at: '2027-03-31T00:00:00+00:00', cancel_at_period_end: false, legacy: false },
   credits: { balance, plan_allowance: 0, next_monthly_charge: 0, low: true },
-  usage_by_module: [], modules: modulesState(), plans: [],
+  usage_by_module: [], modules: modulesState(), plans: planList(null),
   topups: [{ id: 'topup_500', credits: 500, price_aed: 499 }, { id: 'topup_1500', credits: 1500, price_aed: 1299 }],
   payment_method: null, has_stripe_customer: false,
 }) : ({
@@ -211,8 +213,7 @@ const summary = () => MANAGED ? ({
   usage_by_module: [['account', 80, 1], ['mentions', 80, 1], ['competitors', 150, 1], ['planner', 100, 1], ['match', 40, 4], ['briefs', 20, 1]]
     .map(([m, cr, n]) => ({ module: m, label: LABELS[m as string], credits: cr, count: n })),
   modules: modulesState(),
-  plans: [['starter', 'Starter', 1500, 400], ['growth', 'Growth', 3500, 1200], ['pro', 'Pro', 7500, 3000]].map(([t, n, m, c]) => ({
-    tier: t, name: n, monthly_aed: m, annual_aed: (m as number) * 10, annual_monthly_aed: Math.round(((m as number) * 10) / 12), credits: c, current: t === 'growth' })),
+  plans: planList('growth'),
   topups: [{ id: 'topup_500', credits: 500, price_aed: 499 }, { id: 'topup_1500', credits: 1500, price_aed: 1299 }],
   payment_method: { brand: 'visa', last4: '4242', exp_month: 8, exp_year: 2028 }, has_stripe_customer: true,
 })
