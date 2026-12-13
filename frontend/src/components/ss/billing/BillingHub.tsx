@@ -208,7 +208,7 @@ function Invoices({ list, loading }: { list: HubInvoice[]; loading?: boolean }) 
       <Head icon={<FileText className="size-4" strokeWidth={1.75} />} title="Invoices" />
       {loading ? <div className="grid gap-2">{[0, 1, 2].map((i) => <div key={i} className="h-14 animate-pulse rounded-[16px] bg-[var(--stage)]" />)}</div>
         : !list.length ? <div className="grid h-[180px] place-items-center rounded-[20px] bg-[var(--stage)]"><FileText className="size-6 text-[var(--mute)]" strokeWidth={1.5} /></div> : (
-          <ul className="m-0 grid min-w-0 list-none gap-1 p-0">
+          <ul className="m-0 grid min-w-0 grid-cols-[minmax(0,1fr)] list-none gap-1 p-0">
             {list.slice(0, 5).map((v, i) => (
               <li key={v.key} className={cn('flex items-center gap-3 rounded-[18px] px-2 py-2.5', v.status !== 'paid' && 'bg-[#fff3ea] dark:bg-[#2a1e14]')}>
                 <span className="grid size-10 shrink-0 place-items-center rounded-full border border-[var(--line)] bg-[var(--bg)]"><FileText className="size-4" strokeWidth={1.75} /></span>
