@@ -39,3 +39,4 @@ export const AgentWaypoints = dynamic<ComponentProps<typeof ShT.AgentWaypoints>>
 export type { PillState } from './Ix'
 export type { WaypointsApi } from './Shaders'
 export { ssToast } from './toast'
+export { AiBadge } from './AiBadge'

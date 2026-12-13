@@ -38,22 +38,31 @@ export function resultLine(c: HireCreator): string {
 
 export function CreatorRow({ c, on, onToggle }: { c: HireCreator; on?: boolean; onToggle?: () => void }) {
   const can = !!c.profile_id && !!onToggle
+  const chips: string[] = []
+  if (c.views) chips.push(`${fmtNum(c.views)} views`)
+  if (c.vs_brand_posts && c.vs_brand_posts >= 1.1) chips.push(`${c.vs_brand_posts.toFixed(1)}x their own`)
+  if (c.mentions) chips.push(`${c.mentions} mention${c.mentions === 1 ? '' : 's'}`)
   return (
     <li>
       <button type="button" disabled={!can} aria-pressed={on} onClick={onToggle}
-        className={cn('grid w-full grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-3 rounded-[20px] border p-3 text-left transition-colors',
-          on ? 'border-[var(--ink)] bg-[var(--stage)]' : 'border-[var(--line)] bg-[var(--bg)]', can && 'hover:border-[var(--ink)]', !can && 'cursor-default')}>
-        <Avatar src={c.avatar_url} name={c.username} size={44} />
-        <span className="grid min-w-0 gap-0.5">
+        className={cn('group relative grid w-full grid-cols-[56px_minmax(0,1fr)_auto] items-center gap-3 rounded-[22px] border p-3 text-left transition-all duration-300',
+          on ? 'border-[var(--ink)] bg-[var(--lime2)]' : 'border-[var(--line)] bg-[var(--bg)]', can && 'hover:-translate-y-0.5 hover:border-[var(--ink)] hover:shadow-[0_18px_40px_-26px_rgba(0,0,0,.4)]', !can && 'cursor-default')}>
+        <span className="relative">
+          <Avatar src={c.avatar_url} name={c.username} size={56} className="ring-2 ring-[var(--bg)]" />
+          {!!c.worked_with?.length && <span className="absolute -bottom-1 -right-1 grid size-6 place-items-center rounded-full bg-[var(--ink)] text-[10px] font-bold text-[var(--bg)] ring-2 ring-[var(--bg)]">{c.worked_with.length}</span>}
+        </span>
+        <span className="grid min-w-0 gap-1">
           <b className="truncate text-[15px]">@{c.username}</b>
-          <span className="truncate text-[12px] text-[var(--mute)]">{c.followers ? `${fmtNum(c.followers)} followers` : 'Followers not read yet'}</span>
-          <span className="text-[13px] text-[var(--ink2)]">{resultLine(c)}</span>
-          {!c.profile_id && <span className="text-[12px] text-[var(--mute)]">Not in our network yet. Ask our team in your note and we bring them in.</span>}
+          <span className="flex flex-wrap gap-1">
+            {c.followers ? <span className="rounded-full bg-[var(--stage)] px-2 py-0.5 text-[11px] font-semibold text-[var(--ink2)]">{fmtNum(c.followers)}</span> : null}
+            {chips.map((x) => <span key={x} className="rounded-full bg-[var(--stage)] px-2 py-0.5 text-[11px] font-semibold text-[var(--ink2)]">{x}</span>)}
+            {!c.profile_id && <span className="rounded-full border border-dashed border-[var(--line2)] px-2 py-0.5 text-[11px] font-semibold text-[var(--mute)]">We bring them in</span>}
+          </span>
         </span>
         <span className="grid justify-items-end gap-1.5">
-          {c.price_from_label ? <span className="text-[12px] text-[var(--mute)]">from <Money label={c.price_from_label} className="text-[15px] font-bold text-[var(--ink)]" /></span>
-            : c.profile_id ? <span className="text-[12px] text-[var(--mute)]">Price on request</span> : null}
-          {can && <span className={cn('grid size-6 place-items-center rounded-full border', on ? 'border-[var(--ink)] bg-[var(--lime)]' : 'border-[var(--line)]')}>{on && <Check className="size-3.5 text-[#111]" />}</span>}
+          {c.price_from_label ? <Money label={c.price_from_label} className="text-[16px] font-bold text-[var(--ink)]" />
+            : c.profile_id ? <span className="text-[11px] font-semibold text-[var(--mute)]">On request</span> : null}
+          {can && <span className={cn('grid size-6 place-items-center rounded-full border transition-colors', on ? 'border-[var(--ink)] bg-[var(--lime)]' : 'border-[var(--line)] group-hover:border-[var(--ink)]')}>{on && <Check className="size-3.5 text-[#111]" />}</span>}
         </span>
       </button>
     </li>
@@ -103,8 +112,10 @@ export function HireSheet({ open, onOpenChange, title, line, creators, source, p
                 <b className="text-[var(--ink)]">{chosen.length} selected.</b>{' '}
                 {from ? <>From <Money label={Intl.NumberFormat('en').format(Math.round(from / 100))} className="font-bold text-[var(--ink)]" /> in total. </> : null}
               </span>
-              {!readOnly && <ActionButton label={`Get pricing for ${chosen.length}`} busyLabel="Adding" doneLabel="Added" tone="lime" resetAfter={0.8}
-                onAction={() => go().catch(() => ssToast('Could not add them. Try again.'))} />}
+              <button type="button" onClick={() => go().catch(() => ssToast('Could not add them. Try again.'))}
+                className="inline-flex h-12 items-center gap-2 rounded-full bg-[var(--lime)] px-6 text-[15px] font-bold text-[#111] shadow-[0_12px_30px_-14px_rgba(150,190,20,.9)] transition-transform hover:scale-[1.03] active:scale-[.98]">
+                Get pricing for {chosen.length}<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+              </button>
             </div>
           </footer>
         </div>

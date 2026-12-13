@@ -15,7 +15,7 @@ import { cn } from '@/lib/utils'
 import { Skeleton } from '@/components/ui/skeleton'
 import { compApi, compHref, type Brand, type CompetitorsExt } from '@/services/ssCompetitors'
 import type { Range } from '@/services/ssDepth'
-import { Segmented } from '../../mf'
+import { AiBadge, Segmented } from '../../mf'
 import { Block, Delta, ExportMenu, PostThumb, RangeControl, RangeSelect, useRange } from '../../depth/kit'
 import { StackedArea, fmtNum, usePalette, type Palette } from '../../depth/charts'
 import { Avatar, ErrorState, UpsellCard } from '../../ui'
@@ -36,36 +36,57 @@ const fmtMetric = (k: string, v: number | null | undefined) => v == null ? 'Not 
 
 export function CompetitorsOverview() {
   const [range, setRange] = useRange('90d')
-  const [tab, setTab] = React.useState<Tab>('What we found')
-  const q = useQuery({ queryKey: ['ss', 'v2', 'competitors', range], queryFn: () => compApi.ext(range), staleTime: 60_000 })
-  React.useEffect(() => { const t = new URLSearchParams(window.location.search).get('tab'); const m = TABS.find((x) => x.toLowerCase().replace(/ /g, '') === t); if (m) setTab(m) }, [])
-  const go = (t: Tab) => { setTab(t); const u = new URL(window.location.href); u.searchParams.set('tab', t.toLowerCase().replace(/ /g, '')); window.history.replaceState(null, '', u) }
+  const q = useQuery({ queryKey: ['ss', 'v2', 'competitors', range], queryFn: () => compApi.ext(range), staleTime: 60_000, placeholderData: (p) => p })
   if (q.isError) return <ErrorState error={q.error} onRetry={() => q.refetch()} />
   const d = q.data
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
-      <BrandStrip brands={d?.brands} />
-      <div className="sticky top-0 z-20 -mx-4 flex flex-wrap items-center gap-3 border-b border-[var(--line)] bg-[var(--bg)]/90 px-4 py-3 backdrop-blur sm:-mx-8 sm:px-8">
-        <div className="min-w-0 max-w-full flex-1"><Segmented options={[...TABS]} value={tab} onChange={(v: string) => go(v as Tab)} /></div>
-        <div className="ml-auto flex min-w-0 max-w-full items-center gap-2">
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="min-w-0 flex-1"><BrandStrip brands={d?.brands} /></div>
+        <div className="flex items-center gap-2">
           <RangeSelect value={range} onChange={setRange} />
           <ExportMenu filename={`competitors-report-${range}`} pdfPath={reportPath('competitors', range)} items={['PDF']} />
         </div>
       </div>
       {!d ? <div className="grid gap-4"><Skeleton className="h-[360px] rounded-[28px]" /><Skeleton className="h-[240px] rounded-[28px]" /></div> : (
-        <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
-          <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
-            {tab === 'What we found' && <CompetitorFindingsTab range={range} />}
-            {tab === 'Hire their creators' && <HireTheirCreatorsTab range={range} />}
-            {tab === 'Share of voice' && <Sov d={d} />}
-            {tab === 'Content' && <ContentTab d={d} />}
-            {tab === 'Creators' && <CreatorsTab d={d} range={range} />}
-            {tab === 'Head to head' && <H2HTab d={d} range={range} />}
-          </div>
+        <>
           <Feed d={d} />
-        </div>
+          <CompetitorFindingsTab range={range} />
+          <Sov d={d} />
+          <Compare d={d} />
+          <HireTheirCreatorsTab range={range} />
+        </>
       )}
     </div>
+  )
+}
+
+/** Side by side as bars: one tile per metric, each brand a bar, the best in lime. */
+function Compare({ d }: { d: CompetitorsExt }) {
+  const p = usePalette()
+  return (
+    <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      {d.compare.rows.map((r, ri) => {
+        const vals = d.brands.map((b) => ({ b, v: r.values[b.username] as number | null | undefined }))
+        const max = Math.max(1e-9, ...vals.map((x) => x.v ?? 0))
+        return (
+          <article key={r.metric} className="card grid content-start gap-3 p-4 animate-in fade-in slide-in-from-bottom-2 fill-mode-both" style={{ animationDelay: `${ri * 50}ms` }}>
+            <span className="text-[13px] font-semibold text-[var(--mute)]">{r.label}</span>
+            <ul className="grid gap-2">
+              {vals.map(({ b, v }) => (
+                <li key={b.username} className="grid grid-cols-[22px_minmax(0,1fr)_auto] items-center gap-2">
+                  <Avatar src={b.logo} name={b.username} size={22} className={b.is_you ? 'ring-2 ring-[var(--lime)]' : ''} />
+                  <span className="h-2 overflow-hidden rounded-full bg-[var(--stage)]">
+                    <span className="block h-full rounded-full transition-[width] duration-1000 ease-out" style={{ width: `${((v ?? 0) / max) * 100}%`, background: r.best === b.username ? p.lime : b.is_you ? p.ink : 'var(--line2)' }} />
+                  </span>
+                  <span className={cn('w-14 text-right text-[12px] tabular-nums', (r.best === b.username || b.is_you) && 'font-bold')}>{fmtMetric(r.metric, v)}</span>
+                </li>
+              ))}
+            </ul>
+          </article>
+        )
+      })}
+    </section>
   )
 }
 
@@ -101,9 +122,9 @@ function Sov({ d }: { d: CompetitorsExt }) {
   const leadB = d.brands.find((b) => b.username === lead?.username)
   return (
     <>
-      <Block title="Share of voice" line="Creator posts tagging each brand over time, and each brand's share now">
+      <Block title="Share of voice">
         <div className="grid items-center gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-          <StackedArea rows={rows} keys={d.brands.map((b) => ({ key: b.username, label: name(b), color: brandColor(d.brands, b.username, p) }))} height={260} pct={false} />
+          <StackedArea rows={rows} keys={d.brands.map((b) => ({ key: b.username, label: name(b), color: brandColor(d.brands, b.username, p) }))} height={340} pct={false} />
           <ul className="grid gap-3">
             {now.map((x, i) => {
               const b = d.brands.find((y) => y.username === x.username)
@@ -122,11 +143,6 @@ function Sov({ d }: { d: CompetitorsExt }) {
           </ul>
         </div>
       </Block>
-      {you && lead && !lead.is_you && (
-        <UpsellCard moment="competitor_gap" eyebrow="The gap" icon="chart"
-          title={`${name(leadB)} gets ${lead.creator_posts} creator posts to your ${you.creator_posts}. Close the gap?`}
-          line="We book the same kind of creators for you, through Following." cta="Book their creators with us" doneLabel="We will call you" payload={{ rival: lead.username }} />
-      )}
     </>
   )
 }
@@ -267,34 +283,33 @@ function H2HTab({ d, range }: { d: CompetitorsExt; range: Range }) {
 
 const FEED_ICON = { new_creators: Users, cadence: TrendingUp, viral_post: Flame, format: Repeat, campaign: Sparkles }
 
-/** The week's changes, six at a time so the column never outruns the page; "See all" opens the rest. */
+/** The week's changes: one slim strip, three at a time, the rest a tap away. */
 function Feed({ d }: { d: CompetitorsExt }) {
   const router = useRouter()
   const [all, setAll] = React.useState(false)
-  const shown = all ? d.feed : d.feed.slice(0, 6)
+  if (!d.feed.length) return null
+  const shown = all ? d.feed : d.feed.slice(0, 3)
   return (
-    <aside className="card grid content-start gap-4 p-5 xl:sticky xl:top-20">
-      <div><h3 className="text-[17px] font-bold">This week</h3><p className="text-[12px] text-[var(--mute)]">What moved, against the week before</p></div>
-      {!d.feed.length ? <p className="text-[13px] text-[var(--mute)]">A quiet week: no rival changed pace, format or creators.</p> : (
-        <ol className="relative grid gap-4 before:absolute before:bottom-2 before:left-[15px] before:top-2 before:w-px before:bg-[var(--line)]">
-          {shown.map((f, i) => {
-            const I = FEED_ICON[f.kind] || Sparkles; const b = d.brands.find((x) => x.username === f.handle)
-            return (
-              <li key={i} className="relative grid grid-cols-[32px_minmax(0,1fr)] gap-3 animate-in fade-in slide-in-from-bottom-1 fill-mode-both" style={{ animationDelay: `${i * 90}ms` }}>
-                <span className="z-[1] grid size-8 place-items-center rounded-full bg-[var(--ink)] text-[var(--bg)]"><I className="size-4" /></span>
-                <button type="button" onClick={() => router.push(compHref(f.handle) + (f.kind === 'new_creators' ? '?tab=creators' : f.kind === 'campaign' ? '?tab=campaigns' : '?tab=content'))} className="text-left">
-                  <span className="flex items-center gap-1.5 text-[11px] font-semibold text-[var(--mute)]"><Avatar src={b?.logo} name={f.handle} size={16} />{new Date(f.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>
-                  <span className="block text-[14px] font-semibold leading-snug hover:underline">{f.text.replace(/\d{4}-\d{2}-\d{2}/g, (x) => new Date(`${x}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }))}</span>
-                </button>
-              </li>
-            )
-          })}
-        </ol>
-      )}
-      {d.feed.length > 6 && (
-        <button type="button" onClick={() => setAll((x) => !x)} className="justify-self-start text-[13px] font-semibold text-[var(--mute)] hover:text-[var(--ink)]">
-          {all ? 'Show fewer' : `See all ${d.feed.length}`}</button>
-      )}
-    </aside>
+    <section className="card grid gap-3 p-4">
+      <div className="flex items-center gap-3"><AiBadge label="This week" /><span className="flex-1" />
+        {d.feed.length > 3 && <button type="button" onClick={() => setAll((x) => !x)} className="text-[13px] font-semibold text-[var(--mute)] hover:text-[var(--ink)]">{all ? 'Less' : `All ${d.feed.length}`}</button>}
+      </div>
+      <ol className="grid gap-2 md:grid-cols-3">
+        {shown.map((f, i) => {
+          const I = FEED_ICON[f.kind] || Sparkles; const b = d.brands.find((x) => x.username === f.handle)
+          return (
+            <li key={i} className="animate-in fade-in slide-in-from-bottom-1 fill-mode-both" style={{ animationDelay: `${i * 70}ms` }}>
+              <button type="button" onClick={() => router.push(compHref(f.handle) + (f.kind === 'new_creators' ? '?tab=creators' : f.kind === 'campaign' ? '?tab=campaigns' : '?tab=content'))}
+                className="group grid h-full w-full grid-cols-[36px_minmax(0,1fr)] items-center gap-3 rounded-[18px] bg-[var(--stage)] p-3 text-left transition-all duration-300 hover:-translate-y-0.5 hover:bg-[var(--lime2)]">
+                <span className="relative"><Avatar src={b?.logo} name={f.handle} size={36} />
+                  <span className="absolute -bottom-1 -right-1 grid size-5 place-items-center rounded-full bg-[var(--ink)] text-[var(--bg)] ring-2 ring-[var(--stage)]"><I className="size-3" /></span></span>
+                <span className="min-w-0"><span className="block text-[11px] font-semibold text-[var(--mute)]">{new Date(f.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>
+                  <span className="line-clamp-2 text-[13px] font-semibold leading-snug">{f.text.replace(/\d{4}-\d{2}-\d{2}/g, (x) => new Date(`${x}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }))}</span></span>
+              </button>
+            </li>
+          )
+        })}
+      </ol>
+    </section>
   )
 }

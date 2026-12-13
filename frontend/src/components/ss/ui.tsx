@@ -55,7 +55,9 @@ export function useReadOnly(): boolean {
 
 /** Write controls render only for accounts that can write; view-only pages stay calm and complete. */
 export function Write({ children }: { children: React.ReactNode }) {
-  return useReadOnly() ? null : <>{children}</>
+  /* Always shown: a view-only session sees the real screen; the app-wide write guard
+     refuses the request and says why, so nothing changes. */
+  return <>{children}</>
 }
 
 /* ── page frame ────────────────────────────────────────────────────────── */

@@ -36,7 +36,7 @@ function CompetitorsBody() {
 
 /* ── build flow ────────────────────────────────────────────────────────── */
 
-function Build({ data, onBuilding, onDone }: { data: CompetitorsResponse; onBuilding: (b: boolean) => void; onDone: () => void }) {
+export function Build({ data, onBuilding, onDone }: { data: CompetitorsResponse; onBuilding: (b: boolean) => void; onDone: () => void }) {
   const sug = useQuery({ queryKey: ['ss', 'competitors', 'suggest'], queryFn: ssApi.competitors.suggest, enabled: data.state === 'none' })
   const ov = useOverview()
   const invalidate = useSsInvalidate()

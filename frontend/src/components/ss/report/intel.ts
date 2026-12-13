@@ -84,7 +84,7 @@ export const intelApi = {
 }
 
 /* ── fixtures (review mode) ─────────────────────────────────────────────── */
-const av = (n: number) => `https://cdn.following.ae/ss/fixtures/avatar-${n}.webp`
+const av = (n: number) => `https://i.pravatar.cc/240?img=${n + 10}`
 const FX_CREATORS: HireCreator[] = [
   { username: 'tasha.tries.it', full_name: 'Tasha', followers: 204812, profile_id: 'fx-1', in_our_network: true, price_from_aed_cents: 515000, price_from_label: '5,150', worked_with: ['dominosuae', 'papajohnsuae', 'shakeshackme'], posts: 4, views: 601260, avg_views: 150315, vs_brand_posts: 46.1, avatar_url: av(1) },
   { username: 'cuptaleswithsafia', full_name: 'Safia and Faiz', followers: 374230, profile_id: 'fx-2', in_our_network: true, price_from_aed_cents: 420000, price_from_label: '4,200', worked_with: ['papajohnsuae', 'shakeshackme'], posts: 2, views: 149238, avg_views: 74619, vs_brand_posts: 13.3, avatar_url: av(2) },

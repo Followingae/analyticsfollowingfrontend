@@ -42,10 +42,9 @@ export function CompetitorFindingsTab({ range, data }: { range: Range; data?: Co
           </button>
         ))}
       </div>
-      {r && <p className="text-[14px] text-[var(--mute)]">{fmtNum(r.followers)} followers. {r.posts} posts and {r.creator_posts} creator posts in this period.</p>}
       <IntelFindings findings={list} creators={d.creators} source="competitor" />
       {r && r.best_posts.length > 0 && (
-        <Block title="Their best posts" line="Ranked by engagement in this period">
+        <Block title="Their best posts">
           <div className="grid grid-cols-3 gap-3">
             {r.best_posts.map((p) => (
               <a key={p.shortcode} href={p.url || `https://www.instagram.com/p/${p.shortcode}/`} target="_blank" rel="noreferrer" className="grid gap-2">
@@ -75,7 +74,7 @@ export function HireTheirCreatorsTab({ range, data }: { range: Range; data?: Com
   const chosen = d.creators.filter((c) => c.profile_id && picked.has(c.profile_id))
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
-      <Block title="Hire their creators" line="Creators who already posted for your rivals, with what those posts did. Pick the ones you want and get pricing."
+      <Block title="Hire their creators"
         right={<HireButton label={chosen.length ? `Get pricing for ${chosen.length}` : 'Get pricing'} onClick={() => setOpen(true)} />}>
         <div className="mb-4 flex flex-wrap gap-2">
           {['all', ...d.per_rival.map((r) => r.username)].map((u) => (
@@ -85,14 +84,17 @@ export function HireTheirCreatorsTab({ range, data }: { range: Range; data?: Com
             </button>
           ))}
         </div>
-        <ul className="grid gap-2.5 lg:grid-cols-2">
+        <ul className="grid gap-2.5 md:grid-cols-2 xl:grid-cols-3">
           {rows.map((c) => <CreatorRow key={c.username} c={c} on={!!c.profile_id && picked.has(c.profile_id)} onToggle={c.profile_id ? () => toggle(c.profile_id!) : undefined} />)}
         </ul>
       </Block>
-      <Block title="Creators like theirs" line="From our network: same category and audience, not yet working with your rivals."
-        right={<HireButton label="Show creators like theirs" onClick={() => setLike(true)} />}><span /></Block>
+      <button type="button" onClick={() => setLike(true)} className="group flex items-center gap-3 rounded-[22px] border border-dashed border-[var(--line2)] p-4 text-left transition-colors hover:border-[var(--ink)]">
+        <span className="flex -space-x-2">{d.creators.slice(0, 3).map((c) => <Avatar key={c.username} src={c.avatar_url} name={c.username} size={32} className="ring-2 ring-[var(--bg)] grayscale" />)}</span>
+        <b className="flex-1 text-[14px]">Creators like theirs, from our network</b>
+        <span className="text-[13px] font-semibold text-[var(--mute)] transition-transform group-hover:translate-x-1">Show →</span>
+      </button>
       <HireSheet open={open} onOpenChange={setOpen} title={chosen.length ? `Get pricing for ${chosen.length} creators` : 'Their creators'}
-        line="They already know your category. We confirm availability and prices within one working day."
+        line=""
         creators={chosen.length ? chosen : d.creators} source="competitor" preselect={chosen.map((c) => c.username)} />
       <ShortlistSheet open={like} onOpenChange={setLike} need={{ need: 'Creators like the ones my rivals hire', exclude: d.creators.map((c) => c.username), count: 8 }} />
     </div>
