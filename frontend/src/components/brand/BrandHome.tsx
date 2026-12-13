@@ -38,12 +38,12 @@ import { OpenQuotesCard } from '@/components/brand/OpenQuotesCard'
 import { useViewOnly } from '@/lib/viewOnly'
 import { useReviewCount } from '@/components/brand/review/ReviewQueue'
 import { brandReviewApi } from '@/services/brandReviewApi'
-import { useIntel, intelHeroes, INTEL_SAMPLE, IntelBento, isFirstRun, HOVER_TILE, spot } from '@/components/brand/HomeIntel'
+import { useIntel, intelHeroes, INTEL_SAMPLE, IntelBento, isFirstRun, HOVER_TILE, spot, CreditsHero } from '@/components/brand/HomeIntel'
 
 type Waiting = { id: string; title: string; cover?: string | null; quote: boolean; creators?: number | null }
 type Hero = { icon: typeof Users; title: string; line: string; cta: string; href: string; cover?: string | null
               stats?: { value: string; label: string }[]; soon?: string }
-type Scene = 'quote' | 'content' | 'report' | 'live' | 'quiet' | 'multi' | 'mentions' | 'plan' | 'insight' | 'intel'
+type Scene = 'quote' | 'content' | 'report' | 'live' | 'quiet' | 'multi' | 'mentions' | 'plan' | 'insight' | 'intel' | 'store'
 const WAITING = ['sent', 'in_review', 'more_requested']
 const DASH = '–'
 const RECENT_DAYS = 30
@@ -81,7 +81,7 @@ export function BrandHome() {
 
   useEffect(() => {
     const s = new URLSearchParams(window.location.search).get('scene')
-    if (s && ['quote', 'content', 'report', 'live', 'quiet', 'multi', 'mentions', 'plan', 'insight', 'intel'].includes(s)) setScene(s as Scene)
+    if (s && ['quote', 'content', 'report', 'live', 'quiet', 'multi', 'mentions', 'plan', 'insight', 'intel', 'store'].includes(s)) setScene(s as Scene)
 
     brandProposalViewApi.listProposals({ limit: 50 })
       .then(r => {
@@ -158,7 +158,7 @@ export function BrandHome() {
   const real: Hero[] | null = !ready ? null : pendingList.length ? pendingList.slice(0, 3) : [QUIET]
 
   /* Review-only samples, one per state. Never shown without ?home=new&scene=. */
-  const SAMPLE: Record<Exclude<Scene, 'multi' | 'intel'>, Hero> = {
+  const SAMPLE: Record<Exclude<Scene, 'multi' | 'intel' | 'store'>, Hero> = {
     ...INTEL_SAMPLE,
     quote: { icon: FileText, title: 'Your quote is ready', line: 'Ramadan 2027 · 14 creators', cta: 'Review', href: '/proposals' },
     content: { icon: PlayCircle, title: '6 to approve', line: 'Summer Launch 2026', cta: 'Review content', href: '/campaigns' },
@@ -168,9 +168,14 @@ export function BrandHome() {
             href: '/campaigns', stats: [{ value: '12', label: 'creators' }, { value: '21', label: 'posts so far' }, { value: '860K', label: 'reach' }] },
     quiet: { icon: Sparkles, title: "You're all caught up", line: 'Post a brief and UAE creators send you their quotes.', cta: 'Post a brief', href: '/inflink/new', soon: 'Discover, coming soon' },
   }
-  const heroes: Hero[] | null = scene === 'multi' ? [SAMPLE.quote, SAMPLE.content, SAMPLE.mentions]
+  /* No credits for anything they have off: the main card sells credits instead of saying all caught up. */
+  const bal = intel.ov?.credits.balance
+  const offMods = (intel.ov?.modules || []).filter((m) => m.status === 'off')
+  const cheapest = Math.min(...offMods.map((m) => m.monthly_credits || m.unit_credits || 999), 999)
+  const store = !viewer && (scene === 'store' || (!scene && bal != null && offMods.length > 0 && bal < cheapest && (!real || real[0] === QUIET)))
+  const heroes: Hero[] | null = scene === 'store' ? [QUIET] : scene === 'multi' ? [SAMPLE.quote, SAMPLE.content, SAMPLE.mentions]
     : scene === 'intel' ? [SAMPLE.mentions, SAMPLE.plan, SAMPLE.insight]
-    : scene ? [SAMPLE[scene]] : real
+    : scene ? [SAMPLE[scene as Exclude<Scene, 'multi' | 'intel' | 'store'>]] : real
   const firstRun = !viewer && !scene && isFirstRun(intel)
   const quietOnly = !!heroes && heroes.length === 1 && !!heroes[0].soon
 
@@ -198,8 +203,8 @@ export function BrandHome() {
         {firstRun ? null : (
           <div className="flex min-h-[300px] flex-col gap-3 md:col-span-2 lg:row-span-2 lg:min-h-0">
             {!heroes ? <div className="flex-1 animate-pulse rounded-[24px] bg-muted/60" /> : <>
-              <HeroCard hero={heroes[0]} size="md" className="min-h-0 flex-1" />
-              {heroes.length > 1 && (
+              {store ? <CreditsHero i={intel} className="min-h-0 flex-1" /> : <HeroCard hero={heroes[0]} size="md" className="min-h-0 flex-1" />}
+              {!store && heroes.length > 1 && (
                 <div className={cn('grid gap-3', heroes.length > 2 && 'sm:grid-cols-2')}>
                   {heroes.slice(1).map((h, n) => <AlsoCard key={n} hero={h} />)}
                 </div>

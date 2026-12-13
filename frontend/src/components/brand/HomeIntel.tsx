@@ -177,7 +177,15 @@ function tiles(i: Intel): TileState[] {
     out.push({ key: k, value: off(k) ? 'Off' : b == null ? '' : drafts ? `${drafts} draft${drafts === 1 ? '' : 's'}` : b.length ? `${b.length} brief${b.length === 1 ? '' : 's'}` : 'None yet',
       action: off(k) ? turnOnLabel(mod(k), k) : b?.length ? 'Open briefs' : 'Write a brief', href: '/briefs', off: off(k), urgency: drafts ? 2 : 0 })
   }
-  for (const t of out) if (t.off) t.urgency = -1
+  /* An off module says what stands in its way: the Instagram link first, then credits. */
+  const linked = i.status?.state === 'ready' || i.status?.state === 'reading'
+  const bal = ov.credits.balance
+  for (const t of out) {
+    if (!t.off) continue
+    t.urgency = -1
+    if (NEEDS[t.key] && !linked) { t.value = 'Needs your Instagram'; t.action = 'Connect it free'; t.href = '/intelligence' }
+    else if (t.key !== 'account' && bal < (PRICE[t.key]?.first ?? 0)) { t.action = `Top up to turn on`; t.href = '/billing' }
+  }
   return out
 }
 
@@ -579,6 +587,106 @@ function PitchTile({ i, className }: { i: Intel; className?: string }) {
         <div>
           <ActionButton label={card.cta} busyLabel="Sending" doneLabel="Sent" resetAfter={0} 
             onAction={async () => { await ssApi.upsell(moment, { from: 'home' }); setSent(true) }} />
+        </div>
+      )}
+    </article>
+  )
+}
+
+/* ── no credits: the main card sells credits and shows what each pack turns on ── */
+
+/** First charge per module, and what it costs after. Server prices win where it sends them. */
+const PRICE: Record<ModuleKey, { first: number; unit: string }> = {
+  account: { first: 0, unit: 'first report free' },
+  mentions: { first: 80, unit: 'a month' },
+  competitors: { first: 150, unit: 'then 100 a month' },
+  planner: { first: 40, unit: 'a plan' },
+  match: { first: 10, unit: 'a search' },
+  briefs: { first: 20, unit: 'a draft' },
+}
+/** Mentions and Competitors read the brand's own Instagram, linked in Account Intelligence. */
+const NEEDS: Partial<Record<ModuleKey, ModuleKey>> = { mentions: 'account', competitors: 'account' }
+const MONTHLY = new Set<ModuleKey>(['account', 'mentions', 'competitors'])
+const ORDER_KEYS: ModuleKey[] = ['account', 'mentions', 'competitors', 'planner', 'match', 'briefs']
+const PACKS = [{ key: 'topup_500', credits: 500, price_cents: 49900 }, { key: 'topup_1500', credits: 1500, price_cents: 129900 }]
+
+export function CreditsHero({ i, className }: { i: Intel; className?: string }) {
+  const { view_only } = useViewOnly()
+  const bill = useQuery({ queryKey: ['ss', 'billing'], queryFn: ssApi.billing.get, staleTime: 300_000, retry: 0 })
+  const packs = (bill.data?.topups?.length ? bill.data.topups : PACKS).slice(0, 2)
+  const [pick, setPick] = React.useState(1)
+  const pack = packs[Math.min(pick, packs.length - 1)]
+  const balance = i.ov?.credits.balance ?? 0
+  const linked = i.status?.state === 'ready' || i.status?.state === 'reading'
+  const mod = (k: ModuleKey) => i.ov?.modules.find((m) => m.key === k)
+  const first = (k: ModuleKey) => (k === 'competitors' ? PRICE[k].first : mod(k)?.monthly_credits || mod(k)?.unit_credits || PRICE[k].first)
+  /* What the chosen pack turns on, cheapest first, until it runs out. */
+  let left = balance + (pack?.credits || 0)
+  const covers = new Set<ModuleKey>()
+  for (const k of [...ORDER_KEYS].sort((a, b) => first(a) - first(b))) {
+    if (MONTHLY.has(k) && mod(k)?.status === 'on' && k !== 'account') continue
+    if (first(k) <= left) { covers.add(k); left -= first(k) }
+  }
+  const aed = (c: number) => `⃃${Math.round(c / 100).toLocaleString()}`
+  return (
+    <article onMouseMove={spot} className={cn(HOVER_TILE, 'relative isolate flex flex-col gap-5 overflow-hidden p-5 sm:p-6', className)}>
+      <div className="flex items-end justify-between gap-4">
+        <div className="flex items-baseline gap-2">
+          <span className="text-[56px] font-semibold leading-none tracking-[-0.05em] tabular-nums">{balance.toLocaleString()}</span>
+          <span className="text-[15px] font-medium text-muted-foreground">credits</span>
+        </div>
+        <Link href="/billing" className="text-[13px] font-semibold text-muted-foreground hover:text-foreground">Billing</Link>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3">
+        {packs.map((p, n) => {
+          const on = p.key === pack?.key
+          return (
+            <button key={p.key} type="button" onClick={() => setPick(n)} aria-pressed={on}
+              className={cn('relative grid gap-1 rounded-[20px] border p-4 text-left transition-all duration-300 hover:-translate-y-0.5',
+                on ? 'border-foreground bg-[var(--lime2,#f3fbd0)] dark:bg-[#2a3112]' : 'bg-background hover:border-foreground/30')}>
+              {n === packs.length - 1 && packs.length > 1 && <span className={cn('absolute right-3 top-3 rounded-full px-2 py-0.5 text-[11px] font-bold', LIME)}>Best value</span>}
+              <span className="text-[28px] font-semibold leading-none tracking-[-0.03em] tabular-nums">{p.credits.toLocaleString()}</span>
+              <span className="text-[13px] text-muted-foreground">{aed(p.price_cents)}</span>
+            </button>
+          )
+        })}
+      </div>
+
+      {/* The map: what this pack turns on. Mentions and Competitors hang off Account Intelligence. */}
+      <ul className="grid content-start gap-2 sm:grid-cols-2">
+        {ORDER_KEYS.map((k, n) => {
+          const Icon = ICON[k]
+          const isOn = MONTHLY.has(k) && mod(k)?.status === 'on' && k !== 'account'
+          const free = k === 'account'
+          const ok = isOn || free || covers.has(k)
+          const need = NEEDS[k]
+          return (
+            <li key={k} style={{ animationDelay: `${n * 60}ms` }}
+              className={cn('flex min-w-0 items-center gap-3 rounded-[16px] border p-2.5 pr-3 transition-all duration-500 animate-in fade-in slide-in-from-bottom-1 fill-mode-both',
+                ok ? 'bg-background' : 'border-dashed bg-transparent opacity-60', k === 'account' && 'sm:col-span-2', need && 'ml-5')}>
+              <span className={cn('relative inline-flex size-8 shrink-0 items-center justify-center rounded-full transition-colors', ok ? LIME : 'bg-muted text-muted-foreground')}>
+                <Icon className="size-4" strokeWidth={1.75} />
+                {need && <span className="absolute -left-[22px] -top-[30px] h-[46px] w-3 rounded-bl-[10px] border-b border-l border-foreground/25" aria-hidden />}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[13px] font-semibold">{moduleInfo(k).title}</span>
+                <span className="block truncate text-[12px] text-muted-foreground">
+                  {free ? (linked ? 'Connected' : 'First report free') : isOn ? 'On' : `${first(k)} · ${PRICE[k].unit}`}
+                </span>
+              </span>
+              {need && !linked ? <Lock className="size-3.5 shrink-0 text-muted-foreground" strokeWidth={2} aria-label="Needs Account Intelligence" />
+                : ok ? <Check className="size-4 shrink-0" strokeWidth={2.4} /> : null}
+            </li>
+          )
+        })}
+      </ul>
+
+      {!view_only && pack && (
+        <div className="mt-auto flex flex-wrap items-center gap-3">
+          <ActionButton tone="lime" label={`Top up ${pack.credits.toLocaleString()}, ${aed(pack.price_cents)}`} busyLabel="Opening checkout" doneLabel="Opening" resetAfter={3}
+            onAction={async () => { const r = await ssApi.billing.topup(pack.key); if (r.url && r.url !== '#') window.location.href = r.url }} />
+          {!linked && <Link href="/intelligence" className="text-[13px] font-semibold text-muted-foreground hover:text-foreground">Connect Instagram free</Link>}
         </div>
       )}
     </article>

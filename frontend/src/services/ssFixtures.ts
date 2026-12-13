@@ -25,6 +25,10 @@ const subs: Record<string, { status: string; renews_at: string | null }> = {
   competitors: { status: 'off', renews_at: null },
 }
 
+/* Review: ?scene=store is a brand with no credits and only the free report on. */
+if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('scene') === 'store') {
+  balance = 0; subs.mentions.status = 'off'; subs.mentions.renews_at = null; subs.competitors.status = 'off'; subs.competitors.renews_at = null
+}
 function modulesState(): any[] {
   return Object.keys(LABELS).map((key) => {
     const monthly = key in subs
@@ -105,6 +109,7 @@ const mentionItems = MENTIONERS.map((u, i) => ({
 const RIVALS = [['dominos.uae.demo', "Domino's"], ['papajohns.uae.demo', 'Papa Johns'], ['shakeshack.demo', 'Shake Shack']]
 let compSet: any = SCENE === 'compnone' || SCENE === 'firstrun' ? null : { id: 'cs1', status: 'ready', built_at: '2026-12-04T08:00:00Z', next_refresh_at: '2026-12-17T00:00:00+00:00', steps: [], error: null }
 if (compSet) subs.competitors.status = 'on'
+if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('scene') === 'store') { compSet = null; subs.competitors.status = 'off' }
 const steps = (active: string | null) => [['profiles', 'Reading rival profiles'], ['posts', 'Reading their posts'],
   ['creators', 'Finding the creators who post for them'], ['share', 'Working out share of voice']].map(([key, label], i, all) => {
   const ai = active ? all.findIndex((x) => x[0] === active) : all.length
