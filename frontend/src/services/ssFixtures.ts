@@ -25,7 +25,7 @@ const subs: Record<string, { status: string; renews_at: string | null }> = {
   competitors: { status: 'off', renews_at: null },
 }
 
-/* Review: ?scene=store is a brand with no credits and only the free report on. */
+/* Review: ?scene=store is a brand with no credits and only Account Intelligence on. */
 if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('scene') === 'store') {
   balance = 0; subs.mentions.status = 'off'; subs.mentions.renews_at = null; subs.competitors.status = 'off'; subs.competitors.renews_at = null
 }

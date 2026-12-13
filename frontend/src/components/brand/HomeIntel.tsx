@@ -183,7 +183,7 @@ function tiles(i: Intel): TileState[] {
   for (const t of out) {
     if (!t.off) continue
     t.urgency = -1
-    if (NEEDS[t.key] && !linked) { t.value = 'Needs your Instagram'; t.action = 'Connect it free'; t.href = '/intelligence' }
+    if (NEEDS[t.key] && !linked) { t.value = 'Needs Account Intelligence'; t.action = 'Turn on Account first'; t.href = '/intelligence' }
     else if (t.key !== 'account' && bal < (PRICE[t.key]?.first ?? 0)) { t.action = `Top up to turn on`; t.href = '/billing' }
   }
   return out
@@ -208,7 +208,7 @@ const SPAN: Record<ModuleKey, string> = {
   mentions: '', competitors: '', match: '', briefs: '',
 }
 
-/** Nothing read yet: Account is on (its first report is free) and Instagram is not connected, or is being read. */
+/** Nothing read yet: Account is on and Instagram is not connected, or is being read. */
 export function isFirstRun(i: Intel) {
   const acct = i.ov?.modules.find((m) => m.key === 'account')
   return !!acct && acct.status !== 'off' && !!i.status && i.status.state !== 'ready'
@@ -305,7 +305,7 @@ function FirstRun({ i, readOnly }: { i: Intel; readOnly: boolean }) {
   const reading = s.state === 'reading'
   const steps = [
     { icon: AtSign, label: 'Connect your Instagram', line: 'Your public handle, nothing else', state: s.state === 'none' || s.state === 'failed' ? 'now' : 'done' },
-    { icon: BarChart3, label: 'Your first report, free', line: reading ? 'Reading your posts now' : 'A few minutes after you connect', state: reading ? 'now' : 'todo' },
+    { icon: BarChart3, label: 'Your first report', line: reading ? 'Reading your posts now' : 'A few minutes after you connect', state: reading ? 'now' : 'todo' },
     { icon: Sparkles, label: 'Try a module', line: 'Mentions, competitors, a plan or a creator search', state: 'todo' },
   ] as const
   return (
@@ -314,7 +314,7 @@ function FirstRun({ i, readOnly }: { i: Intel; readOnly: boolean }) {
         <span className="flex flex-col gap-1.5">
           <span className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">Start here</span>
           <span className="text-[28px] font-medium leading-[1.1] tracking-[-0.03em] sm:text-[38px]">
-            {reading ? 'Your first report is on its way' : 'Start with a free report on your own Instagram'}</span>
+            {reading ? 'Your first report is on its way' : 'Start with a report on your own Instagram'}</span>
           <span className="max-w-lg text-[14px] text-muted-foreground">
             {reading ? 'We are reading your posts. This page updates by itself when the report is ready.'
               : 'What lifts your reach, your best hour and day, and the format that works for you. It unlocks every module.'}</span>
@@ -350,7 +350,7 @@ function FirstRun({ i, readOnly }: { i: Intel; readOnly: boolean }) {
           <span className="flex flex-wrap gap-1.5">{LOCKED.map((k) => { const I = ICON[k]; return (
             <span key={k} title={moduleInfo(k).title} className="inline-flex size-9 items-center justify-center rounded-full bg-muted text-muted-foreground"><I className="size-4" strokeWidth={1.9} /></span>) })}</span>
         </div>
-        <span className="text-[12px] leading-snug text-muted-foreground">Free, about three minutes. Read-only: we never post for you.</span>
+        <span className="text-[12px] leading-snug text-muted-foreground">About three minutes. Read-only: we never post for you.</span>
       </article>
 
       <div className="grid gap-4 sm:grid-cols-2 md:col-span-2 lg:col-span-4 lg:grid-cols-5">
@@ -606,7 +606,7 @@ function PitchTile({ i, className }: { i: Intel; className?: string }) {
 
 /** First charge per module, and what it costs after. Server prices win where it sends them. */
 const PRICE: Record<ModuleKey, { first: number; unit: string }> = {
-  account: { first: 0, unit: 'first report free' },
+  account: { first: 80, unit: 'a month' },
   mentions: { first: 80, unit: 'a month' },
   competitors: { first: 150, unit: 'then 100 a month' },
   planner: { first: 40, unit: 'a plan' },
@@ -714,14 +714,14 @@ function TopUpPanel({ i, onClose }: { i: Intel; onClose: () => void }) {
                     </span>
                   </span>
                   <span className="line-clamp-2 text-[11px] font-semibold leading-tight">{moduleInfo(k).title}</span>
-                  <span className="text-[11px] tabular-nums text-muted-foreground">{k === 'account' ? 'Free' : isOn ? 'On' : first(k)}</span>
+                  <span className="text-[11px] tabular-nums text-muted-foreground">{isOn ? 'On' : first(k)}</span>
                 </div>
               )
             })}
           </div>
           {!linked && (
             <Link href="/intelligence" onClick={onClose} className="flex items-center gap-2 rounded-[16px] bg-muted/60 px-3 py-2.5 text-[13px] font-semibold transition-colors hover:bg-muted">
-              <Lock className="size-3.5" strokeWidth={2} />Mentions and Competitors read your Instagram. Connect it free.<ArrowRight className="ml-auto size-4" strokeWidth={2} />
+              <Lock className="size-3.5" strokeWidth={2} />Mentions and Competitors read your Instagram through Account Intelligence.<ArrowRight className="ml-auto size-4" strokeWidth={2} />
             </Link>
           )}
           {!view_only && pack && (

@@ -71,7 +71,7 @@ export const MODULES: ModuleInfo[] = [
   { key: 'account', n: '01', title: 'Account Intelligence', short: 'Account', href: '/intelligence', icon: 'spark', monthly: true,
     line: 'Connect once. We tell you what actually lifts your reach.',
     does: ['Reads your public Instagram posts', 'Three headline insights in plain words', 'Your best hour and day, format mix and top posts'],
-    cost: ['First report free', '80 credits a month'] },
+    cost: ['80 credits a month'] },
   { key: 'mentions', n: '02', title: 'Free mentions', short: 'Mentions', href: '/mentions', icon: 'heart', monthly: true,
     line: 'Creators who posted about you without being paid. We catch every one.',
     does: ['Every post that tags you, each week', 'What those posts would have cost you', 'Ask to reuse a post, or invite them to a campaign'],

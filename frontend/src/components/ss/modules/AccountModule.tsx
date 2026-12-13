@@ -43,7 +43,7 @@ function Welcome() {
         <div className="flex items-center gap-4 rounded-[22px] bg-[var(--lime)] p-5">
           <span className="grid size-11 flex-none place-items-center rounded-xl bg-[var(--bg)]"><Icon name="spark" /></span>
           <div>
-            <div className="text-[16px] font-semibold">Welcome. Connect your Instagram for your free first report.</div>
+            <div className="text-[16px] font-semibold">Welcome. Connect your Instagram for your first report.</div>
             <div className="text-[14px] text-[var(--ink2)]">It takes about 30 seconds to start and a few minutes to read your posts.</div>
           </div>
         </div>
@@ -170,7 +170,7 @@ export function ConnectCard({ status, onChanged }: { status: AccountStatus; onCh
           </>
         ) : null}
         {connected && <StatusPill state={pillState} total={total} left={left} onRetry={() => onChanged()} />}
-        <p className="text-[13px] text-[var(--mute)]">Read-only, from your public profile. We never post. First report free.</p>
+        <p className="text-[13px] text-[var(--mute)]">Read-only, from your public profile. We never post.</p>
       </div>
     </AuroraBorder>
   )
