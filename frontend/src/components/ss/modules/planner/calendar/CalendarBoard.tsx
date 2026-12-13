@@ -141,7 +141,7 @@ function Stat({ icon: I, n, label }: { icon: typeof Camera; n: string; label: st
   return (
     <div className="grid min-w-0 gap-1">
       <I className="size-4 text-[var(--mute)]" aria-hidden="true" />
-      <span className={cn("disp font-extrabold leading-tight", n.length > 8 ? "text-[16px] sm:text-[18px]" : "text-[20px] sm:text-[24px]")}>{n}</span>
+      <span className={cn("disp font-extrabold leading-tight", n.length > 8 ? "text-[16px] sm:text-[18px]" : "text-[20px] sm:text-[24px]")}>{n.split('⃃').map((part, i) => i === 0 ? part : <React.Fragment key={i}><span className="mr-px text-[.7em] font-semibold">⃃</span>{part}</React.Fragment>)}</span>
       <span className="text-[12px] text-[var(--mute)]">{label}</span>
     </div>
   )
