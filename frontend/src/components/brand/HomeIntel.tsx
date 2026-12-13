@@ -686,7 +686,7 @@ function TopUpPanel({ i, onClose }: { i: Intel; onClose: () => void }) {
                   {n === packs.length - 1 && packs.length > 1 && <span className={cn('rounded-full px-2.5 py-1 text-[11px] font-bold', on ? 'bg-[#111] text-[#d7f25c]' : LIME)}>Best value</span>}
                 </span>
                 <span className="relative">
-                  <span className="block text-[44px] font-semibold leading-none tracking-[-0.05em] tabular-nums">{p.credits.toLocaleString()}</span>
+                  <span className="flex items-baseline gap-1.5"><span className="text-[44px] font-semibold leading-none tracking-[-0.05em] tabular-nums">{p.credits.toLocaleString()}</span><span className="text-[15px] font-semibold opacity-70">credits</span></span>
                   <span className={cn('mt-1 block text-[15px] font-semibold', !on && 'text-muted-foreground')}>{aed(p.price_cents)}</span>
                 </span>
               </button>
