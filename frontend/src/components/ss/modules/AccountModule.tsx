@@ -13,6 +13,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { AccountDepth } from './account/AccountDepth'
 import { ConnectedBar, ConnectScreen, FindingsSection, ReadingScreen, reviewStatus } from './account/AccountStates'
 import { useReviewState } from '../review/registry'
+import { AuditSection } from './account/audit/AuditSection'
 
 export function AccountModule() {
   return (
@@ -83,7 +84,7 @@ function AccountBody() {
   const s = reviewed ?? status.data!
   const changed = () => { if (!reviewed) status.refetch() }
 
-  if (ready) return <><ConnectedBar status={s} onChanged={changed} review={!!reviewed} /><AccountDepth next={<FindingsSection review={review} />} /></>
+  if (ready) return <><ConnectedBar status={s} onChanged={changed} review={!!reviewed} /><div className="mb-8"><AuditSection review={review?.startsWith('audit_') ? review : review ? 'connected' : null} /></div><AccountDepth next={<FindingsSection review={review} />} /></>
   if (s.state === 'reading') return <ReadingScreen status={s} />
   if (s.state === 'none' || s.state === 'failed') return <ConnectScreen key={review || s.state} status={s} onChanged={changed} review={review} />
   return (
