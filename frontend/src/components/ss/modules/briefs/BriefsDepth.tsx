@@ -107,6 +107,9 @@ function Column({ stage, items }: { stage: Stage; items: BoardItem[] }) {
   )
 }
 
+/** Where a finished draft opens: the brief form in the account, or the preview's brief view. */
+const openHref = (id: string) => (typeof window !== 'undefined' && window.location.pathname.startsWith('/ss-preview') ? `/ss-preview?view=brief&id=${encodeURIComponent(id)}` : briefHref(id))
+
 type DraftPartial = Section & { kind: 'section' }
 
 function Drafting({ jobId, onBack }: { jobId: string; onBack: () => void }) {
@@ -127,7 +130,7 @@ function Drafting({ jobId, onBack }: { jobId: string; onBack: () => void }) {
         if (st.state !== 'todo' && !seen.has(st.key)) { seen.add(st.key); a.step(st.label) }
         if (st.detail && !logged.has(st.key + st.detail)) { logged.add(st.key + st.detail); a.log(st.detail) }
       }
-      if (j.status === 'done') { a.done(); qc.invalidateQueries({ queryKey: ['ss', 'v2', 'briefs'] }); setTimeout(() => router.push(briefHref(j.result!.brief_id)), 1600) }
+      if (j.status === 'done') { a.done(); qc.invalidateQueries({ queryKey: ['ss', 'v2', 'briefs'] }); setTimeout(() => router.push(openHref(j.result!.brief_id)), 1200) }
     }, c.signal).catch(() => { /* left */ })
     return () => c.abort()
   }, [ready, jobId]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -142,7 +145,8 @@ function Drafting({ jobId, onBack }: { jobId: string; onBack: () => void }) {
         </div>
         <AgentWaypoints onReady={(a: WaypointsApi) => { api.current = a; setReady(true) }} className="min-h-[260px]" width={narrow ? 300 : 352} />
         {failed ? <ActionButton label="Back to briefs" busyLabel="Opening" doneLabel="Opening" resetAfter={1} onAction={onBack} />
-          : job?.status !== 'done' && <button type="button" onClick={async () => { await depthApi.jobs.cancel(jobId).catch(() => null); onBack() }} className="h-11 rounded-full border border-[var(--line)] text-[14px] font-semibold text-[var(--mute)] hover:text-[var(--ink)]">Cancel, no credits used</button>}
+          : job?.status === 'done' ? <Link href={openHref(job.result!.brief_id)} className="inline-flex h-11 items-center justify-center rounded-full bg-[var(--ink)] text-[14px] font-semibold text-[var(--bg)]">Open and check your brief</Link>
+          : <button type="button" onClick={async () => { await depthApi.jobs.cancel(jobId).catch(() => null); onBack() }} className="h-11 rounded-full border border-[var(--line)] text-[14px] font-semibold text-[var(--mute)] hover:text-[var(--ink)]">Cancel, no credits used</button>}
       </aside>
       <section className="card grid content-start gap-3 p-5" aria-label="Sections, written as they land">
         <b className="text-[16px]">Your brief, being written</b>
