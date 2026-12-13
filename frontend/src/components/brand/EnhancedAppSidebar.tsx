@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { usePathname } from "next/navigation"
 import Image from "next/image"
 import { useTheme } from "next-themes"
 import { useEnhancedAuth } from "@/contexts/EnhancedAuthContext"
@@ -216,11 +217,6 @@ export function EnhancedAppSidebar({ ...props }: React.ComponentProps<typeof Sid
         icon: IconDocuments,
       },
       {
-        title: "Notifications",
-        url: "/notifications",
-        icon: IconBell,
-      },
-      {
         title: "Settings",
         url: "/settings",
         icon: IconSettings,
@@ -272,7 +268,7 @@ export function EnhancedAppSidebar({ ...props }: React.ComponentProps<typeof Sid
         </SidebarMenu>
       </SidebarHeader>
 
-      <SidebarContent>
+      <SidebarContent className="[scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {viewerOnly ? (
           <SidebarGroup>
             <SidebarGroupLabel>View only</SidebarGroupLabel>
@@ -286,7 +282,7 @@ export function EnhancedAppSidebar({ ...props }: React.ComponentProps<typeof Sid
           {/* Was "Search & Analytics", which promised a search this group does not contain:
               search lives in the top bar. These items are the creators you have and the
               numbers about them. */}
-          <SidebarGroupLabel>Creators & Analytics</SidebarGroupLabel>
+          <SidebarGroupLabel>Home</SidebarGroupLabel>
           <SidebarGroupContent>
             <NavMain items={data.searchAnalytics} />
           </SidebarGroupContent>
@@ -297,7 +293,7 @@ export function EnhancedAppSidebar({ ...props }: React.ComponentProps<typeof Sid
 
         {/* Management Section */}
         <SidebarGroup>
-          <SidebarGroupLabel>Management</SidebarGroupLabel>
+          <SidebarGroupLabel>Campaigns</SidebarGroupLabel>
           <SidebarGroupContent>
             <NavMain items={data.management} />
           </SidebarGroupContent>
@@ -306,9 +302,8 @@ export function EnhancedAppSidebar({ ...props }: React.ComponentProps<typeof Sid
         {/* More Section — pinned to the bottom only on desktop; on the mobile
             sheet it follows Management directly (no dead void mid-menu). */}
         <SidebarGroup className="md:mt-auto">
-          <SidebarGroupLabel>More</SidebarGroupLabel>
           <SidebarGroupContent>
-            <NavMain items={data.more} />
+            <MoreGrid items={data.more} />
           </SidebarGroupContent>
         </SidebarGroup>
         </>)}
@@ -325,5 +320,27 @@ export function EnhancedAppSidebar({ ...props }: React.ComponentProps<typeof Sid
         )}
       </SidebarFooter>
     </Sidebar>
+  )
+}
+
+/** Billing, Documents, Settings, guide and help as one compact grid of small tiles
+ *  instead of a long list, so the menu fits without a scroll bar. */
+function MoreGrid({ items }: { items: { title: string; url: string; icon?: React.ComponentType<{ className?: string }> }[] }) {
+  const pathname = usePathname()
+  return (
+    <div className="grid grid-cols-3 gap-1.5 px-1">
+      {items.map((it) => {
+        const Icon = it.icon
+        const on = pathname?.startsWith(it.url)
+        const short = it.title.replace('How this works', 'Guide').replace('Help & Support', 'Help').replace('Upgrade Plan', 'Upgrade')
+        return (
+          <a key={it.title} href={it.url} title={it.title}
+            className={`group flex flex-col items-center gap-1 rounded-xl px-1 py-2 text-[11px] font-medium transition-all duration-200 hover:-translate-y-0.5 hover:bg-sidebar-accent ${on ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-muted-foreground hover:text-foreground'}`}>
+            {Icon && <Icon className="size-4 transition-transform duration-300 group-hover:scale-110" />}
+            <span className="truncate">{short}</span>
+          </a>
+        )
+      })}
+    </div>
   )
 }
