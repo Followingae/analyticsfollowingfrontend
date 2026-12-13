@@ -20,7 +20,7 @@ export interface Section { key: SectionKey; label: string; complete: boolean; da
 export interface QuoteRow { profile_id: string; username: string; avatar: string | null; deliverable: string; qty: number; unit_label: string; total_label: string; total_cents: number }
 export interface BriefComment { id: string; author: string; text: string; at: string }
 export interface BriefDeepT {
-  brief: { id: string; title: string; status: string; stage: Stage; answers: Record<string, any>; gaps?: unknown; created_at: string; submitted_at: string | null
+  brief: { id: string; title: string; status: string; stage: Stage; answers: Record<string, any>; gaps?: unknown; created_at: string; submitted_at: string | null; token?: string | null
     plan_items: { id: string; date: string; time: string | null; type: string; title: string }[]; creators: { profile_id: string; username: string; avatar_url: string | null }[] }
   sections: Section[]; completeness_pct: number; versions_count: number
   quote: { rows: QuoteRow[]; total_cents: number; total_label: string; proposal_id: string } | null

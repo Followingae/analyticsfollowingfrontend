@@ -81,6 +81,9 @@ export function BriefFlow({ token }: { token: string }) {
       if (b.composed) setComposedFor(JSON.stringify(b.answers || {}))
       if (b.status === 'withdrawn') setPhase('closed')
       else if (b.status === 'submitted' || b.status === 'sourcing') setPhase('done')
+      // A brief we drafted from the brand's picks opens on the steps, ready to check, not on the
+      // empty start page.
+      else if (Object.keys(b.answers || {}).length) setPhase('steps')
       else setPhase('start')
     }).catch(e => { if (live) setPhase(e instanceof BriefError && e.status === 404 ? 'missing' : 'missing') })
     return () => { live = false }

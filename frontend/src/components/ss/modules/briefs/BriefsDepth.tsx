@@ -9,7 +9,8 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { CalendarDays, Check, FileText, Users } from 'lucide-react'
+import { CalendarDays, Check, FileText, PenLine, Sparkles, Upload, Users } from 'lucide-react'
+import { RidgeCard } from '../../mf'
 import { cn } from '@/lib/utils'
 import { Skeleton } from '@/components/ui/skeleton'
 import { SsCreditsError } from '@/services/ssApi'
@@ -46,18 +47,16 @@ export function BriefsDepth() {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
       {!readOnly && (
-        <section className="stage grid gap-4 p-5 sm:p-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
-          <div className="grid gap-2">
-            <b className="disp text-[22px] font-extrabold leading-tight sm:text-[26px]">Draft a brief from what you already have</b>
-            <p className="text-[14px] text-[var(--mute)]">We write it from your report, your planned posts{picked ? ` and the ${picked} creators in your selection` : ' and the creators you select'}. You check it, send it, and our quote comes back within 24 hours.</p>
-            <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Anything we should know, like a launch date or a product name"
-              className="h-11 w-full max-w-[560px] rounded-full border border-[var(--line)] bg-[var(--bg)] px-4 text-[14px] outline-none focus:border-[var(--ink)]" />
-          </div>
-          <div className="grid justify-items-start gap-2 lg:justify-items-end">
-            <ActionButton label="Draft a brief, 20 credits" busyLabel="Starting" doneLabel="Writing" tone="lime" resetAfter={2} onAction={start} />
-            <button type="button" disabled={form.busy} onClick={() => void form.start()} className="text-[13px] font-semibold text-[var(--mute)] hover:text-[var(--ink)]">
-              {form.busy ? 'Opening the form' : 'Or fill in the brief form yourself, free'}</button>
-          </div>
+        <section className="grid gap-3 md:grid-cols-3" aria-label="Start a brief">
+          <Way icon={<Upload className="size-5" />} title="Upload your brief" line="PDF, Word or slides. We read it and show what is missing."
+            cta={form.busy ? 'Opening' : 'Upload'} onClick={() => void form.start()} />
+          <Way icon={<PenLine className="size-5" />} title="Start from scratch" line="Nine short steps, saved as you type."
+            cta={form.busy ? 'Opening' : 'Start'} onClick={() => void form.start()} />
+          <Way lime icon={<Sparkles className="size-5" />} title="From my picks"
+            line={picked ? `We draft it from your report, plan and the ${picked} creators you picked.` : 'We draft it from your report, your plan and the creators you pick.'}
+            extra={<input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Launch date, product, anything"
+              className="h-10 w-full rounded-full border border-black/15 bg-white/70 px-4 text-[13px] text-[#111] outline-none focus:border-[#111]" />}
+            action={<ActionButton label="Draft it, 20 credits" busyLabel="Starting" doneLabel="Writing" resetAfter={2} onAction={start} />} />
         </section>
       )}
       {short && <CreditsShort error={short} onDismiss={() => setShort(null)} />}
@@ -72,6 +71,21 @@ export function BriefsDepth() {
           )}
     </div>
   )
+}
+
+function Way({ icon, title, line, cta, onClick, action, extra, lime }: { icon: React.ReactNode; title: string; line: string; cta?: string; onClick?: () => void; action?: React.ReactNode; extra?: React.ReactNode; lime?: boolean }) {
+  const body = (
+    <div className="grid h-full content-between gap-5 p-5">
+      <div className="grid gap-3">
+        <span className={cn('grid size-11 place-items-center rounded-full', lime ? 'bg-[#111] text-white' : 'bg-[var(--stage)]')}>{icon}</span>
+        <b className="disp text-[20px] font-bold leading-tight">{title}</b>
+        <p className={cn('m-0 text-[14px]', lime ? 'text-[#111]/70' : 'text-[var(--mute)]')}>{line}</p>
+        {extra}
+      </div>
+      {action || <button type="button" onClick={onClick} className="inline-flex h-11 w-full items-center justify-center rounded-full bg-[var(--ink)] text-[14px] font-semibold text-[var(--bg)] transition-transform hover:scale-[1.02]">{cta}</button>}
+    </div>
+  )
+  return lime ? <RidgeCard lime className="h-full min-h-[250px] text-[#111]">{body}</RidgeCard> : <div className="card h-full min-h-[250px]">{body}</div>
 }
 
 function Column({ stage, items }: { stage: Stage; items: BoardItem[] }) {

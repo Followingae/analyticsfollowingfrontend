@@ -31,6 +31,10 @@ export function BriefDeep({ id }: { id: string }) {
   const q = useQuery({ queryKey: KEY(id), queryFn: () => briefsApi.get(id) })
   if (q.isError) return <ErrorState title="This brief did not load" error={q.error} onRetry={() => q.refetch()} />
   const d = q.data
+  /* A draft is edited in the multi-step brief form, the same one as the brief link. */
+  React.useEffect(() => {
+    if (d?.brief.stage === 'draft' && d.brief.token) window.location.replace(`/my-briefs/${encodeURIComponent(d.brief.token)}`)
+  }, [d?.brief.stage, d?.brief.token])
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
