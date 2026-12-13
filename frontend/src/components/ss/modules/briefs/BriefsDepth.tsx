@@ -47,16 +47,13 @@ export function BriefsDepth() {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
       {!readOnly && (
-        <section className="grid gap-3 md:grid-cols-3" aria-label="Start a brief">
-          <Way icon={<Upload className="size-5" />} title="Upload your brief" line="PDF, Word or slides. We read it and show what is missing."
-            cta={form.busy ? 'Opening' : 'Upload'} onClick={() => void form.start()} />
-          <Way icon={<PenLine className="size-5" />} title="Start from scratch" line="Nine short steps, saved as you type."
-            cta={form.busy ? 'Opening' : 'Start'} onClick={() => void form.start()} />
-          <Way lime icon={<Sparkles className="size-5" />} title="From my picks"
-            line={picked ? `We draft it from your report, plan and the ${picked} creators you picked.` : 'We draft it from your report, your plan and the creators you pick.'}
-            extra={<input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Launch date, product, anything"
-              className="h-10 w-full rounded-full border border-black/15 bg-white/70 px-4 text-[13px] text-[#111] outline-none focus:border-[#111]" />}
-            action={<ActionButton label="Draft it, 20 credits" busyLabel="Starting" doneLabel="Writing" resetAfter={2} onAction={start} />} />
+        <section className="card flex flex-wrap items-center justify-between gap-3 p-3 pl-5" aria-label="Start a brief">
+          <b className="disp text-[18px] font-bold">New brief</b>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" disabled={form.busy} onClick={() => void form.start()} className="inline-flex h-10 items-center gap-2 rounded-full border border-[var(--line)] px-4 text-[14px] font-semibold hover:bg-[var(--stage)]"><Upload className="size-4" />Upload</button>
+            <button type="button" disabled={form.busy} onClick={() => void form.start()} className="inline-flex h-10 items-center gap-2 rounded-full border border-[var(--line)] px-4 text-[14px] font-semibold hover:bg-[var(--stage)]"><PenLine className="size-4" />From scratch</button>
+            <button type="button" onClick={() => void start()} className="inline-flex h-10 items-center gap-2 rounded-full bg-[var(--lime)] px-4 text-[14px] font-semibold text-[#111] hover:brightness-95"><Sparkles className="size-4" />From my picks{picked ? ` (${picked})` : ''}</button>
+          </div>
         </section>
       )}
       {short && <CreditsShort error={short} onDismiss={() => setShort(null)} />}
@@ -94,7 +91,6 @@ function Column({ stage, items }: { stage: Stage; items: BoardItem[] }) {
     <section className={cn('grid content-start gap-2.5 rounded-[24px] p-3', hot ? 'bg-[var(--lime)]/30' : 'bg-[var(--stage)]')}>
       <header className="px-1 pb-1">
         <span className="flex items-baseline justify-between"><b className="text-[14px]">{STAGE_LABEL[stage]}</b><span className="text-[13px] font-bold tabular-nums">{items.length}</span></span>
-        <p className="text-[11px] leading-snug text-[var(--mute)]">{STAGE_LINE[stage]}</p>
       </header>
       {items.map((b, i) => (
         <Link key={b.id} href={briefHref(b.id)} className="card grid gap-2 p-3 transition-shadow hover:shadow-[0_0_0_1.5px_var(--ink)] animate-in fade-in slide-in-from-bottom-1 fill-mode-both" style={{ animationDelay: `${i * 50}ms` }}>
