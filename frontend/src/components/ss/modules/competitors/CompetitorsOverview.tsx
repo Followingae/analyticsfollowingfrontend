@@ -1,5 +1,6 @@
 'use client'
 
+import { CompetitorsSinceStrip } from '../since/SinceStrips'
 import { fmtPct } from '@/components/ss/depth/charts'
 import { fmtFollowers } from '@/components/ss/depth/charts'
 /**
@@ -50,6 +51,7 @@ export function CompetitorsOverview() {
       </div>
       {!d ? <div className="grid gap-4"><Skeleton className="h-[360px] rounded-[28px]" /><Skeleton className="h-[240px] rounded-[28px]" /></div> : (
         <>
+          <CompetitorsSinceStrip />
           <Feed d={d} />
           <CompetitorFindingsTab range={range} />
           <Sov d={d} />

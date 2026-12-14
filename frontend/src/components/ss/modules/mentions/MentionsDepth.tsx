@@ -1,5 +1,6 @@
 'use client'
 
+import { MentionsSinceStrip } from '../since/SinceStrips'
 import { fmtFollowers } from '@/components/ss/depth/charts'
 /**
  * /mentions: creators who posted about the brand unpaid. Tabs Overview (KPIs, timeline by format,
@@ -42,6 +43,7 @@ export function MentionsDepth() {
         <RangeSelect value={range} onChange={setRange} />
         <ExportMenu filename={`mentions-${range}`} csvPath={mentionsApi.csvPath(range, filter)} pdfPath={reportPath('mentions', range)} />
       </div>
+      <MentionsSinceStrip />
       <Overview range={range} />
       <WhereWeLook />
       <MentionsFindings range={range} />
