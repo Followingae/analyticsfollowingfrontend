@@ -6,6 +6,7 @@
  */
 import * as React from 'react'
 import { useRouter } from 'next/navigation'
+import { AnimatePresence, motion } from 'motion/react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   AlarmClock, CalendarDays, Camera, ChevronLeft, ChevronRight, Info, Megaphone, RefreshCw,
@@ -44,6 +45,11 @@ export function CalendarBoard({ data, initialOpen }: { data: Calendar; initialOp
   const momById = Object.fromEntries(moms.map((m) => [m.id, m]))
   const monthItems = items.filter((s) => s.date.startsWith(month))
   const slots = React.useMemo(() => planSlots(month, items, data.mix?.brand || 0), [month, items, data.mix?.brand])
+  const toggle = (id: string) => setOpen((o) => o === id ? null : id)
+  const detail = (id: string) => {
+    const x = items.find((s) => s.id === id)
+    return x ? <ShootPanel key={x.id} data={data} s={x} moment={x.moment_id ? momById[x.moment_id] : undefined} onClose={() => setOpen(null)} /> : null
+  }
   React.useEffect(() => {
     if (!shoot) return
     const k = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(null) }
@@ -67,23 +73,14 @@ export function CalendarBoard({ data, initialOpen }: { data: Calendar; initialOp
             <>
               <Legend />
               {narrow
-                ? <MonthList month={month} items={items} slots={slots} open={open} onOpen={setOpen} />
-                : <MonthGrid month={month} items={items} moms={moms} slots={slots} open={open} onOpen={setOpen} />}
+                ? <MonthList month={month} items={items} slots={slots} open={open} onOpen={toggle} detail={detail} />
+                : <MonthGrid month={month} items={items} moms={moms} slots={slots} open={open} onOpen={toggle} detail={detail} />}
               <MonthSummary shoots={monthItems} />
             </>
           )}
           {!data.signals?.has_report && <span className="flex items-center gap-1.5 text-[12px] text-[var(--mute)]"><Info className="size-3.5 shrink-0" aria-hidden="true" />Posting hours use regional defaults until Account Intelligence runs.</span>}
         </section>
       </AuroraBorder>
-      {shoot && (
-        <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label={shoot.pack.title}>
-          <button type="button" aria-label="Close" className="absolute inset-0 bg-black/30 backdrop-blur-[2px]" onClick={() => setOpen(null)} />
-          <div className="ss-sheet relative h-full w-full max-w-[520px] overflow-y-auto bg-[var(--stage)] p-3 sm:p-4">
-            <style>{'@keyframes ssSheetIn{from{transform:translateX(24px);opacity:0}to{transform:none;opacity:1}}.ss-sheet{animation:ssSheetIn .32s cubic-bezier(.22,1,.36,1)}@media (prefers-reduced-motion: reduce){.ss-sheet{animation:none}}'}</style>
-            <ShootPanel key={shoot.id} data={data} s={shoot} moment={shoot.moment_id ? momById[shoot.moment_id] : undefined} onClose={() => setOpen(null)} />
-          </div>
-        </div>
-      )}
     </div>
   )
 }
@@ -166,6 +163,19 @@ function EmptyMonth() {
   )
 }
 
+function Expand({ show, children }: { show: boolean; children: React.ReactNode }) {
+  return (
+    <AnimatePresence initial={false}>
+      {show && (
+        <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}
+          transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }} className="overflow-hidden">
+          {children}
+        </motion.div>
+      )}
+    </AnimatePresence>
+  )
+}
+
 /* ── overview: one slim row, the mix behind Adjust ───────────────────── */
 function Overview({ data }: { data: Calendar }) {
   const qc = useQueryClient()
@@ -193,18 +203,16 @@ function Overview({ data }: { data: Calendar }) {
           </button>
         </div>
       </RidgeCard>
-      {adj && (
-        <div className="absolute right-0 top-[calc(100%+8px)] z-30 grid w-[min(340px,calc(100vw-24px))] gap-3 rounded-[22px] border border-[var(--line)] bg-[var(--bg)] p-4 shadow-xl">
-          <span className="flex items-center justify-between text-[13px] font-semibold">Every month<button type="button" className="btn !p-1.5" aria-label="Close" onClick={() => setAdj(false)}><X className="size-3.5" /></button></span>
+      <Expand show={adj}>
+        <div className="grid gap-3 pt-3 sm:grid-cols-3">
           {lanes.map((l) => (
-            <div key={l.k} className="flex items-center justify-between gap-3">
-              <span className="flex items-center gap-2 text-[13px]"><l.icon className="size-4 text-[var(--mute)]" aria-hidden="true" />{l.label}</span>
+            <div key={l.k} className="flex items-center justify-between gap-3 rounded-[20px] bg-[var(--stage)] px-4 py-3">
+              <span className="flex items-center gap-2 text-[13px] font-semibold"><l.icon className="size-4 text-[var(--mute)]" aria-hidden="true" />{l.label}</span>
               <Write><Stepper value={l.n} max={l.k === 'boost' ? mix.ugc : 30} onChange={(v) => save(l.k, v)} label={l.label} /></Write>
             </div>
           ))}
-          <span className="text-[12px] text-[var(--mute)]">Applies when you regenerate.</span>
         </div>
-      )}
+      </Expand>
     </div>
   )
 }
@@ -253,7 +261,8 @@ function Timeline({ month, moms }: { month: string; moms: Moment[] }) {
           )
         })}
       </div>
-      <div className="flex min-h-[18px] flex-wrap gap-x-4 gap-y-1 text-[12px]">
+      <Expand show={!!m}>
+      <div className="flex flex-wrap gap-x-4 gap-y-1 rounded-[14px] bg-[var(--stage)] px-3 py-2 text-[12px]">
         {m ? (
           <>
             <span className="font-semibold">{m.name}</span>
@@ -262,20 +271,29 @@ function Timeline({ month, moms }: { month: string; moms: Moment[] }) {
           </>
         ) : null}
       </div>
+      </Expand>
     </div>
   )
 }
 
 /* ── month grid (desktop) and list (phone) ───────────────────────────── */
-function MonthGrid({ month, items, moms, slots, open, onOpen }: { month: string; items: Shoot[]; moms: Moment[]; slots: Slots; open: string | null; onOpen: (id: string) => void }) {
+function MonthGrid({ month, items, moms, slots, open, onOpen, detail }: { month: string; items: Shoot[]; moms: Moment[]; slots: Slots; open: string | null; onOpen: (id: string) => void; detail: (id: string) => React.ReactNode }) {
   const first = parse(month + '-01')
   const lead = (first.getDay() + 6) % 7
   const days = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate()
-  const cells = [...Array(lead).fill(null), ...Array.from({ length: days }, (_, i) => i + 1)]
+  const cells: (number | null)[] = [...Array(lead).fill(null), ...Array.from({ length: days }, (_, i) => i + 1)]
+  while (cells.length % 7) cells.push(null)
+  const weeks = Array.from({ length: cells.length / 7 }, (_, w) => cells.slice(w * 7, w * 7 + 7))
+  const openDay = items.find((s) => s.id === open)?.date
   return (
-    <div className="grid grid-cols-7 gap-1">
-      {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => <span key={i} className="pb-1 text-center text-[11px] font-semibold text-[var(--mute)]">{d}</span>)}
-      {cells.map((d, k) => {
+    <div className="grid gap-1">
+      <div className="grid grid-cols-7 gap-1">{['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => <span key={i} className="pb-1 text-center text-[11px] font-semibold text-[var(--mute)]">{d}</span>)}</div>
+      {weeks.map((wk, w) => {
+        const has = !!openDay && wk.some((d) => d && `${month}-${String(d).padStart(2, '0')}` === openDay)
+        return (
+          <React.Fragment key={w}>
+      <div className="grid grid-cols-7 gap-1">
+      {wk.map((d, k) => {
         if (!d) return <span key={k} />
         const iso = `${month}-${String(d).padStart(2, '0')}`
         const onDay = items.filter((s) => s.date === iso)
@@ -297,7 +315,7 @@ function MonthGrid({ month, items, moms, slots, open, onOpen }: { month: string;
               </button>
             ))}
             {sl?.boost?.map((s) => (
-              <button key={'b' + s.id} type="button" onClick={() => onOpen(s.id)} title={`Paid boost: ${s.pack.title}`} aria-label={`Paid boost for ${s.pack.title}`}
+              <button key={'b' + s.id} type="button" onClick={() => onOpen(s.id)} aria-pressed={open === s.id} title={`Paid boost: ${s.pack.title}`} aria-label={`Paid boost for ${s.pack.title}`}
                 className="flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold text-white" style={{ background: BOOST }}>
                 <Target className="size-3 shrink-0" aria-hidden="true" /><span className="truncate">Boost</span>
               </button>
@@ -306,11 +324,16 @@ function MonthGrid({ month, items, moms, slots, open, onOpen }: { month: string;
           </div>
         )
       })}
+      </div>
+      <Expand show={has}><div className="py-2">{has && open ? detail(open) : null}</div></Expand>
+          </React.Fragment>
+        )
+      })}
     </div>
   )
 }
 
-function MonthList({ month, items, slots, open, onOpen }: { month: string; items: Shoot[]; slots: Slots; open: string | null; onOpen: (id: string) => void }) {
+function MonthList({ month, items, slots, open, onOpen, detail }: { month: string; items: Shoot[]; slots: Slots; open: string | null; onOpen: (id: string) => void; detail: (id: string) => React.ReactNode }) {
   const list = items.filter((s) => s.date.startsWith(month)).sort((a, b) => a.date.localeCompare(b.date))
   const extra = Object.entries(slots).sort(([a], [b]) => a.localeCompare(b))
   return (
@@ -320,11 +343,14 @@ function MonthList({ month, items, slots, open, onOpen }: { month: string; items
         <span className="flex items-center gap-1 rounded-full px-2.5 py-1 text-white" style={{ background: BOOST }}><Target className="size-3" aria-hidden="true" />{(() => { const n = extra.reduce((a, [, x]) => a + (x.boost?.length || 0), 0); return `${n} ${n === 1 ? 'boost' : 'boosts'}` })()}</span>
       </div>
       {list.map((s) => (
-        <button key={s.id} type="button" onClick={() => onOpen(s.id)} aria-pressed={open === s.id} className="flex min-w-0 items-center gap-3 rounded-[18px] bg-[var(--stage)] p-3 text-left">
+        <React.Fragment key={s.id}>
+        <button type="button" onClick={() => onOpen(s.id)} aria-pressed={open === s.id} aria-expanded={open === s.id} className={cn('flex min-w-0 items-center gap-3 rounded-[18px] bg-[var(--stage)] p-3 text-left', open === s.id && 'ring-2 ring-[var(--ink)]')}>
           <span className="grid w-11 shrink-0 text-center"><span className="disp text-[22px] font-extrabold leading-none">{parse(s.date).getDate()}</span><span className="text-[11px] text-[var(--mute)]">{MON[parse(s.date).getMonth()]}</span></span>
           <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">{s.pack.title}</span>
           <span className="flex shrink-0 items-center gap-1 rounded-full bg-[var(--ink)] py-0.5 pl-0.5 pr-2 text-[11px] font-semibold text-[var(--on-ink)]"><Faces s={s} size={18} />{s.count}</span>
         </button>
+        <Expand show={open === s.id}>{open === s.id ? detail(s.id) : null}</Expand>
+        </React.Fragment>
       ))}
     </div>
   )
@@ -343,7 +369,7 @@ function ShootPanel({ data, s, moment, onClose }: { data: Calendar; s: Shoot; mo
     try { await fn(); await refresh(); ssToast(okMsg) } catch (e) { if (e instanceof SsCreditsError) setShort(e); else { ssToast('That did not work. Try again.'); throw e } }
   }
   return (
-    <article className="grid gap-5 rounded-[28px] bg-[var(--bg)] p-5 sm:p-6" aria-label={s.pack.title}>
+    <article className="grid gap-5 rounded-[24px] border border-[var(--line)] bg-[var(--bg)] p-4 sm:p-6" aria-label={s.pack.title}>
       <div className="flex items-start gap-3">
         <div className="grid min-w-0 flex-1 gap-2">
           <div className="flex flex-wrap items-center gap-1.5 text-[12px] font-semibold">
