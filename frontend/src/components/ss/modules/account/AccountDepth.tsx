@@ -19,6 +19,7 @@ import { Avatar, ErrorState, TypeBadge, Write } from '../../ui'
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react'
 import { CreatorCta, FX_FINDINGS, sellApi } from '../../sell'
 import { Spark, CadenceChart, FormatBars, Gauge, Heatmap, RankBars, SplitBar, StackedArea, TimeScatter, ReportPoints, TrendArea, fmtDay, fmtNum, useNarrow, usePalette } from '../../depth/charts'
+import { YearSection } from './YearSection'
 import { Block, Delta, ExportMenu, KpiCard, fmtKpi, OAuthTile, PostThumb, RangeControl, RangeSelect, SortTable, useRange, type Col } from '../../depth/kit'
 
 const TABS = ['Overview', 'Content', 'Timing', 'Audience', 'Benchmarks'] as const
@@ -52,6 +53,7 @@ export function AccountDepth({ next }: { next?: React.ReactNode } = {}) {
         </div>
       </div>
       <Overview range={range} q={ov} go={go} next={next} />
+      <YearSection range={range} />
       <PostGrid range={range} />
     </div>
   )
