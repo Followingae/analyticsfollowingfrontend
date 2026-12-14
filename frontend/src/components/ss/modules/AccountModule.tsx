@@ -11,6 +11,7 @@ import { TONE } from '../catalogue'
 import { Avatar, ErrorState, Icon, ModuleGate, SectionTitle, TypeBadge, UpsellCard, handleSsError, useSsInvalidate, Write } from '../ui'
 import { Skeleton } from '@/components/ui/skeleton'
 import { AccountDepth } from './account/AccountDepth'
+import { SinceStrip } from './account/SinceStrip'
 import { ConnectedBar, ConnectScreen, ReadingScreen, reviewStatus } from './account/AccountStates'
 import { useReviewState } from '../review/registry'
 import { AuditSection } from './account/audit/AuditSection'
@@ -84,7 +85,7 @@ function AccountBody() {
   const s = reviewed ?? status.data!
   const changed = () => { if (!reviewed) status.refetch() }
 
-  if (ready) return <><ConnectedBar status={s} onChanged={changed} review={!!reviewed} /><div className="mb-16"><AuditSection review={review?.startsWith('audit_') ? review : review ? 'connected' : null} /></div><AccountDepth /></>
+  if (ready) return <><ConnectedBar status={s} onChanged={changed} review={!!reviewed} /><div className="mb-14 mt-2"><SinceStrip /></div><div className="mb-16"><AuditSection review={review?.startsWith('audit_') ? review : review ? 'connected' : null} /></div><AccountDepth /></>
   if (s.state === 'reading') return <ReadingScreen status={s} />
   if (s.state === 'none' || s.state === 'failed') return <ConnectScreen key={review || s.state} status={s} onChanged={changed} review={review} />
   return (
