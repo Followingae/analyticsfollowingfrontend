@@ -54,6 +54,13 @@ function MatchBody() {
     from_mentions: params?.get('from') === 'mentions', from_competitor: params?.get('competitor') || null,
   }))
   const [phase, setPhase] = React.useState<Phase | null>(null)
+  /* ?handles= (from the audit's Rebook move): put those creators straight into the selection, so Get pricing works at once. */
+  const qc = useQueryClient()
+  React.useEffect(() => {
+    const ids = (params?.get('ids') || params?.get('handles') || '').split(',').filter(Boolean)
+    if (!ids.length || readOnly) return
+    selectionApi.add(ids, 'account').then((t) => qc.setQueryData(TRAY_KEY, t)).catch(() => {})
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   // Open the search asked for, else the newest one, else the brief.
   React.useEffect(() => {
     if (phase || !saved.data) return
@@ -131,7 +138,7 @@ function BriefForm({ brief, setBrief, slot, format, why, like, handles, onStarte
           {brief.from_mentions && <span className="chip l">Starting from your mentions</span>}
           {slot && <span className="chip l">For a planned {format || 'post'}</span>}
           {why && <span className="chip l">Creators who do this: {why}</span>}
-          {handles && <span className="chip l">Rebook: {handles.split(',').map((h) => '@' + h).join(', ')}</span>}
+          {handles && <span className="chip l" data-rebook>Selected for pricing: {handles.split(',').map((h) => '@' + h).join(', ')}</span>}
           {like === 'tagged' && <span className="chip l">Like the creators who already tag you</span>}
           {like && like !== 'tagged' && <span className="chip l">To boost your post</span>}
         </span>

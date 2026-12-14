@@ -116,7 +116,7 @@ function Ready({ a }: { a: Audit }) {
 function Go({ m, tone }: { m: AuditMove; tone?: 'lime' | 'ink' }) {
   const router = useRouter()
   return <Write><ActionButton label={m.cta} busyLabel="Opening" doneLabel="Opening" icon="none" resetAfter={2} tone={tone}
-    onAction={async () => { router.push(moveHref(m)) }} /></Write>
+    onAction={async () => { const h = moveHref(m); if (h.startsWith('/ss-preview')) window.location.assign(h); else router.push(h) }} /></Write>
 }
 
 function Moves({ moves }: { moves: AuditMove[] }) {

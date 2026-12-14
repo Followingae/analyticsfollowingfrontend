@@ -131,6 +131,8 @@ export function moveHref(m: AuditMove): string {
   const p = new URLSearchParams({ from: 'audit' })
   const h = m.params.handles
   if (Array.isArray(h) && h.length) p.set('handles', h.join(','))
+  const ids = m.params.ids
+  if (Array.isArray(ids) && ids.length) p.set('ids', ids.join(','))
   if (typeof m.params.focus === 'string') p.set('focus', m.params.focus)
   if (typeof m.params.goal === 'string') p.set('goal', m.params.goal)
   const hk = m.params.hooks
