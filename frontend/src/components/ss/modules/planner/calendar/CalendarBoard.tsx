@@ -145,7 +145,7 @@ function MonthSummary({ shoots }: { shoots: Shoot[] }) {
       </div>
       <Write>
         <ActionButton label="Get pricing for the month" busyLabel="Sending" doneLabel="Sent" tone="lime"
-          onAction={async () => { await Promise.all(shoots.map((s) => calendarApi.pricing(s))); ssToast('Pricing request sent') }} />
+          onAction={async () => { await calendarApi.pricingMonth(shoots, shoots[0].date.slice(0, 7)); ssToast('Pricing request sent') }} />
       </Write>
     </div>
   )

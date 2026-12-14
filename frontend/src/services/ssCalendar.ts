@@ -67,6 +67,20 @@ export const calendarApi = {
     })),
     note: `Content calendar: ${s.pack.title}, ${s.date}`,
   })),
+  /** One request for a whole month: every picked creator once, deliverables summed across their shoots. */
+  pricingMonth: (shoots: Shoot[], month: string) => {
+    const by = new Map<string, { profile_id: string; deliverables: Record<string, number>; usage_rights: string; notes: string[] }>()
+    for (const s of shoots) for (const c of s.creators.filter((c) => c.profile_id).slice(0, Math.max(s.count, 1))) {
+      const r = by.get(c.profile_id!) || { profile_id: c.profile_id!, deliverables: {}, usage_rights: s.deliverables.usage, notes: [] }
+      for (const [k, v] of Object.entries({ ...s.deliverables.main, story: s.deliverables.stories })) r.deliverables[k] = (r.deliverables[k] || 0) + v
+      if (s.deliverables.usage.startsWith('paid')) r.usage_rights = s.deliverables.usage
+      r.notes.push(s.pack.title); by.set(c.profile_id!, r)
+    }
+    return fixturesOn() ? Promise.resolve({ id: 'pr-cal-month', status: 'sent' }) : ssRaw('/ss/pricing-requests', J('POST', {
+      items: [...by.values()].map((r) => ({ profile_id: r.profile_id, deliverables: r.deliverables, month, usage_rights: r.usage_rights, notes: r.notes.join('; ') })),
+      note: `Content calendar: ${month}, ${shoots.length} shoots`,
+    }))
+  },
   brief: (ids: string[]): Promise<{ job_id: string }> => fixturesOn() ? Promise.resolve({ job_id: 'job-brief' }) : ssRaw('/ss/briefs/draft', J('POST', { plan_item_ids: ids })),
 }
 
