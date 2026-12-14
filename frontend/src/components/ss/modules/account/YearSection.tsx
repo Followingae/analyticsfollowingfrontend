@@ -10,10 +10,9 @@ import { useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
-import { dirhams } from '@/services/ssApi'
 import type { Range } from '@/services/ssDepth'
-import { ssYear, type Year, type YearCreator, type YearMarker } from '@/services/ssYear'
-import { Avatar, Icon, Write } from '../../ui'
+import { ssYear, type Year, type YearMarker } from '@/services/ssYear'
+import { Avatar } from '../../ui'
 
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const TITLE: Record<string, string> = { '12m': 'Your year', '90d': 'Your quarter', '30d': 'Your month', '7d': 'Your month' }
@@ -41,7 +40,6 @@ export function YearSection({ range }: { range: Range }) {
       <h2 className="disp text-[28px] font-extrabold leading-tight sm:text-[34px]">{TITLE[range]}</h2>
       {chart && hasMonths && <YearChart y={y} />}
       {y.moments.length > 0 && <Moments y={y} />}
-      {y.creators.length > 0 && <Creators y={y} />}
     </section>
   )
 }
@@ -144,43 +142,5 @@ function Bar({ v, max, dim }: { v: number | null; max: number; dim?: boolean }) 
       </span>
       <span className="text-right text-[13px] font-bold tabular-nums">{v != null ? `${v}x` : ''}</span>
     </div>
-  )
-}
-
-/* ── 3. creators over the period ─────────────────────────────────────── */
-
-function Creators({ y }: { y: Year }) {
-  const go = useGo()
-  const total = y.creators.reduce((s, c) => s + (c.value_cents || 0), 0)
-  return (
-    <div className="card grid min-w-0 gap-6 p-6 sm:p-8">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <h3 className="text-[18px] font-bold">Creators who posted about you</h3>
-        {!y.prices_hidden && total > 0 && <div className="text-right"><div className="disp text-[28px] font-extrabold leading-none">{dirhams(total)}</div><div className="text-[12px] font-semibold text-[var(--mute)]">At our rates</div></div>}
-      </div>
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
-        {y.creators.map((c, i) => <CreatorTile key={c.username} c={c} rank={i + 1} hidden={y.prices_hidden} go={go} />)}
-      </ul>
-    </div>
-  )
-}
-
-function CreatorTile({ c, rank, hidden, go }: { c: YearCreator; rank: number; hidden?: boolean; go: (h: string) => void }) {
-  const stat = c.lift_pct != null ? `${c.lift_pct > 0 ? '+' : ''}${c.lift_pct}%` : `${c.posts} post${c.posts === 1 ? '' : 's'}`
-  const rebook = c.verdict !== 'drop'
-  return (
-    <li className={cn('relative grid min-w-0 justify-items-center gap-2.5 rounded-[22px] bg-[var(--stage)] p-4 text-center', c.verdict === 'drop' && 'opacity-70')}>
-      <span className="absolute left-3 top-3 text-[12px] font-bold text-[var(--mute)]">{rank}</span>
-      <Avatar src={c.avatar} name={c.username} size={56} />
-      <div className="w-full truncate text-[13px] font-bold">@{c.username}</div>
-      <div className={cn('disp text-[20px] font-extrabold leading-none', c.verdict === 'drop' && 'text-[var(--mute)]')}>{stat}</div>
-      {!hidden && c.value_cents ? <div className="text-[12px] font-semibold text-[var(--mute)]">{dirhams(c.value_cents)}</div> : null}
-      {!rebook ? <span className="inline-flex h-8 items-center rounded-full border border-[var(--line)] px-3.5 text-[12px] font-semibold text-[var(--mute)]">Drop</span>
-        : c.bookable
-        ? <Write><button type="button" onClick={() => go(`/match?from=audit&handles=${encodeURIComponent(c.username)}`)}
-            className="inline-flex h-8 items-center gap-1 rounded-full bg-[var(--ink)] px-3.5 text-[12px] font-semibold text-[var(--bg)]">
-            Rebook<Icon name="right" className="!size-3.5" /></button></Write>
-        : <span className="inline-flex h-8 items-center text-[12px] font-semibold text-[var(--mute)]">Not in network</span>}
-    </li>
   )
 }

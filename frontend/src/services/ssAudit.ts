@@ -30,8 +30,6 @@ export interface Audit {
     leaders?: { username: string; logo: string | null; pct: number }[] }
   wins?: { state: 'ready' | 'no_peers'; peers_n: number; posts_n?: number; dims?: AuditDim[]; hooks?: { peers: AuditHook[]; brand: AuditHook[] } }
   collabs?: { state: 'ready' | 'none'; baseline_er_pct: number | null; items: AuditCreator[]; rebook_n: number; drop_n: number }
-  love?: { state: 'ready' | 'none'; items: AuditCreator[]; total: number; seen_n: number }
-  earned?: { state: 'ready' | 'none' | 'hidden'; total_cents?: number; posts: number; priced_exact?: number; priced_by_band?: number; unpriced?: number }
   moves?: AuditMove[]
 }
 
@@ -79,16 +77,6 @@ export const FX_AUDIT: Audit = {
       { username: 'dinewithmira', full_name: null, avatar: null, followers: 18400, imd_id: null, bookable: false, from_cents: null, posts: 1, lift_pct: -61, verdict: 'drop', where: 'their_feed' },
     ],
   },
-  love: {
-    state: 'ready', total: 16, seen_n: 203,
-    items: [
-      C('firaskazma', 'Firas Kazma', '0cd87f6f-7678-486e-80d2-3ffcae80debf', 1316276, 2590000, { signals: ['collab', 'commented', 'tagged'] }),
-      C('cuptaleswithsafia', 'Safia and Faiz', 'efe5af43-c3cf-4492-8d6b-63bb3244a217', 374230, 420000, { signals: ['mentioned', 'tagged'], past_collab: true }),
-      C('hussainbinzayed', 'Hussain Bin Zayed', 'd3d39fbf-a08b-48af-817b-b2d6e8db5b80', 255922, 700000, { signals: ['tagged'], past_collab: true }),
-      C('twins.dubai', 'Mohamed Nabil', 'd810f2e4-1b8b-4e08-af08-6989d60d08dd', 1527586, 700000, { signals: ['commented'] }),
-    ],
-  },
-  earned: { state: 'ready', total_cents: 1375000, posts: 3, priced_exact: 2, priced_by_band: 1, unpriced: 37 },
   moves: [
     { key: 'rebook', module: 'match', cta: 'Rebook them', title: 'Rebook 2 creators who beat your average', line: 'Their posts with you did better than your own.', params: { handles: ['hussainbinzayed', 'twins.dubai'] } },
     { key: 'plan_format', module: 'planner', cta: 'Plan this', title: 'Post more reels, around lunch', line: 'Reels beat the category average by 18%. You use them in 48% of posts.', params: { focus: 'Reels, 12:00 to 15:00', winner: 'Reels' } },
@@ -102,8 +90,8 @@ export function fixtureAudit(state: string | null): Audit {
     case 'audit_pending': return { state: 'pending' }
     case 'audit_missing': return { state: 'missing', handle: 'pizzahutuae' }
     case 'audit_prices_hidden':
-      for (const x of [...a.collabs!.items, ...a.love!.items]) x.from_cents = null
-      return { ...a, prices_hidden: true, earned: { state: 'hidden', posts: 3 } }
+      for (const x of a.collabs!.items) x.from_cents = null
+      return { ...a, prices_hidden: true }
     case 'audit_no_peers':
       return {
         ...a, basis: { ...a.basis!, category: 'automotive', peers_n: 1, peers: PEERS.slice(0, 1) },
@@ -113,7 +101,6 @@ export function fixtureAudit(state: string | null): Audit {
       }
     case 'audit_thin':
       return { ...a, collabs: { state: 'none', baseline_er_pct: 0.13, items: [], rebook_n: 0, drop_n: 0 },
-        love: { state: 'none', items: [], total: 0, seen_n: 12 }, earned: { state: 'none', posts: 0, total_cents: 0 },
         moves: a.moves!.filter((m) => m.key !== 'rebook') }
     default: return a
   }

@@ -19,7 +19,6 @@ import { SloshBar } from './SloshBar'
 const REGION: Record<string, string> = { gcc: 'the GCC', any: 'any market' }
 const CAT: Record<string, string> = { food: 'food', beauty: 'beauty', fashion: 'fashion', lifestyle: 'lifestyle', fitness: 'fitness', automotive: 'automotive', travel: 'travel', family: 'family' }
 const MODULE_ICON: Record<string, string> = { match: 'users', planner: 'cal', briefs: 'doc' }
-const SIGNAL: Record<string, string> = { collab: 'Collab', tagged: 'Tagged you', mentioned: 'Mentioned you', commented: 'Commented' }
 const DIM: Record<string, { icon: string; label: string }> = {
   faces: { icon: 'users', label: 'Faces or product' }, language: { icon: 'globe', label: 'Caption language' },
   format: { icon: 'grid', label: 'Format' }, day: { icon: 'cal', label: 'Best day' }, hour: { icon: 'clock', label: 'Best hours' },
@@ -99,16 +98,10 @@ function Ready({ a }: { a: Audit }) {
     <section className="grid gap-10 sm:gap-14" aria-label="Creator audit">
       <Header a={a} />
       {a.moves && a.moves.length > 0 && <Moves moves={a.moves} />}
-      <div className="grid gap-6 lg:grid-cols-2 lg:items-stretch">
-        <UgcGap a={a} />
-        <Earned a={a} />
-      </div>
+      <UgcGap a={a} />
       <Wins a={a} />
       <Hooks a={a} />
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Collabs a={a} />
-        <Love a={a} />
-      </div>
+      <Collabs a={a} />
     </section>
   )
 }
@@ -169,29 +162,6 @@ function NoPeers({ n }: { n: number }) {
       <Icon name="chart" className="mt-0.5 !size-4 flex-none" />
       <span>Category benchmark coming soon.</span>
     </div>
-  )
-}
-
-function Earned({ a }: { a: Audit }) {
-  const e = a.earned!
-  return (
-    <RidgeCard lime className="h-full min-h-[360px]">
-      <div className="grid h-full content-between gap-4 p-6 sm:p-7">
-        <div className="flex items-center gap-2 text-[14px] font-semibold"><Icon name="coins" className="!size-5" />Earned creator value</div>
-        {e.state === 'ready' ? (
-          <>
-            <div>
-              <div className="disp text-[52px] font-extrabold leading-none sm:text-[72px]">{dirhams(e.total_cents)}</div>
-              <div className="mt-2 text-[14px] font-semibold text-[var(--ink2)]">Earned from creators</div>
-            </div>
-          </>
-        ) : e.state === 'hidden' ? (
-          <div className="text-[16px] font-semibold">{e.posts} creator posts about you</div>
-        ) : (
-          <div className="grid gap-1"><div className="disp text-[40px] font-extrabold leading-none">0</div><div className="text-[14px] text-[var(--ink2)]">Creator posts about you</div></div>
-        )}
-      </div>
-    </RidgeCard>
   )
 }
 
@@ -310,27 +280,12 @@ function Collabs({ a }: { a: Audit }) {
       {col.state === 'none' ? (
         <p className="text-[14px] text-[var(--mute)]">Your first collab starts here.</p>
       ) : (
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-2">
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           {col.items.slice(0, 6).map((c) => (
             <Tile key={c.username} c={c} hidden={a.prices_hidden} label={c.verdict === 'rebook' ? 'Rebook' : 'Book'}
               good={c.lift_pct == null ? undefined : c.lift_pct > 0}
               stat={c.lift_pct != null ? `${c.lift_pct > 0 ? '+' : ''}${c.lift_pct}%` : 'Collab'} />
           ))}
-        </ul>
-      )}
-    </Card>
-  )
-}
-
-function Love({ a }: { a: Audit }) {
-  const l = a.love!
-  return (
-    <Card icon="heart" title="Creators who love you">
-      {l.state === 'none' ? (
-        <p className="text-[14px] text-[var(--mute)]">Creator Match finds your best fits.</p>
-      ) : (
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-2">
-          {l.items.slice(0, 6).map((c) => <Tile key={c.username} c={c} hidden={a.prices_hidden} stat={SIGNAL[(c.signals ?? [])[0]] ?? 'Fan'} />)}
         </ul>
       )}
     </Card>
