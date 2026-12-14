@@ -54,7 +54,7 @@ function Reading() {
       <Header />
       <div className="card grid gap-3 p-4 sm:p-6">
         <AgentWaypoints onReady={ready} />
-        <p className="text-[13px] text-[var(--mute)]">This comes with your report. A few minutes, then it fills in here.</p>
+        <p className="text-[13px] text-[var(--mute)]">Ready in a few minutes.</p>
       </div>
     </section>
   )
@@ -67,8 +67,8 @@ function Missing() {
       <div className="card flex flex-wrap items-center gap-4 p-6">
         <span className="grid size-11 place-items-center rounded-xl bg-[var(--stage)]"><Icon name="refresh" /></span>
         <div className="min-w-0 flex-1">
-          <div className="text-[16px] font-semibold">Your audit comes with the next refresh</div>
-          <div className="text-[14px] text-[var(--mute)]">This report was made before the audit existed. Use Refresh now above.</div>
+          <div className="text-[16px] font-semibold">Your audit arrives with the next refresh</div>
+          <div className="text-[14px] text-[var(--mute)]">Tap Refresh now above.</div>
         </div>
       </div>
     </section>
@@ -80,8 +80,7 @@ function Header({ a }: { a?: Audit }) {
   return (
     <div className="flex flex-wrap items-end justify-between gap-3">
       <div>
-        <div className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[var(--mute)]">Creator audit</div>
-        <h2 className="disp text-[28px] font-extrabold leading-tight sm:text-[34px]">What Instagram will not tell you</h2>
+        <h2 className="disp text-[28px] font-extrabold leading-tight sm:text-[34px]">Your creator audit</h2>
       </div>
       {b && b.peers_n > 0 && (
         <div className="flex items-center gap-2 text-[13px] font-semibold text-[var(--mute)]">
@@ -97,15 +96,15 @@ function Header({ a }: { a?: Audit }) {
 
 function Ready({ a }: { a: Audit }) {
   return (
-    <section className="grid gap-5" aria-label="Creator audit">
+    <section className="grid gap-10 sm:gap-14" aria-label="Creator audit">
       <Header a={a} />
       {a.moves && a.moves.length > 0 && <Moves moves={a.moves} />}
-      <div className="grid gap-5 lg:grid-cols-[1.25fr_1fr]">
+      <div className="grid gap-6 lg:grid-cols-[1.25fr_1fr]">
         <UgcGap a={a} />
         <Earned a={a} />
       </div>
       <Wins a={a} />
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid gap-6 lg:grid-cols-2">
         <Collabs a={a} />
         <Love a={a} />
       </div>
@@ -121,7 +120,7 @@ function Go({ m, tone }: { m: AuditMove; tone?: 'lime' | 'ink' }) {
 
 function Moves({ moves }: { moves: AuditMove[] }) {
   return (
-    <AuroraBorder className="w-full" strong>
+    <AuroraBorder className="w-full max-w-full overflow-hidden" strong>
       <div className="grid gap-4 rounded-[28px] bg-[var(--bg)] p-5 sm:p-7">
         <div className="flex items-center gap-2 text-[14px] font-semibold"><Icon name="target" className="!size-5" />Your three moves</div>
         <ol className="grid gap-3 md:grid-cols-3">
@@ -133,7 +132,6 @@ function Moves({ moves }: { moves: AuditMove[] }) {
                   <span className="grid size-9 place-items-center rounded-full bg-[var(--bg)]"><Icon name={MODULE_ICON[m.module]} className="!size-4" /></span>
                 </div>
                 <div className="text-[17px] font-bold leading-snug">{m.title}</div>
-                <div className="text-[14px] text-[var(--ink2)]">{m.line}</div>
               </div>
               <Go m={m} />
             </li>
@@ -148,15 +146,15 @@ function UgcGap({ a }: { a: Audit }) {
   const u = a.ugc!
   const m = a.moves?.find((x) => x.key === 'ugc') ?? { key: 'ugc', module: 'match', cta: 'Book creators', title: '', line: '', params: { goal: 'content' } } as AuditMove
   if (u.state === 'unreadable' || u.brand_pct == null) {
-    return <Card icon="users" title="People in your feed"><p className="text-[14px] text-[var(--mute)]">Instagram did not describe enough of your posts to measure this. We never guess.</p></Card>
+    return <Card icon="users" title="People in your feed"><p className="text-[14px] text-[var(--mute)]">Ready after your next refresh.</p></Card>
   }
   const ready = u.state === 'ready'
   return (
-    <Card icon="users" title="People in your feed" sub={`Real people or creators, in ${u.brand_known} of your posts Instagram described`}>
+    <Card icon="users" title="People in your feed">
       <div className="flex flex-wrap items-end gap-x-8 gap-y-2">
         <Big value={`${u.brand_pct}%`} label="Your feed" />
         {ready && <Big value={`${u.peer_top_pct}%`} label="Top brands like you" muted />}
-        {ready && u.peer_ugc_lift_pct != null && u.peer_ugc_lift_pct > 0 && <Big value={`+${u.peer_ugc_lift_pct}%`} label="Engagement when people show" muted />}
+        {ready && u.peer_ugc_lift_pct != null && u.peer_ugc_lift_pct > 0 && <Big value={`+${u.peer_ugc_lift_pct}%`} label="Engagement lift" muted />}
       </div>
       <div className="pb-6 pt-2"><SloshBar value={u.brand_pct} marker={ready ? u.peer_top_pct : null} markerLabel={ready ? `Top ${u.peer_top_pct}%` : undefined} /></div>
       {ready ? (
@@ -176,8 +174,8 @@ function UgcGap({ a }: { a: Audit }) {
 function NoPeers({ n }: { n: number }) {
   return (
     <div className="flex items-start gap-3 rounded-2xl bg-[var(--stage)] p-4 text-[14px]">
-      <Icon name="alert" className="mt-0.5 !size-4 flex-none" />
-      <span>We have read {n === 0 ? 'no' : `only ${n}`} brand{n === 1 ? '' : 's'} like yours so far, too few to benchmark. Your own number is real; the comparison comes when we have three.</span>
+      <Icon name="chart" className="mt-0.5 !size-4 flex-none" />
+      <span>Category benchmark coming soon.</span>
     </div>
   )
 }
@@ -192,18 +190,13 @@ function Earned({ a }: { a: Audit }) {
           <>
             <div>
               <div className="disp text-[44px] font-extrabold leading-none sm:text-[52px]">{dirhams(e.total_cents)}</div>
-              <div className="mt-2 text-[14px] font-semibold text-[var(--ink2)]">Estimate. What {e.posts} creator post{e.posts === 1 ? '' : 's'} about you would cost at our rates.</div>
+              <div className="mt-2 text-[14px] font-semibold text-[var(--ink2)]">From {e.posts} creator post{e.posts === 1 ? '' : 's'}</div>
             </div>
-            <ul className="grid gap-1 text-[13px] text-[var(--ink2)]">
-              <li>{e.priced_exact} at the creator&apos;s own rate</li>
-              {!!e.priced_by_band && <li>{e.priced_by_band} at the typical rate for their size</li>}
-              {!!e.unpriced && <li>{e.unpriced} not priced, size unknown</li>}
-            </ul>
           </>
         ) : e.state === 'hidden' ? (
-          <div className="text-[16px] font-semibold">{e.posts} creator posts about you. Ask us for their value.</div>
+          <div className="text-[16px] font-semibold">{e.posts} creator posts about you</div>
         ) : (
-          <div className="grid gap-1"><div className="disp text-[40px] font-extrabold leading-none">0</div><div className="text-[14px] text-[var(--ink2)]">No creator posts about you yet. That is the opening.</div></div>
+          <div className="grid gap-1"><div className="disp text-[40px] font-extrabold leading-none">0</div><div className="text-[14px] text-[var(--ink2)]">Creator posts about you</div></div>
         )}
       </div>
     </RidgeCard>
@@ -216,7 +209,7 @@ function Wins({ a }: { a: Audit }) {
   const brief = a.moves?.find((m) => m.module === 'briefs') ?? { key: 'brief', module: 'briefs', cta: 'Brief this', title: '', line: '', params: {} } as AuditMove
   const hooks = w.hooks
   return (
-    <Card icon="chart" title="What wins in your category" sub={w.state === 'ready' ? `${w.posts_n} posts from ${w.peers_n} brands, each against its own average` : undefined}
+    <Card icon="chart" title="What wins in your category"
       right={w.state === 'ready' ? <Go m={plan} /> : undefined}>
       {w.state === 'ready' ? (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
@@ -239,8 +232,8 @@ function Wins({ a }: { a: Audit }) {
       ) : <NoPeers n={w.peers_n} />}
       {hooks && (hooks.peers.length > 0 || hooks.brand.length > 0) && (
         <div className="grid gap-4 border-t border-[var(--line)] pt-5 md:grid-cols-2">
-          <HookList title="Opening lines that win for them" items={hooks.peers} />
-          <HookList title="Your best opening lines" items={hooks.brand} />
+          <HookList title="Top category hooks" items={hooks.peers} />
+          <HookList title="Your top hooks" items={hooks.brand} />
           <div className="md:col-span-2"><Go m={brief} /></div>
         </div>
       )}
@@ -288,9 +281,9 @@ function Collabs({ a }: { a: Audit }) {
   const col = a.collabs!
   const m = a.moves?.find((x) => x.key === 'rebook')
   return (
-    <Card icon="swap" title="Your past collabs, scored" sub={col.baseline_er_pct != null ? `Against your own average of ${col.baseline_er_pct}% engagement` : undefined}>
+    <Card icon="swap" title="Your past collabs">
       {col.state === 'none' ? (
-        <p className="text-[14px] text-[var(--mute)]">No creator has co-posted with you or tagged you in the posts we read.</p>
+        <p className="text-[14px] text-[var(--mute)]">Your first collab starts here.</p>
       ) : (
         <ul className="grid gap-2">
           {col.items.slice(0, 6).map((c) => (
@@ -319,9 +312,9 @@ function Love({ a }: { a: Audit }) {
   const l = a.love!
   const router = useRouter()
   return (
-    <Card icon="heart" title="Creators who already love you" sub={l.state === 'ready' ? `${l.total} in our network tagged, mentioned or commented` : undefined}>
+    <Card icon="heart" title="Creators who love you">
       {l.state === 'none' ? (
-        <p className="text-[14px] text-[var(--mute)]">None of the creators we book has tagged or commented on you yet. Creator Match finds ones who fit.</p>
+        <p className="text-[14px] text-[var(--mute)]">Creator Match finds your best fits.</p>
       ) : (
         <ul className="grid gap-3 sm:grid-cols-2">
           {l.items.slice(0, 6).map((c) => (
@@ -353,7 +346,7 @@ function Love({ a }: { a: Audit }) {
 
 function Card({ icon, title, sub, right, children }: { icon: string; title: string; sub?: string; right?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className="card grid content-start gap-5 p-5 sm:p-7">
+    <div className="card grid min-w-0 content-start gap-6 p-6 sm:p-8">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-3">
           <span className="grid size-10 flex-none place-items-center rounded-xl bg-[var(--stage)]"><Icon name={icon} className="!size-5" /></span>

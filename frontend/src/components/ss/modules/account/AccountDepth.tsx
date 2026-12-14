@@ -52,7 +52,6 @@ export function AccountDepth({ next }: { next?: React.ReactNode } = {}) {
         </div>
       </div>
       <Overview range={range} q={ov} go={go} next={next} />
-      <MiddleCta />
       <PostGrid range={range} />
     </div>
   )
@@ -124,25 +123,11 @@ function Overview({ range, q, go, next }: { range: Range; q: UseQueryResult<Acco
   const fh = d.follower_history
   const fm = [...(fmts.data?.formats || [])].sort((x, y) => y.avg_er - x.avg_er)
   const net = (d.kpis[0] as Kpi & { net_growth?: number }).net_growth
+  void go; void next; void narrow; void router; void open; void setOpen; void byCode; void fh; void fm
   return (
-    <div className="grid gap-6">
-      {/* Bento: followers big with its growth line, four KPIs beside it, the fifth next to what to do. */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <RidgeCard className="h-full min-h-[300px] sm:col-span-2 lg:row-span-2"><div className="flex h-full flex-col gap-2 p-5">
-          <span className="text-[13px] font-semibold text-[var(--ink2)]">Formats</span>
-          {fm.length ? <>
-            <b className="disp text-[28px] font-extrabold leading-tight">{TYPE_LABEL[fm[0].type]}s lead at {fm[0].avg_er}%</b>
-            <div className="mt-auto"><FormatBars rows={fm.map((x) => ({ type: x.type, value: x.avg_er }))} metric="Engagement" fmt={(v) => `${v}%`} onPick={() => {}} height={narrow ? 150 : 170} /></div>
-          </> : <Skeleton className="mt-auto h-[170px] rounded-2xl" />}
-        </div></RidgeCard>
-        {d.kpis.slice(1, 5).map((k) => <KpiCard key={k.key} k={k} />)}
-        <KpiCard k={d.kpis[0]} sub={net != null ? `${net >= 0 ? '+' : ''}${fmtNum(net)} in ${range === '12m' ? '12 months' : range.replace('d', ' days')}` : undefined} />
-        <div className="sm:col-span-2 lg:col-span-3">{next}</div>
-      </div>
-      <div id="ss-panel" className="empty:hidden" />
-      <Glance d={d} byCode={byCode} range={range} />
-
-
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+      <KpiCard k={d.kpis[0]} sub={net != null ? `${net >= 0 ? '+' : ''}${fmtNum(net)} in ${range === '12m' ? '12 months' : range.replace('d', ' days')}` : undefined} />
+      {d.kpis.slice(1, 5).map((k) => <KpiCard key={k.key} k={k} />)}
     </div>
   )
 }
