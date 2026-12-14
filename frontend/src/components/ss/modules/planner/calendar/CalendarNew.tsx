@@ -35,6 +35,7 @@ export function CalendarNew({ review }: { review?: string } = {}) {
   const router = useRouter()
   const qc = useQueryClient()
   const initial = review === 'generating' || review === 'credits' ? 4 : Math.max(0, CAL_STEPS.indexOf((review || 'Regions') as typeof CAL_STEPS[number]))
+  const [focus] = React.useState(() => typeof window === 'undefined' ? '' : new URLSearchParams(window.location.search).get('focus') || '')
   const [step, setStep] = React.useState(initial)
   const [period, setPeriod] = React.useState<'month' | 'quarter' | 'year'>('quarter')
   const [regions, setRegions] = React.useState<string[]>(['AE', 'SA'])
@@ -42,7 +43,7 @@ export function CalendarNew({ review }: { review?: string } = {}) {
   const [aiOn, setAiOn] = React.useState<string[]>([])
   const [det, setDet] = React.useState<Detected | null>(null)
   const [picked, setPicked] = React.useState<string[]>([])
-  const [ss, setSs] = React.useState<Setup>(() => ({ period: 'quarter', start: '', goals: ['awareness'], key_dates: [], cadence: {}, voice: { tones: [], languages: 'Both', must_say: '', never_say: '', products: '' }, collab_slots: 0, creator_ids: [], brief: { ...EMPTY_BRIEF } }))
+  const [ss, setSs] = React.useState<Setup>(() => ({ period: 'quarter', start: '', goals: ['awareness'], key_dates: [], cadence: {}, voice: { tones: [], languages: 'Both', must_say: focus ? `Focus: ${focus}` : '', never_say: '', products: '' }, collab_slots: 0, creator_ids: [], brief: { ...EMPTY_BRIEF } }))
   const [goal, setGoal] = React.useState<CalGoal>('awareness')
   const [budget, setBudget] = React.useState<Budget>('10k_50k')
   const [mix, setMix] = React.useState<Mix>({ brand: 13, ugc: 5, boost: 3 })
@@ -83,6 +84,7 @@ export function CalendarNew({ review }: { review?: string } = {}) {
       <section className="stage grid gap-6 p-5 sm:p-8">
         {step === 0 && (
           <>
+            {focus && <span className="chip l w-fit">From your audit: {focus}</span>}
             <Head title="Where do you sell" line="Each market has its own moments. Pick every one you post for." />
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               {REGIONS.map(([k, n]) => {

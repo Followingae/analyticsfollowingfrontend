@@ -19,7 +19,7 @@ import { Avatar, ErrorState, TypeBadge, Write } from '../../ui'
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react'
 import { CreatorCta, FX_FINDINGS, sellApi } from '../../sell'
 import { Spark, CadenceChart, FormatBars, Gauge, Heatmap, RankBars, SplitBar, StackedArea, TimeScatter, ReportPoints, TrendArea, fmtDay, fmtNum, useNarrow, usePalette } from '../../depth/charts'
-import { Block, Delta, ExportMenu, KpiCard, OAuthTile, PostThumb, RangeControl, RangeSelect, SortTable, useRange, type Col } from '../../depth/kit'
+import { Block, Delta, ExportMenu, KpiCard, fmtKpi, OAuthTile, PostThumb, RangeControl, RangeSelect, SortTable, useRange, type Col } from '../../depth/kit'
 
 const TABS = ['Overview', 'Content', 'Timing', 'Audience', 'Benchmarks'] as const
 type Tab = typeof TABS[number]
@@ -123,11 +123,18 @@ function Overview({ range, q, go, next }: { range: Range; q: UseQueryResult<Acco
   const fh = d.follower_history
   const fm = [...(fmts.data?.formats || [])].sort((x, y) => y.avg_er - x.avg_er)
   const net = (d.kpis[0] as Kpi & { net_growth?: number }).net_growth
-  void go; void next; void narrow; void router; void open; void setOpen; void byCode; void fh; void fm
+  void go; void next; void net; void range; void KpiCard; void narrow; void router; void open; void setOpen; void byCode; void fh; void fm
   return (
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-      <KpiCard k={d.kpis[0]} sub={net != null ? `${net >= 0 ? '+' : ''}${fmtNum(net)} in ${range === '12m' ? '12 months' : range.replace('d', ' days')}` : undefined} />
-      {d.kpis.slice(1, 5).map((k) => <KpiCard key={k.key} k={k} />)}
+      {d.kpis.slice(0, 5).map((k) => (
+        <div key={k.key} className="grid min-w-0 content-between gap-4 rounded-[22px] bg-[var(--stage)] p-5">
+          <Delta pct={k.delta_pct} className="w-fit" />
+          <div>
+            <b className="disp block text-[32px] font-extrabold leading-none tabular-nums">{fmtKpi(k)}</b>
+            <span className="mt-1 block truncate text-[13px] font-semibold text-[var(--mute)]">{k.label}</span>
+          </div>
+        </div>
+      ))}
     </div>
   )
 }

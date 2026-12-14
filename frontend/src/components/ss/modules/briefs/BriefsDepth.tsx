@@ -27,14 +27,15 @@ const day = (s: string) => new Date(s).toLocaleDateString('en-GB', { day: 'numer
 export function BriefsDepth() {
   const [job, setJob] = React.useState<string | null>(null)
   const [short, setShort] = React.useState<SsCreditsError | null>(null)
-  const [note, setNote] = React.useState('')
+  const [hooks] = React.useState<string[]>(() => typeof window === 'undefined' ? [] : (new URLSearchParams(window.location.search).get('hooks') || '').split('|').filter(Boolean))
+  const [note] = React.useState(() => hooks.length ? `Open with hooks like: ${hooks.map((h) => `"${h}"`).join('; ')}` : '')
   const tray = useTray()
   const readOnly = useReadOnly()
   const q = useQuery({ queryKey: ['ss', 'v2', 'briefs', 'board'], queryFn: briefsApi.board })
   const form = useNewBrief()
   /* ?new=1 (Submit a brief to our team, the home card): open a blank brief form straight away. */
   React.useEffect(() => {
-    if (new URLSearchParams(window.location.search).get('new') === '1' && !readOnly) { window.history.replaceState(null, '', '/briefs'); void form.start() }
+    if (new URLSearchParams(window.location.search).get('new') === '1' && !hooks.length && !readOnly) { window.history.replaceState(null, '', '/briefs'); void form.start() }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   if (job) return <Drafting jobId={job} onBack={() => setJob(null)} />
   if (q.isError) return <ErrorState error={q.error} onRetry={() => q.refetch()} />
@@ -54,6 +55,13 @@ export function BriefsDepth() {
             <button type="button" disabled={form.busy} onClick={() => void form.start()} className="inline-flex h-10 items-center gap-2 rounded-full border border-[var(--line)] px-4 text-[14px] font-semibold hover:bg-[var(--stage)]"><PenLine className="size-4" />From scratch</button>
             <button type="button" onClick={() => void start()} className="inline-flex h-10 items-center gap-2 rounded-full bg-[var(--lime)] px-4 text-[14px] font-semibold text-[#111] hover:brightness-95"><Sparkles className="size-4" />From my picks{picked ? ` (${picked})` : ''}</button>
           </div>
+        </section>
+      )}
+      {!readOnly && hooks.length > 0 && (
+        <section className="card grid gap-4 p-6" aria-label="Hooks from your audit">
+          <b className="disp text-[20px] font-bold">Hooks from your audit</b>
+          <ul className="grid gap-2 sm:grid-cols-2">{hooks.map((h) => <li key={h} dir="auto" className="rounded-2xl bg-[var(--stage)] p-4 text-[16px] font-semibold">&ldquo;{h}&rdquo;</li>)}</ul>
+          <div><button type="button" onClick={() => void start()} className="inline-flex h-10 items-center gap-2 rounded-full bg-[var(--lime)] px-4 text-[14px] font-semibold text-[#111]"><Sparkles className="size-4" />Draft a brief with these</button></div>
         </section>
       )}
       {short && <CreditsShort error={short} onDismiss={() => setShort(null)} />}

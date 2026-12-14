@@ -91,8 +91,8 @@ export const FX_AUDIT: Audit = {
   earned: { state: 'ready', total_cents: 1375000, posts: 3, priced_exact: 2, priced_by_band: 1, unpriced: 37 },
   moves: [
     { key: 'rebook', module: 'match', cta: 'Rebook them', title: 'Rebook 2 creators who beat your average', line: 'Their posts with you did better than your own.', params: { handles: ['hussainbinzayed', 'twins.dubai'] } },
-    { key: 'plan_format', module: 'planner', cta: 'Plan this', title: 'Post more reels, around lunch', line: 'Reels beat the category average by 18%. You use them in 48% of posts.', params: { focus: 'format', winner: 'Reels' } },
-    { key: 'brief_hooks', module: 'briefs', cta: 'Brief this', title: 'Brief creators on the hooks that win', line: 'The top post in your category did 12.5x its account average.', params: {} },
+    { key: 'plan_format', module: 'planner', cta: 'Plan this', title: 'Post more reels, around lunch', line: 'Reels beat the category average by 18%. You use them in 48% of posts.', params: { focus: 'Reels, 12:00 to 15:00', winner: 'Reels' } },
+    { key: 'brief_hooks', module: 'briefs', cta: 'Brief this', title: 'Brief creators on the hooks that win', line: 'The top post in your category did 12.5x its account average.', params: { hooks: ['Even villains have good taste. And even better taste in deals', 'Solo Date Series, Part 2'] } },
   ],
 }
 
@@ -133,6 +133,12 @@ export function moveHref(m: AuditMove): string {
   if (Array.isArray(h) && h.length) p.set('handles', h.join(','))
   if (typeof m.params.focus === 'string') p.set('focus', m.params.focus)
   if (typeof m.params.goal === 'string') p.set('goal', m.params.goal)
-  if (m.module === 'briefs') p.set('new', '1')
+  const hk = m.params.hooks
+  if (Array.isArray(hk) && hk.length) p.set('hooks', hk.map(String).join('|'))
+  if (typeof window !== 'undefined' && window.location.pathname.startsWith('/ss-preview')) {
+    p.set('view', m.module === 'planner' ? 'calendarnew' : m.module)
+    return `/ss-preview?${p.toString()}`
+  }
+  if (m.module === 'planner') return `/planner/new?${p.toString()}`
   return `/${m.module}?${p.toString()}`
 }
