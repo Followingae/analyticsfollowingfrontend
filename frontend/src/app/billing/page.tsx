@@ -56,6 +56,8 @@ import { hydrateBillingCurrency } from '@/config/planPricing'
 import { isManagedAccount } from '@/hooks/useCommercialAccount'
 import { useBrandModules } from '@/hooks/useBrandModules'
 import { fetchBillingStatus } from '@/services/brandBillingApi'
+import { BillingHub } from '@/components/ss/billing/BillingHub'
+import { SubscriptionsPage } from '@/components/ss/billing/SubscriptionsPage'
 
 import { TrialBanner } from '@/components/billing/TrialBanner'
 import { TrialDailyLimitsCard } from '@/components/billing/TrialDailyLimitsCard'
@@ -312,7 +314,12 @@ function BillingContent() {
 
         <TabsContent value="overview" className="space-y-ds-3">
           {/* Self-serve: plan, credits by module, module switches, change plan, top-ups, card, cancel. */}
-          {!managed && <SsBillingOverview onSeeInvoices={() => goTab('invoices')} />}
+          {!managed && (searchParams.get('view') === 'plans'
+            ? <SubscriptionsPage managed={false} backHref="/billing" />
+            : <BillingHub managed={false} hideTitle invoicesLoading={paperwork.loading}
+                invoices={allPaper.items.filter((i) => i.kind === 'invoice').slice(0, 6).map((i) => ({ key: String(i.id), what: i.label || i.title || 'Invoice',
+                  dateIso: i.date || '', gross: i.amount ?? null, currency: i.currency || 'AED', status: i.status || '',
+                  fileUrl: i.url ?? null, viewUrl: i.pay_url ?? null }))} />)}
 
           {/* Accounts we invoice keep their plan panels: no card, no checkout. */}
           {managed && <>

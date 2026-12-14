@@ -608,18 +608,18 @@ function PitchTile({ i, className }: { i: Intel; className?: string }) {
 
 /** First charge per module, and what it costs after. Server prices win where it sends them. */
 export const PRICE: Record<ModuleKey, { first: number; unit: string }> = {
-  account: { first: 80, unit: 'a month' },
-  mentions: { first: 80, unit: 'a month' },
-  competitors: { first: 150, unit: 'then 100 a month' },
-  planner: { first: 40, unit: 'a plan' },
-  match: { first: 10, unit: 'a search' },
-  briefs: { first: 20, unit: 'a draft' },
+  account: { first: 150, unit: 'a month' },
+  mentions: { first: 150, unit: 'a month' },
+  competitors: { first: 150, unit: 'then 100 a brand a month' },
+  planner: { first: 150, unit: 'a plan' },
+  match: { first: 25, unit: 'a search' },
+  briefs: { first: 60, unit: 'a draft' },
 }
 /** Mentions and Competitors read the brand's own Instagram, linked in Account Intelligence. */
 export const NEEDS: Partial<Record<ModuleKey, ModuleKey>> = { mentions: 'account', competitors: 'account' }
 const MONTHLY = new Set<ModuleKey>(['account', 'mentions', 'competitors'])
 const ORDER_KEYS: ModuleKey[] = ['account', 'mentions', 'competitors', 'planner', 'match', 'briefs']
-const PACKS = [{ key: 'topup_500', credits: 500, price_cents: 49900 }, { key: 'topup_1500', credits: 1500, price_cents: 129900 }]
+const PACKS = [{ key: 'topup_150', credits: 150, price_cents: 35000 }, { key: 'topup_500', credits: 500, price_cents: 100000 }, { key: 'topup_1500', credits: 1500, price_cents: 270000 }]
 
 /** The balance in the header. Low or empty glows lime; a tap opens the top-up panel. */
 export function CreditsPill({ i }: { i: Intel }) {
@@ -648,7 +648,7 @@ export function CreditsPill({ i }: { i: Intel }) {
 export function TopUpPanel({ i, onClose }: { i: Intel; onClose: () => void }) {
   const { view_only } = useViewOnly()
   const bill = useQuery({ queryKey: ['ss', 'billing'], queryFn: ssApi.billing.get, staleTime: 300_000, retry: 0 })
-  const packs = (bill.data?.topups?.length ? bill.data.topups : PACKS).slice(0, 2)
+  const packs = (bill.data?.topups?.length ? bill.data.topups : PACKS).slice(-2)
   const [pick, setPick] = React.useState(1)
   const pack = packs[Math.min(pick, packs.length - 1)]
   const balance = i.ov?.credits.balance ?? 0

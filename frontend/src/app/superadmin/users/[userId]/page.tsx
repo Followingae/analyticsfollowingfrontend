@@ -600,9 +600,13 @@ export default function UserEditPage() {
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="free">Free</SelectItem>
-                      <SelectItem value="standard">Standard</SelectItem>
-                      <SelectItem value="premium">Premium</SelectItem>
-                      <SelectItem value="enterprise">Enterprise</SelectItem>
+                      <SelectItem value="managed">Managed</SelectItem>
+                      <SelectItem value="starter">Starter</SelectItem>
+                      <SelectItem value="growth">Growth</SelectItem>
+                      <SelectItem value="pro">Pro</SelectItem>
+                      {['standard', 'premium'].includes(accountControl.subscription_tier) && (
+                        <SelectItem value={accountControl.subscription_tier}>{accountControl.subscription_tier === 'standard' ? 'Standard (retired)' : 'Premium (retired)'}</SelectItem>
+                      )}
                     </SelectContent>
                   </Select>
                 </div>

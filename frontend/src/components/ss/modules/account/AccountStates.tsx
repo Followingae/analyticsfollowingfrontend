@@ -111,7 +111,7 @@ export function ConnectScreen({ status, onChanged, review }: { status: AccountSt
           <div><div className="text-[17px] font-semibold">{notice.title}</div><div className="text-[14px] text-[var(--ink2)]">{notice.line}</div></div>
         </div>
       ) : (
-        <span className="rounded-full bg-[var(--lime)] px-4 py-1.5 text-[13px] font-bold text-[var(--ink)]">80 credits a month</span>
+        <span className="rounded-full bg-[var(--lime)] px-4 py-1.5 text-[13px] font-bold text-[var(--ink)]">150 credits a month</span>
       )}
       <h2 className="disp text-[40px] font-extrabold leading-[1.02] tracking-[-.02em] sm:text-[56px]">See what actually lifts your Instagram</h2>
       <p className="max-w-[46ch] text-[17px] text-[var(--ink2)]">Your real reach, saves, shares and audience, read by our AI.</p>

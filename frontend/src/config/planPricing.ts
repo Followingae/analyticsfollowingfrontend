@@ -135,8 +135,8 @@ export function resolveCurrency(fromServer?: string | null): BillingCurrency | n
 
 export function normalizePlanTier(tier?: string | null): PlanTier {
   const key = (tier || '').toLowerCase()
-  if (key === 'standard') return 'standard'
-  if (key === 'premium' || key === 'professional' || key === 'enterprise') return 'premium'
+  if (key === 'standard' || key === 'starter') return 'standard'
+  if (key === 'premium' || key === 'professional' || key === 'enterprise' || key === 'growth' || key === 'pro' || key === 'managed') return 'premium'
   return 'free'
 }
 

@@ -160,6 +160,9 @@ const nextConfig: NextConfig = {
       ...platformRedirects(AREAS),
       // Retired screens go to their one home, never a 404. Temporary, so they can be undone.
       ...[
+        // Standard and Premium are retired (14 Dec 2026): plans are bought on /billing.
+        ['/pricing', '/billing?view=plans'],
+        ['/checkout', '/billing?view=plans'],
         ['/ops', '/work/campaigns'],
         ['/ops/campaigns', '/work/campaigns'],
         ['/ops/campaigns/:id', '/work/campaigns/:id/timeline'],

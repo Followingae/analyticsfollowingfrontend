@@ -70,6 +70,13 @@ export function normalizeTierName(tier: string | undefined): SubscriptionTier {
     case 'enterprise':
     case 'brand_enterprise':
       return 'enterprise'
+    // New plans (14 Dec 2026) open the same features as the old paid tiers.
+    case 'starter':
+      return 'standard'
+    case 'growth':
+    case 'pro':
+    case 'managed':
+      return 'premium'
     default:
       return 'free'
   }
@@ -79,6 +86,9 @@ export function normalizeTierName(tier: string | undefined): SubscriptionTier {
  * Get display name for subscription tier
  */
 export function getTierDisplayName(tier: string | undefined): string {
+  const raw = (tier || '').toLowerCase()
+  const named: Record<string, string> = { starter: 'Starter', growth: 'Growth', pro: 'Pro', managed: 'Managed' }
+  if (named[raw]) return named[raw]
   const normalizedTier = normalizeTierName(tier)
 
   switch (normalizedTier) {

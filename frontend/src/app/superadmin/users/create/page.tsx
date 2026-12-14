@@ -68,24 +68,15 @@ export default function CreateBrandAccountPage() {
       max_team_members: 1,
       create_team: true,          // Always create team - required for platform
     },
-    standard: {
-      initial_credits: 8750,      // Standard tier canonical credits
-      monthly_profile_limit: 350,
-      monthly_posts_limit: 100,
-      max_team_members: 2,
-      create_team: true,
-    },
-    premium: {
-      initial_credits: 25000,     // Premium tier canonical credits
-      monthly_profile_limit: 1000,
-      monthly_posts_limit: 250,
-      max_team_members: 5,
-      create_team: true,
-    },
+    // Plans since 14 Dec 2026. Managed refills nothing: invoiced, buys top-ups.
+    managed: { initial_credits: 0, monthly_profile_limit: 0, monthly_posts_limit: 250, max_team_members: 5, create_team: true },
+    starter: { initial_credits: 1000, monthly_profile_limit: 40, monthly_posts_limit: 0, max_team_members: 2, create_team: true },
+    growth: { initial_credits: 2800, monthly_profile_limit: 112, monthly_posts_limit: 0, max_team_members: 5, create_team: true },
+    pro: { initial_credits: 7000, monthly_profile_limit: 280, monthly_posts_limit: 0, max_team_members: 10, create_team: true },
   }
 
   // Handle tier change and auto-fill limits
-  const handleTierChange = (tier: 'free' | 'standard' | 'premium') => {
+  const handleTierChange = (tier: 'free' | 'managed' | 'starter' | 'growth' | 'pro') => {
     const preset = tierPresets[tier]
     setFormData(prev => ({
       ...prev,
@@ -131,8 +122,10 @@ export default function CreateBrandAccountPage() {
       // Map subscription_tier to role for backend compatibility
       const roleMap = {
         'free': 'free',
-        'standard': 'premium',
-        'premium': 'brand_premium'
+        'managed': 'brand_premium',
+        'starter': 'premium',
+        'growth': 'brand_premium',
+        'pro': 'brand_premium'
       }
 
       const payload = accountType === 'admin'
@@ -494,16 +487,28 @@ export default function CreateBrandAccountPage() {
                     <span className="text-xs text-muted-foreground">5 profiles/month • 125 credits • 1 member</span>
                   </div>
                 </SelectItem>
-                <SelectItem value="standard">
+                <SelectItem value="managed">
                   <div className="flex flex-col">
-                    <span className="font-medium">Standard</span>
-                    <span className="text-xs text-muted-foreground">350 profiles • 8,750 credits • 2 members</span>
+                    <span className="font-medium">Managed</span>
+                    <span className="text-xs text-muted-foreground">Invoiced • no monthly credits, buys top-ups • 5 members</span>
                   </div>
                 </SelectItem>
-                <SelectItem value="premium">
+                <SelectItem value="starter">
                   <div className="flex flex-col">
-                    <span className="font-medium">Premium</span>
-                    <span className="text-xs text-muted-foreground">1,000 profiles • 25,000 credits • 5 members</span>
+                    <span className="font-medium">Starter</span>
+                    <span className="text-xs text-muted-foreground">⃃1,500 a month • 1,000 credits • 2 members</span>
+                  </div>
+                </SelectItem>
+                <SelectItem value="growth">
+                  <div className="flex flex-col">
+                    <span className="font-medium">Growth</span>
+                    <span className="text-xs text-muted-foreground">⃃3,500 a month • 2,800 credits • 5 members</span>
+                  </div>
+                </SelectItem>
+                <SelectItem value="pro">
+                  <div className="flex flex-col">
+                    <span className="font-medium">Pro</span>
+                    <span className="text-xs text-muted-foreground">⃃7,500 a month • 7,000 credits • 10 members</span>
                   </div>
                 </SelectItem>
               </SelectContent>

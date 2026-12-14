@@ -28,7 +28,7 @@ const CARD = 'rounded-[28px] border border-[var(--line)] bg-[var(--bg)]'
 
 export interface HubInvoice { key: string; what: string; dateIso: string; gross: number | null; currency: string; status: string; fileUrl: string | null; viewUrl: string | null }
 
-export function BillingHub({ managed, invoices = [], invoicesLoading }: { managed: boolean; invoices?: HubInvoice[]; invoicesLoading?: boolean }) {
+export function BillingHub({ managed, invoices = [], invoicesLoading, hideTitle }: { managed: boolean; invoices?: HubInvoice[]; invoicesLoading?: boolean; hideTitle?: boolean }) {
   const q = useQuery({ queryKey: ['ss', 'billing'], queryFn: ssApi.billing.get, staleTime: 60_000 })
   const intel = useIntel()
   const [topup, setTopup] = React.useState(false)
@@ -36,7 +36,7 @@ export function BillingHub({ managed, invoices = [], invoicesLoading }: { manage
   const b = q.data
   return (
     <div className={cn(ssFont, 'ss mx-auto grid w-full max-w-[1240px] gap-4 p-4 sm:p-6')}>
-      <h1 className="disp m-0 mb-1 text-[32px] font-bold tracking-[-.03em]">Billing</h1>
+      {!hideTitle && <h1 className="disp m-0 mb-1 text-[32px] font-bold tracking-[-.03em]">Billing</h1>}
       {!b ? <Skeletons /> : (
         <>
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
@@ -50,6 +50,7 @@ export function BillingHub({ managed, invoices = [], invoicesLoading }: { manage
             <Invoices list={invoices} loading={invoicesLoading} />
           </div>
           <Payment b={b} managed={managed} refetch={() => q.refetch()} onTopup={() => setTopup(true)} onPlans={() => setPlans(true)} />
+          <p className="m-0 px-1 text-[12.5px] text-[var(--mute)]">Plan credits carry over for one month. Top-up credits last 12 months from the day you buy them.</p>
         </>
       )}
       {topup && <TopUpPanel i={intel} onClose={() => setTopup(false)} />}

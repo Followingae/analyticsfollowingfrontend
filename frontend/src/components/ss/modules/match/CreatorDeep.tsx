@@ -35,7 +35,7 @@ export function CreatorDeep({ handle }: { handle: string }) {
         <Crumbs items={[...crumbs, { label: `@${handle}` }]} />
         <section className="stage grid justify-items-start gap-3 p-8">
           <b className="disp text-[26px]">@{handle}</b>
-          <p className="max-w-lg text-[14px] text-[var(--mute)]">{e?.status === 404 ? 'We have not read this creator’s posts yet. Ask us and we will price them anyway; it is free.' : 'This creator did not load. Try again in a moment.'}</p>
+          <p className="max-w-lg text-[14px] text-[var(--mute)]">{e?.status === 404 ? 'We have not read this creator’s posts yet. Ask us and we will price them anyway.' : 'This creator did not load. Try again in a moment.'}</p>
           <Link href="/match" className="text-[14px] font-semibold underline-offset-4 hover:underline">Back to Creator Match</Link>
         </section>
       </div>
