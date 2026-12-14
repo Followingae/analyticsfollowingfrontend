@@ -55,7 +55,7 @@ export function SubscriptionsPage({ managed, backHref }: { managed: boolean; bac
 }
 
 async function choose(p: PlanOption, annual: boolean) {
-  try { const r = await ssApi.billing.checkoutPlan(p.key, annual ? 'annual' : 'monthly'); if (r.url && r.url !== '#') window.location.href = r.url; else ssToast('Checkout opens here') }
+  try { const r = await ssApi.billing.checkoutPlan(p.key, annual ? 'annual' : 'monthly'); if (r.url && r.url !== '#') window.location.href = r.url; else ssToast('Opens secure checkout') }
   catch (e) { ssToast(e instanceof Error ? e.message : 'Could not open checkout') }
 }
 
@@ -172,7 +172,7 @@ function TopUps({ b }: { b: SsBilling }) {
       <div className="flex items-center gap-3"><span className="grid size-10 place-items-center rounded-full bg-[var(--lime)] text-[#111]"><Zap className="size-5" /></span><b className="text-[16px]">Top up</b></div>
       <div className="flex flex-wrap gap-3">
         {b.topups.map((t) => (
-          <button key={t.key} type="button" onClick={async () => { try { const r = await ssApi.billing.topup(t.key); if (r.url && r.url !== '#') window.location.href = r.url; else ssToast('Checkout opens here') } catch (e) { ssToast(e instanceof Error ? e.message : 'Could not open checkout') } }}
+          <button key={t.key} type="button" onClick={async () => { try { const r = await ssApi.billing.topup(t.key); if (r.url && r.url !== '#') window.location.href = r.url; else ssToast('Opens secure checkout') } catch (e) { ssToast(e instanceof Error ? e.message : 'Could not open checkout') } }}
             className="inline-flex h-11 items-center gap-2 rounded-full border border-[var(--line)] px-5 text-[14px] font-semibold transition-colors hover:bg-[var(--stage)]">
             {t.credits.toLocaleString()} credits <span className="text-[var(--mute)]">{aed(t.price_cents)}</span>
           </button>

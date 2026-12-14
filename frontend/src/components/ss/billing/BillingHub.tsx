@@ -283,7 +283,7 @@ function PlanGrid({ b }: { b: SsBilling }) {
                 <li className="flex items-center gap-2"><Check className="size-4 shrink-0" strokeWidth={2.4} />Paid: any creator</li>
               </ul>
               {cur ? <span className="h-10" /> : (
-                <button type="button" onClick={async () => { try { const r = await ssApi.billing.checkoutPlan(p.key, annual ? 'annual' : 'monthly'); if (r.url && r.url !== '#') window.location.href = r.url; else ssToast('Checkout opens here') } catch (e) { ssToast(e instanceof Error ? e.message : 'Could not open checkout') } }}
+                <button type="button" onClick={async () => { try { const r = await ssApi.billing.checkoutPlan(p.key, annual ? 'annual' : 'monthly'); if (r.url && r.url !== '#') window.location.href = r.url; else ssToast('Opens secure checkout') } catch (e) { ssToast(e instanceof Error ? e.message : 'Could not open checkout') } }}
                   className="inline-flex h-10 items-center justify-center rounded-full bg-[var(--ink)] text-[14px] font-semibold text-[var(--bg)] transition-transform hover:scale-[1.02]">{b.plan.key && b.plans.some((x) => x.key === b.plan.key) ? 'Switch' : 'Choose'}</button>
               )}
             </div>
@@ -326,7 +326,7 @@ function Upsell({ b, modules }: { b: SsBilling; modules: { key: string; status: 
   const accountOn = st('account') === 'on'
   const buy = async () => {
     if (!pack) return
-    try { const r = await ssApi.billing.topup(pack.key); if (r.url && r.url !== '#') window.location.href = r.url; else ssToast('Checkout opens here') } catch (e) { ssToast(e instanceof Error ? e.message : 'Could not open checkout') }
+    try { const r = await ssApi.billing.topup(pack.key); if (r.url && r.url !== '#') window.location.href = r.url; else ssToast('Opens secure checkout') } catch (e) { ssToast(e instanceof Error ? e.message : 'Could not open checkout') }
   }
   const Icon = ICON[k]
   return (
@@ -393,7 +393,7 @@ function Payment({ b, managed, refetch, onTopup, onPlans }: { b: SsBilling; mana
   const canPortal = b.can_manage_card !== false && (!!pm || !managed)
   const portal = async () => {
     setBusy('portal')
-    try { const r = await ssApi.billing.portal(); if (r.url && r.url !== '#') window.location.href = r.url; else ssToast('Stripe opens here') } catch (e) { ssToast(e instanceof Error ? e.message : 'Could not open Stripe') } finally { setBusy(null) }
+    try { const r = await ssApi.billing.portal(); if (r.url && r.url !== '#') window.location.href = r.url; else ssToast('Opens your secure Stripe page') } catch (e) { ssToast(e instanceof Error ? e.message : 'Could not open Stripe') } finally { setBusy(null) }
   }
   const cancel = async () => {
     setBusy('cancel')
