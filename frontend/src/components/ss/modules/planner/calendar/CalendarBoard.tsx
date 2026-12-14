@@ -8,8 +8,8 @@ import * as React from 'react'
 import { useRouter } from 'next/navigation'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  AlarmClock, CalendarDays, Camera, ChevronLeft, ChevronRight, Clapperboard, Info, Megaphone, RefreshCw,
-  SlidersHorizontal, Target, Users, Wallet, X,
+  AlarmClock, CalendarDays, Camera, ChevronLeft, ChevronRight, Info, Megaphone, RefreshCw,
+  SlidersHorizontal, Sparkles, Target, Users, Wallet, X,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { calendarApi, TIER_LABEL, TIER_RANGE, type Calendar, type Moment, type Shoot } from '@/services/ssCalendar'
@@ -42,6 +42,8 @@ export function CalendarBoard({ data, initialOpen }: { data: Calendar; initialOp
   const month = months[Math.min(mi, months.length - 1)]
   const shoot = items.find((s) => s.id === open) || null
   const momById = Object.fromEntries(moms.map((m) => [m.id, m]))
+  const monthItems = items.filter((s) => s.date.startsWith(month))
+  const slots = React.useMemo(() => planSlots(month, items, data.mix?.brand || 0), [month, items, data.mix?.brand])
   React.useEffect(() => {
     if (!shoot) return
     const k = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(null) }
@@ -61,9 +63,15 @@ export function CalendarBoard({ data, initialOpen }: { data: Calendar; initialOp
             </span>
           </div>
           <Timeline key={month} month={month} moms={moms} />
-          {narrow
-            ? <MonthList month={month} items={items} open={open} onOpen={setOpen} />
-            : <MonthGrid month={month} items={items} moms={moms} open={open} onOpen={setOpen} />}
+          {monthItems.length === 0 ? <EmptyMonth /> : (
+            <>
+              <Legend />
+              {narrow
+                ? <MonthList month={month} items={items} slots={slots} open={open} onOpen={setOpen} />
+                : <MonthGrid month={month} items={items} moms={moms} slots={slots} open={open} onOpen={setOpen} />}
+              <MonthSummary shoots={monthItems} />
+            </>
+          )}
           {!data.signals?.has_report && <span className="flex items-center gap-1.5 text-[12px] text-[var(--mute)]"><Info className="size-3.5 shrink-0" aria-hidden="true" />Posting hours use regional defaults until Account Intelligence runs.</span>}
         </section>
       </AuroraBorder>
@@ -76,6 +84,84 @@ export function CalendarBoard({ data, initialOpen }: { data: Calendar; initialOp
           </div>
         </div>
       )}
+    </div>
+  )
+}
+
+/* ── all planned content: brand posts (suggested slots) and boosts ──── */
+type Slots = Record<string, { brand?: boolean; boost?: Shoot[] }>
+const addDays = (iso: string, n: number) => { const d = parse(iso); d.setDate(d.getDate() + n); return ymd(d) }
+function planSlots(month: string, items: Shoot[], brand: number): Slots {
+  const out: Slots = {}
+  const days = new Date(Number(month.slice(0, 4)), Number(month.slice(5)), 0).getDate()
+  const shootDays = new Set(items.map((s) => s.date))
+  for (const s of items) {
+    if (!s.boost) continue
+    let d = addDays(s.date, 2); if (!d.startsWith(month)) d = s.date
+    if (!s.date.startsWith(month)) continue
+    ;(out[d] ||= {}).boost = [...(out[d]?.boost || []), s]
+  }
+  const free = Array.from({ length: days }, (_, i) => `${month}-${String(i + 1).padStart(2, '0')}`).filter((d) => !shootDays.has(d) && !out[d])
+  const n = Math.min(brand, free.length)
+  for (let i = 0; i < n; i++) (out[free[Math.floor(((i + 0.5) * free.length) / n)]] ||= {}).brand = true
+  return out
+}
+const shortTitle = (t: string) => t.split(/\s+/).slice(0, 3).join(' ').replace(/[,.:;]$/, '')
+const BOOST = '#8b7cf6'
+
+function Legend() {
+  return (
+    <div className="flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-[var(--ink2)]">
+      <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-[var(--ink)]" aria-hidden="true" />Creator shoot</span>
+      <span className="flex items-center gap-1.5"><span className="size-2 rounded-full border border-[var(--ink2)]" aria-hidden="true" />Brand post, suggested</span>
+      <span className="flex items-center gap-1.5"><span className="size-2 rounded-full" style={{ background: BOOST }} aria-hidden="true" />Paid boost</span>
+    </div>
+  )
+}
+
+function Faces({ s, size = 16 }: { s: Shoot; size?: number }) {
+  const cs = s.creators.slice(0, Math.min(3, Math.max(s.count, 1)))
+  return (
+    <span className="flex shrink-0">
+      {cs.map((c, i) => <span key={c.username} className="rounded-full ring-2 ring-[var(--ink)]" style={{ marginLeft: i ? -size / 3 : 0 }}><Avatar src={c.avatar} name={c.username} size={size} /></span>)}
+    </span>
+  )
+}
+
+function MonthSummary({ shoots }: { shoots: Shoot[] }) {
+  const picks = shoots.flatMap((s) => s.creators.slice(0, s.count))
+  const uniq = [...new Map(picks.map((c) => [c.username, c])).values()]
+  const deliv = shoots.reduce((a, s) => a + s.count * (Object.values(s.deliverables.main).reduce((x, y) => x + y, 0) + s.deliverables.stories), 0)
+  const lo = shoots.reduce((a, s) => a + (s.budget?.low_cents || 0), 0); const hi = shoots.reduce((a, s) => a + (s.budget?.high_cents || 0), 0)
+  return (
+    <div className="grid items-center gap-4 rounded-[22px] bg-[var(--stage)] p-4 sm:grid-cols-[1fr_auto] sm:p-5">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-8 gap-y-3">
+        <span className="flex items-center gap-3">
+          <span className="flex">{uniq.slice(0, 5).map((c, i) => <span key={c.username} className="rounded-full ring-2 ring-[var(--stage)]" style={{ marginLeft: i ? -8 : 0 }}><Avatar src={c.avatar} name={c.username} size={28} /></span>)}</span>
+          <Mini n={String(uniq.length)} l="creators" />
+        </span>
+        <Mini n={String(deliv)} l="deliverables" />
+        <Mini n={hi ? range(lo, hi) : 'On request'} l="budget" money />
+      </div>
+      <Write>
+        <ActionButton label="Get pricing for the month" busyLabel="Sending" doneLabel="Sent" tone="lime"
+          onAction={async () => { await Promise.all(shoots.map((s) => calendarApi.pricing(s))); ssToast('Pricing request sent') }} />
+      </Write>
+    </div>
+  )
+}
+
+function Mini({ n, l, money }: { n: string; l: string; money?: boolean }) {
+  return <span className="grid leading-tight"><span className="disp text-[20px] font-extrabold tabular-nums">{money ? <Money v={n} /> : n}</span><span className="text-[11px] font-semibold uppercase tracking-wide text-[var(--mute)]">{l}</span></span>
+}
+
+function EmptyMonth() {
+  const router = useRouter()
+  return (
+    <div className="grid place-items-center gap-4 rounded-[22px] bg-[var(--stage)] px-6 py-14 text-center">
+      <span className="grid size-12 place-items-center rounded-2xl bg-[var(--lime)]"><Sparkles className="size-5 text-[#0d0f12]" aria-hidden="true" /></span>
+      <span className="text-[15px] font-semibold">Nothing planned this month</span>
+      <Write><ActionButton label="New idea" busyLabel="Opening" doneLabel="Opening" resetAfter={1} onAction={() => router.push('/planner/new')} /></Write>
     </div>
   )
 }
@@ -152,37 +238,36 @@ function Timeline({ month, moms }: { month: string; moms: Moment[] }) {
   const m = here.find((x) => x.id === sel)
   return (
     <div className="grid gap-2">
-      <div className="relative mx-1.5 h-6">
+      <div className={cn('relative mx-1.5', here.length > 1 ? 'h-14' : 'h-10')}>
         <span className="absolute inset-x-0 top-1/2 h-px bg-[var(--line)]" aria-hidden="true" />
-        {here.map((x) => {
+        {here.map((x, i) => {
           const a = pos(x.date); const b = x.end ? pos(x.end) : a
           return (
             <button key={x.id} type="button" onClick={() => setSel(sel === x.id ? null : x.id)} aria-pressed={sel === x.id}
               title={`${x.name}, book by ${short(x.book_by)}`} aria-label={`${x.name}, ${short(x.date)}`}
-              className="group absolute top-1/2 h-3 -translate-y-1/2"
+              className="group absolute top-[7px] h-3"
               style={x.end ? { left: `${a}%`, width: `max(12px, ${b - a}%)` } : { left: `calc(${a}% - 6px)`, width: 12 }}>
               <span className={cn('block h-3 w-full rounded-full ring-2 ring-[var(--bg)] transition group-hover:scale-110', sel === x.id && 'scale-110 ring-[var(--ink)]')} style={{ background: W_TONE[x.weight] }} />
+              <span className={cn('absolute max-w-[160px] truncate whitespace-nowrap text-[11px] font-semibold text-[var(--ink2)]', i % 2 ? 'top-[34px]' : 'top-[17px]', a > 70 ? 'right-0' : a < 30 ? 'left-0' : 'left-1/2 -translate-x-1/2')}>{x.name}</span>
             </button>
           )
         })}
       </div>
-      <div className="flex min-h-[20px] flex-wrap gap-x-4 gap-y-1 text-[12px]">
+      <div className="flex min-h-[18px] flex-wrap gap-x-4 gap-y-1 text-[12px]">
         {m ? (
           <>
             <span className="font-semibold">{m.name}</span>
             <span className="text-[var(--mute)]">{short(m.date)}{m.end ? ` to ${short(m.end)}` : ''}</span>
             <span className={cn('flex items-center gap-1', m.late ? 'text-[#c0392b]' : 'text-[var(--ink2)]')}><AlarmClock className="size-3.5" aria-hidden="true" />Book by {short(m.book_by)}</span>
           </>
-        ) : here.map((x) => (
-          <span key={x.id} className="flex items-center gap-1.5 text-[var(--ink2)]"><span className="size-2 rounded-full" style={{ background: W_TONE[x.weight] }} aria-hidden="true" />{x.name}</span>
-        ))}
+        ) : null}
       </div>
     </div>
   )
 }
 
 /* ── month grid (desktop) and list (phone) ───────────────────────────── */
-function MonthGrid({ month, items, moms, open, onOpen }: { month: string; items: Shoot[]; moms: Moment[]; open: string | null; onOpen: (id: string) => void }) {
+function MonthGrid({ month, items, moms, slots, open, onOpen }: { month: string; items: Shoot[]; moms: Moment[]; slots: Slots; open: string | null; onOpen: (id: string) => void }) {
   const first = parse(month + '-01')
   const lead = (first.getDay() + 6) % 7
   const days = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate()
@@ -196,8 +281,9 @@ function MonthGrid({ month, items, moms, open, onOpen }: { month: string; items:
         const onDay = items.filter((s) => s.date === iso)
         const mom = moms.find((m) => m.date === iso || (m.end && m.date <= iso && iso <= m.end))
         const dead = moms.find((m) => m.book_by === iso)
+        const sl = slots[iso]
         return (
-          <div key={k} className={cn('relative grid min-h-[84px] content-start gap-1.5 rounded-[14px] p-2', onDay.length > 0 && 'bg-[var(--stage)]')}>
+          <div key={k} className={cn('relative grid min-h-[96px] min-w-0 content-start gap-1 rounded-[14px] p-1.5', onDay.length > 0 && 'bg-[var(--stage)]')}>
             <span className="flex items-center gap-1 text-[12px] tabular-nums text-[var(--mute)]">
               {d}
               {dead && <AlarmClock className="size-3" aria-label={`Book by today for ${dead.name}`} />}
@@ -205,12 +291,18 @@ function MonthGrid({ month, items, moms, open, onOpen }: { month: string; items:
             {mom && <span className="absolute inset-x-2 bottom-1.5 h-1 rounded-full" style={{ background: W_TONE[mom.weight] }} title={mom.name} aria-hidden="true" />}
             {onDay.map((s) => (
               <button key={s.id} type="button" onClick={() => onOpen(s.id)} aria-pressed={open === s.id} title={s.pack.title} aria-label={s.pack.title}
-                className={cn('flex items-center gap-1.5 rounded-full bg-[var(--ink)] px-2 py-1 text-[11px] font-semibold text-[var(--on-ink)] transition hover:-translate-y-0.5', open === s.id && 'ring-2 ring-[var(--ink)] ring-offset-2 ring-offset-[var(--stage)]')}>
-                <Clapperboard className="size-3 shrink-0" aria-hidden="true" />
-                <span className="tabular-nums">{s.count}</span>
-                {s.boost && <span className="ml-auto size-1.5 rounded-full bg-[#8b7cf6]" aria-label="Boosted" />}
+                className={cn('flex min-w-0 items-center gap-1.5 rounded-full bg-[var(--ink)] py-0.5 pl-0.5 pr-2 text-[10px] font-semibold text-[var(--on-ink)] transition hover:-translate-y-0.5', open === s.id && 'ring-2 ring-[var(--ink)] ring-offset-2 ring-offset-[var(--stage)]')}>
+                <Faces s={s} size={14} />
+                <span className="min-w-0 truncate">{shortTitle(s.pack.title)}</span>
               </button>
             ))}
+            {sl?.boost?.map((s) => (
+              <button key={'b' + s.id} type="button" onClick={() => onOpen(s.id)} title={`Paid boost: ${s.pack.title}`} aria-label={`Paid boost for ${s.pack.title}`}
+                className="flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold text-white" style={{ background: BOOST }}>
+                <Target className="size-3 shrink-0" aria-hidden="true" /><span className="truncate">Boost</span>
+              </button>
+            ))}
+            {sl?.brand && <span className="flex items-center gap-1 px-1 text-[10px] text-[var(--mute)]" title="Brand post, suggested slot"><Megaphone className="size-3 shrink-0" aria-hidden="true" />Brand</span>}
           </div>
         )
       })}
@@ -218,16 +310,20 @@ function MonthGrid({ month, items, moms, open, onOpen }: { month: string; items:
   )
 }
 
-function MonthList({ month, items, open, onOpen }: { month: string; items: Shoot[]; open: string | null; onOpen: (id: string) => void }) {
+function MonthList({ month, items, slots, open, onOpen }: { month: string; items: Shoot[]; slots: Slots; open: string | null; onOpen: (id: string) => void }) {
   const list = items.filter((s) => s.date.startsWith(month)).sort((a, b) => a.date.localeCompare(b.date))
-  if (!list.length) return <span className="py-8 text-center text-[14px] text-[var(--mute)]">No shoots this month</span>
+  const extra = Object.entries(slots).sort(([a], [b]) => a.localeCompare(b))
   return (
-    <div className="grid gap-2">
+    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2">
+      <div className="flex flex-wrap gap-1.5 text-[12px] font-semibold">
+        <span className="flex items-center gap-1 rounded-full border border-dashed border-[var(--line2)] px-2.5 py-1 text-[var(--ink2)]"><Megaphone className="size-3" aria-hidden="true" />{extra.filter(([, x]) => x.brand).length} brand posts</span>
+        <span className="flex items-center gap-1 rounded-full px-2.5 py-1 text-white" style={{ background: BOOST }}><Target className="size-3" aria-hidden="true" />{(() => { const n = extra.reduce((a, [, x]) => a + (x.boost?.length || 0), 0); return `${n} ${n === 1 ? 'boost' : 'boosts'}` })()}</span>
+      </div>
       {list.map((s) => (
-        <button key={s.id} type="button" onClick={() => onOpen(s.id)} aria-pressed={open === s.id} className="flex items-center gap-3 rounded-[18px] bg-[var(--stage)] p-3 text-left">
+        <button key={s.id} type="button" onClick={() => onOpen(s.id)} aria-pressed={open === s.id} className="flex min-w-0 items-center gap-3 rounded-[18px] bg-[var(--stage)] p-3 text-left">
           <span className="grid w-11 shrink-0 text-center"><span className="disp text-[22px] font-extrabold leading-none">{parse(s.date).getDate()}</span><span className="text-[11px] text-[var(--mute)]">{MON[parse(s.date).getMonth()]}</span></span>
           <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">{s.pack.title}</span>
-          <span className="flex shrink-0 items-center gap-1 rounded-full bg-[var(--ink)] px-2 py-1 text-[11px] font-semibold text-[var(--on-ink)]"><Clapperboard className="size-3" aria-hidden="true" />{s.count}</span>
+          <span className="flex shrink-0 items-center gap-1 rounded-full bg-[var(--ink)] py-0.5 pl-0.5 pr-2 text-[11px] font-semibold text-[var(--on-ink)]"><Faces s={s} size={18} />{s.count}</span>
         </button>
       ))}
     </div>
