@@ -15,7 +15,7 @@ const av = (i: number) => `https://i.pravatar.cc/240?img=${i}`
 const pic = (s: string, _w?: number, _h?: number) => foodPic(s) // eslint-disable-line @typescript-eslint/no-unused-vars
 
 const COSTS = { ai_monthly: 80, mentions_monthly: 80, competitors_monthly: 100 }
-const LABELS: Record<string, string> = { account: 'Account Intelligence', mentions: 'Free mentions', competitors: 'Competitors',
+const LABELS: Record<string, string> = { account: 'Account Intelligence', mentions: 'Mentions', competitors: 'Competitors',
   planner: 'Content Planner', match: 'Creator Match', briefs: 'Briefs' }
 
 let balance = 820
@@ -249,12 +249,12 @@ export async function fixtureRaw(path: string, init: RequestInit = {}): Promise<
     return { plan: { tier: 'growth', name: 'Growth' }, credits: { balance, next_monthly_charge: nextCharge(), low: balance < nextCharge() },
       modules: modulesState(), checklist: { connected: link.state !== 'idle', first_report: link.state === 'ready', tried_module: link.state === 'ready' },
       account: { handle: link.handle, state: link.state },
-      upsell: { moment: 'mentions_repay', eyebrow: 'Free mentions', title: 'Pay them to post again?', line: '3 creators posted about you for free. We book them for you.', cta: 'Ask us to book them' } }
+      upsell: { moment: 'mentions_repay', eyebrow: 'Mentions', title: 'Pay them to post again?', line: '3 creators posted about you for free. We book them for you.', cta: 'Ask us to book them' } }
   }
   const mod = p.match(/^\/ss\/modules\/(\w+)(\/toggle)?$/)
   if (mod && method === 'POST') {
     const s = subs[mod[1]]
-    if (!s) throw Object.assign(new Error('Only Account Intelligence, Free mentions and Competitors are switched on and off'), { status: 422 })
+    if (!s) throw Object.assign(new Error('Only Account Intelligence, Mentions and Competitors are switched on and off'), { status: 422 })
     let charged = 0
     if (body.on && s.status !== 'on') { charged = modulesState().find((m) => m.key === mod[1])!.monthly_credits; spend(charged); s.renews_at = '2027-01-10T00:00:00+00:00' }
     s.status = body.on ? 'on' : 'off'
@@ -353,7 +353,7 @@ export async function fixtureRaw(path: string, init: RequestInit = {}): Promise<
   }
 
   if (p === '/ss/upsell') return { id: 'u1', status: 'sent' }
-  if (p === '/ss/upsell/pick') return { moment: 'mentions_repay', eyebrow: 'Free mentions', title: 'Pay them to post again?', line: '14 creators posted about you for free.', cta: 'Ask us to book them' }
+  if (p === '/ss/upsell/pick') return { moment: 'mentions_repay', eyebrow: 'Mentions', title: 'Pay them to post again?', line: '14 creators posted about you for free.', cta: 'Ask us to book them' }
 
   if (p === '/ss/billing' || p === '/ss/billing/summary') return summary()
   if (p === '/ss/billing/ledger') return MANAGED ? { items: [] } : ledger

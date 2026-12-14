@@ -49,7 +49,7 @@ export const REVIEW_REGISTRY: Record<string, ReviewModule> = {
     ],
   },
   mentions: {
-    label: 'Free Mentions', path: '/mentions',
+    label: 'Mentions', path: '/mentions',
     states: [
       { name: 'no_mentions', label: 'No mentions yet' },
       { name: 'building', label: 'Reading posts that tag you' },

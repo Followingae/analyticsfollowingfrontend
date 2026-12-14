@@ -29,7 +29,7 @@ export function MentionDeep({ id }: { id: string }) {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Crumbs items={[{ label: 'Free mentions', href: '/mentions' }, { label: d ? `@${d.mention.username}, ${new Date(d.mention.posted_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : 'Mention' }]} />
+        <Crumbs items={[{ label: 'Mentions', href: '/mentions' }, { label: d ? `@${d.mention.username}, ${new Date(d.mention.posted_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : 'Mention' }]} />
         {d && (
           <span className="flex gap-1.5">
             {d.prev && <Link href={mentionHref(d.prev)} className="inline-flex h-9 items-center gap-1 rounded-full border border-[var(--line)] pl-2 pr-3 text-[13px] font-semibold"><ChevronLeft className="size-4" />Older</Link>}

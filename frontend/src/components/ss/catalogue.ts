@@ -72,7 +72,7 @@ export const MODULES: ModuleInfo[] = [
     line: 'Connect once. We tell you what actually lifts your reach.',
     does: ['Reads your public Instagram posts', 'Three headline insights in plain words', 'Your best hour and day, format mix and top posts'],
     cost: ['80 credits a month'] },
-  { key: 'mentions', n: '02', title: 'Free mentions', short: 'Mentions', href: '/mentions', icon: 'heart', monthly: true,
+  { key: 'mentions', n: '02', title: 'Mentions', short: 'Mentions', href: '/mentions', icon: 'heart', monthly: true,
     line: 'Creators who posted about you without being paid. We catch every one.',
     does: ['Every post that tags you, each week', 'What those posts would have cost you', 'Ask to reuse a post, or invite them to a campaign'],
     cost: ['80 credits a month'] },

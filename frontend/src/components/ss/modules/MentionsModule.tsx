@@ -119,7 +119,7 @@ export function MentionsBodyV1() {
       </section>
 
       <section className="grid gap-4 md:grid-cols-2">
-        <UpsellCard moment="mentions" eyebrow="Free mentions" icon="heart"
+        <UpsellCard moment="mentions" eyebrow="Mentions" icon="heart"
           title={`${s.creators ?? s.count_month} creators already love you. Pay them to post again?`}
           line="We handle the deals and the content." cta="Invite them" doneLabel="Invites sent"
           payload={{ mention_ids: data.items.map((m) => m.id) }} />

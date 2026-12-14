@@ -22,7 +22,7 @@ const ROUTE_TITLES: Record<string, string> = {
   "/creator-analytics": "Creator Analytics",
   // Self-serve intelligence modules.
   "/intelligence": "Account Intelligence",
-  "/mentions": "Free mentions",
+  "/mentions": "Mentions",
   "/competitors": "Competitors",
   "/planner": "Content Planner",
   "/match": "Creator Match",

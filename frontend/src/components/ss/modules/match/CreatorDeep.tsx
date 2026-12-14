@@ -27,7 +27,7 @@ export function CreatorDeep({ handle }: { handle: string }) {
   const [range, setRange] = useRange('90d')
   const q = useQuery({ queryKey: ['ss', 'v2', 'creator', handle, range], queryFn: () => matchApi.creator(handle, range), staleTime: 60_000, retry: 0 })
   const from = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('from')
-  const crumbs = from === 'competitors' ? [{ label: 'Competitors', href: '/competitors' }] : from === 'mentions' ? [{ label: 'Free mentions', href: '/mentions' }] : [{ label: 'Creator Match', href: '/match' }]
+  const crumbs = from === 'competitors' ? [{ label: 'Competitors', href: '/competitors' }] : from === 'mentions' ? [{ label: 'Mentions', href: '/mentions' }] : [{ label: 'Creator Match', href: '/match' }]
   if (q.isError) {
     const e = q.error as { status?: number }
     return (

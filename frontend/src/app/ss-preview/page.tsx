@@ -3,6 +3,7 @@
 import { SubscriptionsPage } from '@/components/ss/billing/SubscriptionsPage'
 import { BillingHub, SAMPLE_INVOICES } from '@/components/ss/billing/BillingHub'
 import * as React from 'react'
+import { Toast } from '@/components/ss/mf'
 import { useTheme } from 'next-themes'
 import { SsPage } from '@/components/ss/ui'
 import { BrandHome } from '@/components/brand/BrandHome'
@@ -14,6 +15,8 @@ import { BriefsModule } from '@/components/ss/modules/BriefsModule'
 import { PlannerModule } from '@/components/ss/modules/PlannerModule'
 import { PlannerNew } from '@/components/ss/modules/planner/PlannerNew'
 import { PlanReport } from '@/components/ss/modules/planner/PlanReport'
+import { CalendarNew } from '@/components/ss/modules/planner/calendar/CalendarNew'
+import { CalendarHome, CalendarEmpty } from '@/components/ss/modules/planner/calendar/CalendarHome'
 import { PostDeep } from '@/components/ss/modules/account/PostDeep'
 import { RequestsList, RequestDetail } from '@/components/ss/selection/Requests'
 import { CompetitorDeep } from '@/components/ss/modules/competitors/CompetitorDeep'
@@ -42,6 +45,8 @@ export default function Preview() {
     : view === 'billing' ? <BillingHub managed={q.get('acct') === 'managed'} invoices={SAMPLE_INVOICES(q.get('acct') === 'managed')} />
     : view === 'plans' ? <SubscriptionsPage managed={q.get('acct') === 'managed'} backHref={`/ss-preview?view=billing${q.get('acct') ? '&acct=' + q.get('acct') : ''}`} />
     : view === 'plannernew' ? <SsPage><PlannerNew /></SsPage>
+    : view === 'calendar' ? <SsPage>{q.get('state') === 'empty' ? <CalendarEmpty /> : <CalendarHome fallback={<CalendarEmpty />} />}</SsPage>
+    : view === 'calendarnew' ? <SsPage><CalendarNew review={q.get('step') || undefined} /></SsPage>
     : view === 'planreport' ? <SsPage><PlanReport planId="plan-1" /></SsPage>
     : view === 'brief' ? <SsPage><BriefDeep id={q.get('id') || 'b3'} /></SsPage>
     : view === 'mention' ? <SsPage><MentionDeep id={q.get('id') || 'mn0'} /></SsPage>
@@ -52,5 +57,5 @@ export default function Preview() {
     : view === 'post' ? <SsPage><PostDeep shortcode={q.get('sc') || 'x'} /></SsPage>
     : <SsPage>{{ account: <AccountModule />, mentions: <MentionsModule />, competitors: <CompetitorsModule />, planner: <PlannerModule />,
         match: <MatchModule />, briefs: <BriefsModule /> }[view]}</SsPage>
-  return <div className="min-h-dvh bg-background">{body}</div>
+  return <div className="min-h-dvh bg-background">{body}{view === 'billing' || view === 'plans' ? <Toast /> : null}</div>
 }
