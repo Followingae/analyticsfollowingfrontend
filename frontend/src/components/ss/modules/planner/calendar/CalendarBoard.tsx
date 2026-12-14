@@ -195,8 +195,8 @@ function Overview({ data }: { data: Calendar }) {
     <div className="relative min-w-0">
       <RidgeCard className="h-[112px] sm:h-[124px]">
         <div className="flex h-full items-center gap-5 px-5 sm:gap-12 sm:px-8">
-          <Num n={String(data.items?.length || 0)} label="shoots" />
-          <span className="hidden sm:contents"><Num n={String(data.moments?.length || 0)} label="moments" /></span>
+          <Num n={String(data.items?.length || 0)} label="shoots in plan" />
+          <span className="hidden sm:contents"><Num n={String(data.moments?.length || 0)} label="moments in plan" /></span>
           <Num n={budget} label="creator budget" money />
           <button type="button" className="btn ml-auto shrink-0 !px-3" aria-expanded={adj} aria-label="Adjust the monthly mix" onClick={() => setAdj(!adj)}>
             <SlidersHorizontal className="size-4" aria-hidden="true" /><span className="hidden sm:inline">Adjust</span>
@@ -447,9 +447,7 @@ function ShootPanel({ data, s, moment, onClose }: { data: Calendar; s: Shoot; mo
       )}
 
       <Write>
-        <div className="grid grid-cols-2 gap-2">
-          <ActionButton label="Get pricing" busyLabel="Sending" doneLabel="Sent" tone="lime"
-            onAction={async () => { await calendarApi.pricing(s); ssToast('Pricing request sent') }} />
+        <div className="flex flex-wrap items-center gap-2">
           <ActionButton label="Brief it" busyLabel="Drafting" doneLabel="Opening"
             onAction={async () => {
               const { job_id } = await calendarApi.brief([s.id])
@@ -457,6 +455,8 @@ function ShootPanel({ data, s, moment, onClose }: { data: Calendar; s: Shoot; mo
               const j = await followJob<unknown, { brief_id?: string }>(job_id, () => {})
               if (j.result?.brief_id) router.push(`/briefs/${j.result.brief_id}`)
             }} />
+          <ActionButton label="Get pricing" busyLabel="Sending" doneLabel="Sent" tone="lime"
+            onAction={async () => { await calendarApi.pricing(s); ssToast('Pricing request sent') }} />
         </div>
       </Write>
     </article>

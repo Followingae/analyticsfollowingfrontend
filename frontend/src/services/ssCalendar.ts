@@ -108,21 +108,55 @@ const cr = (u: string, f: number, tier: Tier, cents: number | null, views: numbe
   price: cents ? { cents, deliverable: 'reel', label: `⃃${(cents / 100).toLocaleString('en')}` } : null })
 const POOL = [cr('cheeseful.layla', 48200, 'micro', 350000, 21000), cr('dxb.bites', 31500, 'micro', 280000, 14800), cr('eatwithomar', 72400, 'micro', 520000, 33100),
   cr('riyadh.plates', 188000, 'mid', 1200000, 61000, 'Riyadh'), cr('saraeats.ae', 6400, 'nano', 90000, 3900), cr('fork.and.dune', 8900, 'nano', 110000, 5200)]
+type FxPack = Pick<Shoot['pack'], 'concept' | 'hook' | 'beats' | 'shots' | 'caption' | 'story_frames' | 'ad_cut'>
+const fp = (concept: string, hook: string, beats: string[], shots: string[], caption: string, story_frames: string[], ad_cut: string): FxPack =>
+  ({ concept, hook, beats, shots, caption, story_frames, ad_cut })
+const PACK: Record<string, FxPack> = {
+  s1: fp('A parent packs a mini pizza into the lunchbox on the first school morning back.', 'Lunchbox snaps open, a mini pizza slides in, the bell rings',
+    ['Alarm, school uniform on the chair', 'Mini pizza goes into the lunchbox', 'School gate wave goodbye', 'Lunch break, the box opens, friends lean in'],
+    ['Alarm clock at 6:30', 'Hands packing the lunchbox', 'Car ride, backpack on the seat', 'School gate wave', 'Lunchbox reveal at break', 'Logo on the box'],
+    'Second term, sorted from the first morning.', ['Poll: what is in your lunchbox', 'Morning rush behind the scenes', 'Order for tomorrow'], 'Lunchbox snap, gate wave, offer in 15 seconds'),
+  s2: fp('A creator tests the late night two for one with a friend after a long day.', 'Two boxes land at once, clock reads 23:40',
+    ['Clock shows late night', 'Doorbell, two boxes arrive', 'Split the deal, one line on the offer', 'Side by side first bites'],
+    ['Phone clock close up', 'Door opening, two boxes', 'Sofa top shot', 'Creator to camera, one line', 'Two first bites', 'Logo on the box'],
+    'Two for one after eleven. Who are you splitting it with.', ['Poll: late night or early dinner', 'Unboxing both', 'Swipe to order'], 'Two boxes, clock, offer in 15 seconds'),
+  s3: fp('A creator tries the kunafa pizza for the first time, on camera, no cuts.', 'Fork breaks the kunafa crust, syrup drips, eyes go wide',
+    ['Box opens on the kunafa pizza', 'First bite, honest reaction', 'One line on the taste', 'Rate it out of ten'],
+    ['Macro of the crust break', 'Syrup drip slow motion', 'Reaction close up', 'Score card to camera', 'Logo on the box'],
+    'First bite of kunafa pizza. Honest score inside.', ['Poll: sweet pizza yes or no', 'Reaction outtakes', 'Order to try it'], 'Crust break, reaction, offer in 6 seconds'),
+  s4: fp('A creator hosts friends for iftar and the sharing box is the centre of the table.', 'Dates on the table, the adhan, the box lid lifts',
+    ['Table set before sunset', 'Adhan, dates and water first', 'Sharing box lands in the middle', 'Everyone digs in, close on the logo'],
+    ['Sunset through the window', 'Dates and water close up', 'Top shot of the iftar table', 'Creator to camera, one line', 'Hands reaching in', 'Logo on the box'],
+    'Iftar for six, sorted. Which box is yours.', ['Poll: which box for iftar', 'Setting the table', 'Order before sunset'], 'Sunset, table reveal, logo and offer in 15 seconds'),
+  s5: fp('A couple makes date night at home around the heart shaped crust.', 'The lid opens on a heart shaped pizza, candles flicker',
+    ['Candles lit at home', 'Heart shaped box arrives', 'Lid opens, the reveal', 'Two slices, two smiles'],
+    ['Candle close up', 'Door, heart box handover', 'Lid reveal top shot', 'Couple hands only, sharing a slice', 'Logo on the box'],
+    'Date night, heart shaped. Tag your person.', ['Poll: in or out for Valentine', 'Table setup', 'Order the heart box'], 'Heart reveal, candles, offer in 15 seconds'),
+  s6: fp('A Saudi family gathers for Founding Day and the box sits beside the traditional dishes.', 'Founding Day colours on the table, the box opens in the middle',
+    ['Family arrives in the afternoon', 'Traditional dishes and the box side by side', 'Grandfather tells one short story', 'Everyone shares, close on the logo'],
+    ['Table in Founding Day colours', 'Family greeting at the door', 'Top shot, dishes and box', 'Grandfather story, one line', 'Logo on the box'],
+    'Founding Day, around one table.', ['Poll: favourite Founding Day dish', 'Family setup', 'Order for the gathering'], 'Family table, box, offer in 15 seconds'),
+  s7: fp('Three generations gather on Eid morning and the kids hand out the slices.', 'Eid greetings at the door, kids run in carrying the box',
+    ['Eid morning greetings', 'Kids carry the box in', 'Grandmother gets the first slice', 'Whole family toast, close on the logo'],
+    ['Door greetings, Eid outfits', 'Kids running with the box', 'Grandmother first slice', 'Wide family table', 'Logo on the box'],
+    'Eid Mubarak from our table to yours.', ['Poll: Eid lunch plans', 'Kids handing out slices', 'Order for Eid'], 'Eid greeting, family table, offer in 15 seconds'),
+  s8: fp('Kids make mum a pizza breakfast in bed for Mother\'s Day.', 'Small hands press toppings on, a note says for mum',
+    ['Kids sneak into the kitchen', 'Toppings go on, a little messy', 'Tray with a handwritten note', 'Mum wakes up, the surprise'],
+    ['Small hands, toppings close up', 'Handwritten note for mum', 'Tray carried down the hall', 'Mum reaction', 'Logo on the box'],
+    "Mother's Day, made by small hands.", ['Poll: what did you make for mum', 'Kitchen mess outtakes', 'Order for mum'], 'Note, tray, reaction, offer in 15 seconds'),
+}
 const shoot = (id: string, date: string, mid: string | null, title: string, tier: Tier, count: number, boost: boolean, pick: number[], extra: Partial<Shoot> = {}): Shoot => {
   const creators = pick.map((i) => POOL[i])
   const per = creators.map((c) => (c.price?.cents || 0) + 60000 * 3).sort((a, b) => a - b)
   const views = creators.map((c) => c.avg_views || 0).sort((a, b) => a - b)
+  const pk = PACK[id] || PACK.s3
   return {
-    id, date, time: '20:00', type: 'reel', title, caption: 'The table is set. Tag who you are sharing it with.', hook: 'Hands tear the crust, cheese stretches past the frame',
+    id, date, time: '20:00', type: 'reel', title, caption: pk.caption, hook: pk.hook,
     status: 'draft', brief_id: null, locked: false, moment_id: mid, pillar_id: 'p0', tier, count, deal: tier === 'nano' ? 'barter' : 'paid', boost,
     window: { from: date, to: date, hours: mid === 'm2' ? 'after iftar, 20:00 to 23:00' : '20:00 to 22:00', basis: 'your Account Intelligence report' },
     deliverables: { label: '1 reel + 3 stories', stories: 3, main: { reel: 1 }, usage: boost ? 'paid_90d' : 'organic_30d',
       cuts: [{ kind: 'stories', label: '3 stories from the same shoot' }, { kind: 'ad', label: boost ? '15 second 9:16 ad cut for whitelisting' : '6 second teaser cut' }] },
-    pack: { title, concept: 'A creator hosts friends for iftar and the sharing box is the centre of the table.', hook: 'Hands tear the crust, cheese stretches past the frame',
-      beats: ['Open on the stretch, no talking', 'Friends arrive, box lands on the table', 'Creator explains the box in one line', 'Everyone digs in, close on the logo'],
-      shots: ['Macro of the cheese pull, slow motion', 'Door opening, friends arrive', 'Top shot of the table', 'Creator to camera, one line', 'Reaction faces', 'Logo on the box'],
-      caption: 'Iftar for six, sorted. Which box is yours.', story_frames: ['Poll: which box do you order', 'Behind the scenes of the setup', 'Swipe up to order'],
-      ad_cut: 'Cheese pull, table reveal, logo and offer in 15 seconds', written: true },
+    pack: { title, ...pk, written: true },
     creators, budget: tier === 'nano' ? { low_cents: 0, high_cents: per.slice(-count).reduce((a, b) => a + b, 0), basis_n: per.length, note: 'barter first, paid if they ask' }
       : { low_cents: per.slice(0, count).reduce((a, b) => a + b, 0), high_cents: per.slice(-count).reduce((a, b) => a + b, 0), basis_n: per.length },
     kpi: { metric: 'views', label: 'Views', target: views.slice(0, count).reduce((a, b) => a + b, 0), basis: `average views of ${count} matched creators` },
