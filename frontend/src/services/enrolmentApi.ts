@@ -8,6 +8,10 @@
  * button.
  */
 import { API_CONFIG, getAuthHeaders } from '@/config/api'
+// Every call goes through fetchWithAuth: it renews an expired session and retries on a 401.
+// A plain fetch with getAuthHeaders() sends NO token once the access token has expired, so
+// the board said "Not authenticated" to a talent manager an hour into her day (15 Dec 2026).
+import { fetchWithAuth } from '@/utils/apiInterceptor'
 
 const BASE = `${API_CONFIG.BASE_URL}/api/v1/admin/enrolments`
 
@@ -143,7 +147,7 @@ export interface EnrolmentDetail {
 
 /** The payment book lives under its own prefix; enrolment only reads from it. */
 async function payablesCall<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${API_CONFIG.BASE_URL}/api/v1/admin/payables${path}`, {
+  const res = await fetchWithAuth(`${API_CONFIG.BASE_URL}/api/v1/admin/payables${path}`, {
     ...init,
     headers: { ...getAuthHeaders(), ...(init?.headers || {}) },
   })
@@ -155,7 +159,7 @@ async function payablesCall<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${BASE}${path}`, {
+  const res = await fetchWithAuth(`${BASE}${path}`, {
     ...init,
     // getAuthHeaders() already sets Content-Type, so listing it here as well made TypeScript
     // (correctly) point out that one of the two was dead. The caller's own headers still win.
@@ -205,7 +209,7 @@ const voidPath = (t: VoidTarget) =>
 
 /** Fetch a file with the bearer token attached, then hand the browser a blob to save. */
 async function download(path: string, fallbackName: string) {
-  const res = await fetch(`${BASE}${path}`, { headers: getAuthHeaders() })
+  const res = await fetchWithAuth(`${BASE}${path}`, { headers: getAuthHeaders() })
   if (!res.ok) {
     const body = await res.json().catch(() => ({}))
     throw new Error(typeof body?.detail === 'string' ? body.detail : 'That file could not be produced.')
@@ -336,14 +340,14 @@ export const enrolmentApi = {
 
   /** A link to the passport that works for a few minutes. Talent and leadership; every view logged. */
   passportUrl: async (id: string): Promise<string> => {
-    const res = await fetch(`${BASE}/${id}/passport`, { headers: getAuthHeaders() as HeadersInit })
+    const res = await fetchWithAuth(`${BASE}/${id}/passport`, { headers: getAuthHeaders() as HeadersInit })
     const j = await res.json().catch(() => ({}))
     if (!res.ok) throw new Error(j?.detail || 'Could not open the passport')
     return j.data.url as string
   },
   /** Accept the passport, or send it back with what is wrong (reopens the creator's step). */
   passportVerdict: async (id: string, accept: boolean, note?: string): Promise<void> => {
-    const res = await fetch(`${BASE}/${id}/passport-verdict`, {
+    const res = await fetchWithAuth(`${BASE}/${id}/passport-verdict`, {
       method: 'POST', headers: { ...(getAuthHeaders() as Record<string, string>), 'Content-Type': 'application/json' },
       body: JSON.stringify({ accept, note: note || null }),
     })
