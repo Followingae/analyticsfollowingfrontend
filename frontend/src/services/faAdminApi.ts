@@ -182,7 +182,10 @@ export const faMemberApi = {
   approve: (id: string) => put(`/api/v1/admin/fa/members/${id}`, { is_approved: 1 }),
   // Superadmin bulk approve. Idempotent; notifies each newly-approved member (push + WhatsApp).
   bulkApprove: (ids: string[]) => post(`/api/v1/admin/fa/members/bulk-approve`, { member_ids: ids }),
-  reject: (id: string, reason?: string) => put(`/api/v1/admin/fa/members/${id}`, { is_approved: 2, rejection_reason: reason }),
+  reject: (id: string, reason?: string, template?: string) =>
+    put(`/api/v1/admin/fa/members/${id}`, { is_approved: 2, rejection_reason: reason, reject_template: template }),
+  // Ready-made declines with the exact words each sends (app, email, WhatsApp).
+  declineTemplates: () => get(`/api/v1/admin/fa/members/decline-templates`),
   /**
    * Correct the Instagram handle on somebody's behalf.
    *

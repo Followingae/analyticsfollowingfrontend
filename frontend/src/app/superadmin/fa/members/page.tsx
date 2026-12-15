@@ -599,6 +599,8 @@ function MemberCard({ member, onAction, selected, onToggleSelect }: {
   const [analyzing, setAnalyzing] = useState(false)
   const [rejectMode, setRejectMode] = useState(false)
   const [rejectReason, setRejectReason] = useState("")
+  const [rejectTemplate, setRejectTemplate] = useState<string>("model")
+  const declines = useDeclineTemplates(rejectMode)
   const [deleteConfirm, setDeleteConfirm] = useState(false)
 
   const analytics = member.analytics
@@ -643,8 +645,9 @@ function MemberCard({ member, onAction, selected, onToggleSelect }: {
   const handleReject = async () => {
     setActing(true)
     try {
-      await faMemberApi.reject(member.id, rejectReason || undefined)
-      toast.success(`${member.full_name} rejected`)
+      const own = rejectTemplate === "custom"
+      await faMemberApi.reject(member.id, own ? rejectReason || undefined : undefined, own ? undefined : rejectTemplate)
+      toast.success(`${member.full_name} declined`, { description: "Message sent in the app, by email and on WhatsApp." })
       setRejectMode(false)
       setRejectReason("")
       onAction()
@@ -832,33 +835,63 @@ function MemberCard({ member, onAction, selected, onToggleSelect }: {
             <MemberDetailSheet memberId={member.id} name={member.full_name} campaignsCount={member.campaigns_participated} />
           </div>
 
-          {/* ─── Rejection reason input (inline) ─── */}
+          {/* ─── Decline: one tap picks the message and its next step ───
+              Founder, 15 Dec 2026: "reject app creators with actional buttons ... like, Are you
+              a model? Join Inflink". Each choice previews the exact words the creator reads in
+              the app, by email and on WhatsApp (app/services/fa_reject_templates.py). */}
           {rejectMode && (
-            <div className={`flex items-center gap-2 rounded-ds-md p-3 ${TONE_BADGE.bad}`}>
-              <Input
-                placeholder="Rejection reason (optional)..."
-                value={rejectReason}
-                onChange={(e) => setRejectReason(e.target.value)}
-                className="h-8 flex-1 bg-background text-sm"
-                autoFocus
-              />
-              <Button
-                size="sm"
-                variant="destructive"
-                onClick={handleReject}
-                disabled={acting}
-                className="shrink-0"
-              >
-                {acting ? <Loader2 className="h-4 w-4 animate-spin" /> : "Confirm Reject"}
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => { setRejectMode(false); setRejectReason("") }}
-                className="shrink-0"
-              >
-                Cancel
-              </Button>
+            <div className={`space-y-3 rounded-ds-md p-3 ${TONE_BADGE.bad}`}>
+              <div className="flex flex-wrap gap-2">
+                {(declines?.templates ?? []).map((t) => (
+                  <Button
+                    key={t.key}
+                    size="sm"
+                    variant={rejectTemplate === t.key ? "default" : "outline"}
+                    onClick={() => setRejectTemplate(t.key)}
+                    className="h-8"
+                  >
+                    {t.label}
+                  </Button>
+                ))}
+                <Button
+                  size="sm"
+                  variant={rejectTemplate === "custom" ? "default" : "outline"}
+                  onClick={() => setRejectTemplate("custom")}
+                  className="h-8"
+                >
+                  Own words
+                </Button>
+              </div>
+              {rejectTemplate === "custom" ? (
+                <Input
+                  placeholder="What should they read? We open with a thank-you for you."
+                  value={rejectReason}
+                  onChange={(e) => setRejectReason(e.target.value)}
+                  className="h-8 bg-background text-sm"
+                  autoFocus
+                />
+              ) : (
+                <p className="rounded-ds-md bg-background p-3 text-sm leading-relaxed text-foreground">
+                  {declines
+                    ? declines.templates.find((t) => t.key === rejectTemplate)?.message ?? ""
+                    : <Loader2 className="h-4 w-4 animate-spin" />}
+                  {(() => {
+                    const t = declines?.templates.find((x) => x.key === rejectTemplate)
+                    return t?.cta_label ? (
+                      <span className="mt-2 block text-xs text-muted-foreground">Button: {t.cta_label}</span>
+                    ) : null
+                  })()}
+                </p>
+              )}
+              <div className="flex items-center gap-2">
+                <Button size="sm" variant="destructive" onClick={handleReject} disabled={acting || (rejectTemplate !== "custom" && !declines)}>
+                  {acting ? <Loader2 className="h-4 w-4 animate-spin" /> : "Send and decline"}
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => { setRejectMode(false); setRejectReason("") }}>
+                  Cancel
+                </Button>
+                <span className="text-xs text-muted-foreground">Goes to the app, email and WhatsApp.</span>
+              </div>
             </div>
           )}
 
@@ -1247,4 +1280,18 @@ function FAMembers() {
       </SuperAdminInterface>
     </AuthGuard>
   )
+}
+
+
+/* Ready-made declines, fetched once per page load and shared by every row. */
+type DeclineTemplate = { key: string; label: string; hint?: string; message: string; cta_label?: string | null; cta_url?: string | null }
+let declinePromise: Promise<{ templates: DeclineTemplate[] }> | null = null
+function useDeclineTemplates(open: boolean) {
+  const [data, setData] = useState<{ templates: DeclineTemplate[] } | null>(null)
+  useEffect(() => {
+    if (!open || data) return
+    declinePromise ??= faMemberApi.declineTemplates().then((r: any) => r?.data ?? r)
+    declinePromise.then(setData).catch(() => { declinePromise = null; toast.error("Could not load the decline messages") })
+  }, [open, data])
+  return data
 }
