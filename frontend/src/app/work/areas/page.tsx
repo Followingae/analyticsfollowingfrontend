@@ -64,7 +64,10 @@ export default function AreasPageWrapper() {
 }
 
 function AreasPage() {
-  const { canDestroy, can } = useAdminAccess()
+  const { canDestroy, can, staffRole } = useAdminAccess()
+  // Who opens a sourcing round (founder, 16 Dec 2026): a founder, or business development
+  // from the brand they are selling to. The server holds the same rule (crm_routes._may_open_round).
+  const canOpenRound = canDestroy || staffRole === "business_development"
   // Business development lives on the sending side of an area: they send the link and
   // answer the client. Stocking it is the talent team's job, so the buttons that change
   // what is in an area are not theirs.
@@ -93,7 +96,8 @@ function AreasPage() {
   const fromBrand = params?.get("brand") || ""
 
   // start sourcing (client area)
-  const [openStart, setOpenStart] = useState(!!fromTeam && params?.get("start") === "1")
+  // `?start=1` opens it on arrival, with or without a brand (Sales links here with none).
+  const [openStart, setOpenStart] = useState(params?.get("start") === "1")
   const [brands, setBrands] = useState<{ id: string; name: string }[]>([])
   const [teamId, setTeamId] = useState(fromTeam)
   const [due, setDue] = useState("")
@@ -238,7 +242,7 @@ function AreasPage() {
           <PageHead
             title={fullName('/work/areas')}
             sub="One roster per brand, plus the packs anyone can send a prospect."
-            action={canDestroy ? (
+            action={canOpenRound ? (
         <Dialog open={openStart} onOpenChange={setOpenStart}>
           <DialogTrigger asChild>
             <Button data-tour="start-sourcing" className="gap-ds-2">

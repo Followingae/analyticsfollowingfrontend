@@ -1,18 +1,22 @@
 "use client"
 
 /**
- * ScoutOutreach: one page for the whole of Scout's work.
+ * ScoutOutreach: one page for the whole of Scout's work, in the order a person reads it.
  *
- * The live bar says what Scout is doing this second. The brand tiles pick a campaign; the
- * board under them is that campaign's funnel in four columns (Brief and fit, Reach, Review,
- * Proposal) with the people in each and the action that is theirs. The last two tiles are
- * general outreach (join Following) and the whole creator network. Any creator opens in a side
- * sheet. Campaign and creator live in the URL. The roster page keeps a tab that points here.
+ *   1. Scout's plan (ScoutFocus): four counts, today's list (open rounds first, then the
+ *      thinnest cells, 90% UAE / 10% KSA) and, for the founder, the switches.
+ *   2. Campaign outreach: the brand tiles and the picked campaign's four-column board.
+ *   3. Live activity, folded away: what Scout is doing this second, for whoever wants it.
+ *
+ * Simplified 16 Dec 2026 (founder: "simplify / beautiful our scoutoutreach UI to not be
+ * overwhelming"). Any creator opens inline under the tiles, never in a drawer. Campaign and
+ * creator live in the URL.
  */
 import * as React from "react"
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { Globe, Loader2 } from "lucide-react"
+import { ChevronDown, Globe, Loader2 } from "lucide-react"
+import { AnimatePresence, motion } from "motion/react"
 import { SuperadminLayout } from "@/components/layouts/SuperadminLayout"
 import { Board } from "@/components/scout/Board"
 import { BrandPicker, type Pick } from "@/components/scout/BrandPicker"
@@ -21,6 +25,7 @@ import { NetworkBrowser } from "@/components/scout/NetworkBrowser"
 import { PeopleTable } from "@/components/scout/PeopleTable"
 import { ScoutActivity } from "@/components/scout/ScoutActivity"
 import { ScoutHeader } from "@/components/scout/ScoutHeader"
+import { ScoutFocus } from "@/components/scout/ScoutFocus"
 import { useAdminAccess } from "@/hooks/useAdminAccess"
 import { scoutApi, type ScoutCampaignsData } from "@/services/scoutApi"
 
@@ -99,6 +104,7 @@ function ScoutPage() {
     setParams(p.kind === "network" ? { tab: "network", list: null } : p.kind === "general" ? { tab: null, list: "general" } : { tab: null, list: p.id })
   }
 
+  const [live, setLive] = useState(false)
   const working = camps ? camps.campaigns.filter(c => c.goal?.status === "active" || c.open_call?.status === "live").length : null
   const week = counts?.relevant_week != null ? { n: counts.relevant_week, label: "new relevant applicants this week" }
     : counts?.applied_week != null ? { n: counts.applied_week, label: "applications this week" } : null
@@ -107,13 +113,20 @@ function ScoutPage() {
     <SuperadminLayout>
       <div className="mx-auto flex w-full max-w-[1480px] flex-col gap-8 pb-24">
         <ScoutHeader canEdit={canDestroy} campaigns={working} week={week} />
-        <ScoutActivity onOpenList={id => onPick({ kind: "campaign", id })} />
+        <ScoutFocus canApprove={canDestroy} isSuperAdmin={isSuperAdmin} />
 
+        <section className="flex flex-col gap-ds-4" aria-label="Campaign outreach">
+          <div>
+            <h2 className="text-lg font-semibold tracking-tight">Campaign outreach</h2>
+            <p className="text-sm text-muted-foreground">Open calls and the network. Pick a tile to see its board.</p>
+          </div>
         {!camps ? (
           <div className="flex justify-center py-16"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
         ) : (
           <>
             <BrandPicker data={camps} pick={pick} onPick={onPick} />
+            <CreatorSheet username={creator} onClose={() => setParams({ creator: null })} canEdit={canDestroy}
+                          campaigns={camps?.campaigns || []} onChanged={loadCamps} />
             {pick?.kind === "network" ? (
               <NetworkBrowser defaultSegment="all" canAdd={canDestroy} onOpen={openCreator} dmCampaigns={camps.campaigns} />
             ) : pick?.kind === "general" ? (
@@ -124,10 +137,25 @@ function ScoutPage() {
             ) : null}
           </>
         )}
-      </div>
+        </section>
 
-      <CreatorSheet username={creator} onClose={() => setParams({ creator: null })} canEdit={canDestroy}
-                    campaigns={camps?.campaigns || []} onChanged={loadCamps} />
+        {/* What Scout is doing this second: useful, and too much to lead with. */}
+        <section className="flex flex-col gap-ds-3 border-t pt-ds-4">
+          <button type="button" onClick={() => setLive(v => !v)} aria-expanded={live}
+                  className="flex items-center gap-2 text-left text-sm font-medium text-muted-foreground hover:text-foreground">
+            <ChevronDown className={`h-4 w-4 transition-transform ${live ? "rotate-180" : ""}`} />
+            Live activity
+          </button>
+          <AnimatePresence initial={false}>
+            {live && (
+              <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }}
+                          exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
+                <ScoutActivity onOpenList={id => onPick({ kind: "campaign", id })} />
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </section>
+      </div>
     </SuperadminLayout>
   )
 }

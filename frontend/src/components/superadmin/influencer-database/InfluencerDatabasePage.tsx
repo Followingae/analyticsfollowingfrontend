@@ -55,7 +55,7 @@ import { AddToListDialog } from "./AddToListDialog"
 import { AddToProposalDialog } from "./AddToProposalDialog"
 import { useMoneyColumns } from "./useMoneyColumns"
 
-export function InfluencerDatabasePage() {
+export function InfluencerDatabasePage({ dataState }: { dataState?: 'ready' | 'no_pricing' | null } = {}) {
   const router = useRouter()
   const searchParams = useSearchParams()
 
@@ -91,6 +91,14 @@ export function InfluencerDatabasePage() {
     if (stale === "true" || stale === "false") params.stale_costs = stale === "true"
     const status = searchParams.get("status")
     if (status) params.status = [status] as never
+    // Scout's focus links straight at a cell: market, category, size and data state.
+    const fmin = searchParams.get("min_followers")
+    if (fmin) params.followers_min = parseInt(fmin, 10) || null
+    const fmax = searchParams.get("max_followers")
+    if (fmax) params.followers_max = parseInt(fmax, 10) || null
+    const ds = dataState !== undefined ? dataState : searchParams.get("data_state")
+    if (ds === "ready" || ds === "no_pricing") params.data_state = ds
+    if (searchParams.get("origin") === "scout") params.origin = "scout"
     return { ...DEFAULT_FILTERS, ...params }
   })
   const [viewMode, setViewMode] = useState<ViewMode>("table")
@@ -126,6 +134,10 @@ export function InfluencerDatabasePage() {
     if (filters.has_pricing !== null) params.set("has_pricing", String(filters.has_pricing))
     if (filters.pricing) params.set("pricing", filters.pricing)
     if (filters.stale_costs !== null) params.set("stale_costs", String(filters.stale_costs))
+    if (filters.data_state) params.set("data_state", filters.data_state)
+    if (filters.origin) params.set("origin", filters.origin)
+    if (filters.followers_min != null) params.set("min_followers", String(filters.followers_min))
+    if (filters.followers_max != null) params.set("max_followers", String(filters.followers_max))
     if (filters.status.length) params.set("status", filters.status[0])
     if (filters.page > 1) params.set("page", String(filters.page))
     if (filters.page_size !== DEFAULT_FILTERS.page_size) params.set("page_size", String(filters.page_size))

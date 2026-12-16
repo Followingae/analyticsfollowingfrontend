@@ -30,6 +30,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { cdnAvatar } from '@/lib/avatar'
 import {
   Check, X, UserPlus, Loader2, LayoutGrid, Layers, Tag, ArrowLeft, ArrowRight, Undo2, Search,
+  Instagram, Mail, MessageCircle, Radar, AlertTriangle,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { creatorIntakeApi, type PendingCreator } from '@/services/creatorIntakeApi'
@@ -42,7 +43,7 @@ import { briefLine } from '@/lib/areaBrief'
 import type { AreaBrief } from '@/services/imdListsApi'
 
 const DELIVERABLES = ['reel', 'post', 'story', 'carousel'] as const
-type Lane = 'needs_cost' | 'needs_sell' | 'barter'
+type Lane = 'needs_cost' | 'needs_sell' | 'check_price' | 'barter'
 type Sort = 'newest' | 'followers' | 'cost'
 const ALL = '__all__'
 const NONE = '__none__'
@@ -53,7 +54,8 @@ const SIZES: { key: string; label: string; min: number; max: number | null }[] =
   { key: '50-250', label: '50K to 250K', min: 50_000, max: 250_000 },
   { key: '250', label: '250K+', min: 250_000, max: null },
 ]
-const ORIGIN_LABEL: Record<string, string> = { submitted: 'Added by the team', imported: 'From an import', legacy: 'Older record' }
+const ORIGIN_LABEL: Record<string, string> = {
+  scout: 'Messaged by Scout', submitted: 'Added by the team', imported: 'From an import', legacy: 'Older record' }
 
 const money = (c?: number | null) => (c == null ? null : (c / 100).toLocaleString('en-AE'))
 const compact = (n: number | null) =>
@@ -120,6 +122,11 @@ export default function ReviewQueuePage() {
     }
   }
   useEffect(() => { load(false) }, [])
+  // Scout's digest and the Scout page link here with ?origin=scout: open on what Scout handed us.
+  useEffect(() => {
+    const o = new URLSearchParams(window.location.search).get('origin')
+    if (o === 'scout') { setOrigin('scout'); setLane('needs_cost') }
+  }, [])
 
   // ---- find, filter, sort ----------------------------------------------------
   const [q, setQ] = useState('')
@@ -171,7 +178,8 @@ export default function ReviewQueuePage() {
     // Barter creators normally have no price and need none: their own tab, not a to-do.
     needs_cost: filtered.filter((i) => i.lane === 'needs_cost' && !i.barter),
     needs_sell: filtered.filter((i) => i.lane === 'needs_sell' && !i.barter),
-    barter: filtered.filter((i) => !!i.barter),
+    check_price: filtered.filter((i) => i.lane === 'check_price'),
+    barter: filtered.filter((i) => !!i.barter && i.lane !== 'check_price'),
   }), [filtered])
   const shown = lanes[lane]
 
@@ -262,7 +270,9 @@ export default function ReviewQueuePage() {
 
   // ---- pieces --------------------------------------------------------------
   const Origin = ({ c }: { c: PendingCreator }) =>
-    c.origin === 'submitted' ? (
+    c.origin === 'scout' ? (
+      <StatusChip tone="info">Scout</StatusChip>
+    ) : c.origin === 'submitted' ? (
       <StatusChip tone="info">added by {c.submitted_by_email?.split('@')[0]}</StatusChip>
     ) : (
       <StatusChip>{c.origin === 'imported' ? 'from an import' : 'older record'}</StatusChip>
@@ -285,6 +295,43 @@ export default function ReviewQueuePage() {
     </Avatar>
   )
 
+  /** What Scout already sent, any reply, and one tap to carry on by hand on the same channel. */
+  const ScoutLine = ({ c }: { c: PendingCreator }) => {
+    if (c.origin !== 'scout' && !c.scout_dm && !c.scout_email) return null
+    const wa = (c.contact_phone || '').replace(/\D/g, '')
+    return (
+      <div className="space-y-1.5 border-t border-black/[0.06] pt-ds-2 dark:border-white/[0.07]">
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <Radar className="h-3.5 w-3.5" />
+          <span>Scout messaged {since(c.scout_messaged_at) ? `${since(c.scout_messaged_at)} ago` : ''} on</span>
+          {c.scout_dm && <Instagram className="h-3.5 w-3.5" aria-label="Instagram" />}
+          {c.scout_email && <Mail className="h-3.5 w-3.5" aria-label="Email" />}
+          {c.scout_whatsapp && <MessageCircle className="h-3.5 w-3.5" aria-label="WhatsApp" />}
+        </div>
+        {c.scout_reply && (
+          <p className="line-clamp-3 rounded-ds-lg bg-background px-2.5 py-1.5 text-xs">
+            <span className="font-medium">Replied:</span> {c.scout_reply}
+          </p>
+        )}
+        <div className="flex flex-wrap gap-1.5">
+          <a href={`https://ig.me/m/${encodeURIComponent(c.username)}`} target="_blank" rel="noreferrer"
+             className="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs hover:bg-muted">
+            <Instagram className="h-3 w-3" />DM</a>
+          {c.contact_email && (
+            <a href={`mailto:${c.contact_email}?subject=${encodeURIComponent('Your rates | Following')}`}
+               className="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs hover:bg-muted">
+              <Mail className="h-3 w-3" />Email</a>
+          )}
+          {wa && (
+            <a href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer"
+               className="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs hover:bg-muted">
+              <MessageCircle className="h-3 w-3" />WhatsApp</a>
+          )}
+        </div>
+      </div>
+    )
+  }
+
   const Rates = ({ c }: { c: PendingCreator }) => (
     <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
       {DELIVERABLES.map((d) => (
@@ -301,7 +348,9 @@ export default function ReviewQueuePage() {
       <Button size={big ? 'default' : 'sm'} className="flex-1" onClick={() => act(c)}>
         {c.lane === 'needs_cost'
           ? <><Tag className="mr-1.5 h-4 w-4" />Add their cost</>
-          : <><Check className="mr-1.5 h-4 w-4" />Set sell price &amp; approve</>}
+          : c.lane === 'check_price'
+            ? <><AlertTriangle className="mr-1.5 h-4 w-4" />Check the rates</>
+            : <><Check className="mr-1.5 h-4 w-4" />Set sell price &amp; approve</>}
       </Button>
       <Button size={big ? 'default' : 'sm'} variant="outline" onClick={() => setRejecting(c)}>
         <X className="h-4 w-4" />
@@ -349,6 +398,11 @@ export default function ReviewQueuePage() {
                 ? <Dash reason="unmeasured" what="how many creators need a sell price" />
                 : lanes.needs_sell.length})
             </TabsTrigger>
+            {(lanes.check_price.length > 0 || lane === 'check_price') && (
+              <TabsTrigger value="check_price">
+                Check price ({lanes.check_price.length})
+              </TabsTrigger>
+            )}
             <TabsTrigger value="barter">
               Barter ({failed ? <Dash reason="unmeasured" what="how many barter creators there are" /> : lanes.barter.length})
             </TabsTrigger>
@@ -408,8 +462,12 @@ export default function ReviewQueuePage() {
 
         <p className="-mt-2 text-sm text-muted-foreground">
           {lane === 'needs_cost'
-            ? 'Nobody has recorded what these creators charge us. Ring them, then put the rate in here.'
-            : 'The cost is in. Set what we charge the client and add them to the database.'}
+            ? (origin === 'scout'
+              ? 'Scout sent each of these one message. The rest is ours: ask for their rates on the same channel, then put the rate in here.'
+              : 'Nobody has recorded what these creators charge us. Ring them, then put the rate in here.')
+            : lane === 'check_price'
+              ? 'We sell these at or below what they cost us on at least one deliverable. Check the rate with the creator, then correct it.'
+              : 'The cost is in. Set what we charge the client and add them to the database.'}
         </p>
 
         <ReadState
@@ -484,6 +542,8 @@ export default function ReviewQueuePage() {
                       ? <p className="text-xs text-muted-foreground">Add it and a founder can price them.</p>
                       : <Rates c={c} />}
                   </div>
+
+                  <ScoutLine c={c} />
 
                   {c.sourced_for && c.sourced_for_brand && c.sourced_for !== c.sourced_for_brand && (
                     <p className="truncate text-xs text-muted-foreground">Roster: {c.sourced_for}</p>

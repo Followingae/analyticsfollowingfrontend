@@ -350,10 +350,65 @@ export const scoutApi = {
   },
   creator: (username: string): Promise<{ data: ScoutCreatorDetail }> =>
     jfetch(`${BASE}/scout/creator/${encodeURIComponent(username)}`),
+  // Scout's own plan (app/api/admin/scout_coverage_routes.py).
+  focus: (): Promise<{ data: ScoutFocus }> => jfetch(`${BASE}/scout/focus`),
+  runFocus: (): Promise<{ data: { queued: number; status?: string; reason?: string } }> =>
+    jfetch(`${BASE}/scout/focus/run`, { method: 'POST', body: '{}' }),
+  approveFocus: (skip: string[] = []): Promise<{ data: { approved: number } }> =>
+    jfetch(`${BASE}/scout/focus/approve`, { method: 'POST', body: JSON.stringify({ skip }) }),
+  setSwitches: (patch: Partial<Record<'followups' | 'ai_replies' | 'lane' | 'auto_send', boolean>> & { daily_new?: number }):
+    Promise<{ success: boolean }> =>
+    jfetch(`${BASE}/scout/switches`, { method: 'POST', body: JSON.stringify(patch) }),
   /** Straight into the bot's queue as approved. list_id null = General outreach (join the Following network). */
   queue: (usernames: string[], listId: string | null):
     Promise<{ data: { queued: number; skipped: { username: string; reason: string }[] } }> =>
     jfetch(`${BASE}/scout/outreach/queue`, { method: 'POST', body: JSON.stringify({ usernames, list_id: listId }) }),
+}
+
+/* ---- Scout's own plan: open rounds first, then the thinnest cells (90% UAE, 10% KSA) ---- */
+export interface ScoutFocusItem {
+  kind: 'round' | 'cell'
+  label: string
+  market: 'UAE' | 'KSA'
+  categories: string[]
+  quota: number
+  pool: number
+  why: string
+  fmin?: number | null
+  fmax?: number | null
+  // round
+  list_id?: string
+  have?: number
+  priced?: number
+  messaged?: number
+  target?: number | null
+  due_at?: string | null
+  from_sales?: boolean
+  open_call?: string | null
+  // cell
+  band?: string
+  ready?: number
+  needs_rates?: number
+}
+export interface ScoutThinCell {
+  market: 'UAE' | 'KSA'; category: string; band: string; band_label: string
+  ready: number; needs_rates: number; found: number; contacted: number; gap: number
+}
+export interface ScoutFocus {
+  date: string
+  budget: number
+  split: Record<string, number>
+  auto_send: boolean
+  enabled: boolean
+  plan: ScoutFocusItem[]
+  needs_search: ScoutThinCell[]
+  thin: ScoutThinCell[]
+  last_run: string | null
+  funnel: {
+    found_30d: number; messaged_30d: number; to_approve: number; queued: number
+    with_talent: number; priced: number; replied_waiting: number; wa_waiting_template: number
+  }
+  switches: { followups: boolean; ai_replies: boolean; lane: boolean; auto_send: boolean; wa_template: boolean }
 }
 
 /* ---- Inflink models: the models who answered the invite ---- */

@@ -25,9 +25,10 @@
  */
 
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import {
-  Banknote, Building2, Calendar, Handshake, Loader2, Plus, Search, Send, Sparkles, Users2,
+  Banknote, Building2, Calendar, Handshake, Loader2, Plus, Rocket, Search, Send, Sparkles, Users2,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { AuthGuard } from '@/components/AuthGuard'
@@ -170,9 +171,16 @@ function Pipeline() {
         title={shortName('/work/sales')}
         sub="Brands we are talking to, and what happens next."
         action={board?.can_edit ? (
-          <Button onClick={() => setAdding(true)}>
-            <Plus className="mr-1.5 h-3.5 w-3.5" /> New brand
-          </Button>
+          <div className="flex gap-ds-2">
+            {/* A sourcing round asks the talent team (and Scout, which plans it first) for
+                creators for one brand. It had no door from Sales but the deal menu. */}
+            <Button variant="outline" asChild>
+              <Link href="/work/areas?start=1"><Rocket className="mr-1.5 h-3.5 w-3.5" /> Start sourcing</Link>
+            </Button>
+            <Button onClick={() => setAdding(true)}>
+              <Plus className="mr-1.5 h-3.5 w-3.5" /> New brand
+            </Button>
+          </div>
         ) : undefined}
       />
 

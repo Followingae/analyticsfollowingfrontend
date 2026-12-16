@@ -427,7 +427,7 @@ export class SuperadminApiService {
   async getInfluencerDatabase(filters?: any): Promise<ApiResponse<any>> {
     const params = new URLSearchParams()
     if (filters) {
-      const { page, page_size, search, status, pricing_tier, tags, categories, countries, followers_min, followers_max, engagement_min, engagement_max, is_verified, has_pricing, pricing, stale_costs, sort_by, sort_order } = filters
+      const { page, page_size, search, status, pricing_tier, tags, categories, countries, followers_min, followers_max, engagement_min, engagement_max, is_verified, has_pricing, pricing, stale_costs, sort_by, sort_order, data_state, origin } = filters
       if (page) params.append('page', page.toString())
       if (page_size) params.append('page_size', page_size.toString())
       if (search) params.append('search', search)
@@ -448,6 +448,8 @@ export class SuperadminApiService {
       // exactly what made a tile read 344 and open a list of 345.
       if (pricing) params.append('pricing', pricing)
       if (stale_costs !== undefined && stale_costs !== null) params.append('stale_costs', stale_costs.toString())
+      if (data_state) params.append('data_state', data_state)
+      if (origin) params.append('origin', origin)
       if (sort_by) params.append('sort_by', sort_by)
       if (sort_order) params.append('sort_order', sort_order)
     }

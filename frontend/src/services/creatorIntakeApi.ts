@@ -59,9 +59,21 @@ export interface PendingCreator {
   cost_total_cents?: number
   sell_total_cents?: number
   /** Whose job this row is: the talent team researches the cost, leadership sets the sell. */
-  lane?: 'needs_cost' | 'needs_sell'
-  /** Where the row came from — submitted by a colleague, bulk imported, or older than both. */
-  origin?: 'submitted' | 'imported' | 'legacy'
+  lane?: 'needs_cost' | 'needs_sell' | 'check_price'
+  /** Where the row came from: Scout's first message, a colleague, an import, or older. */
+  origin?: 'scout' | 'submitted' | 'imported' | 'legacy'
+  /** Sell at or below cost on some deliverable: the rate needs checking (never auto-fixed). */
+  price_check?: boolean
+  city?: string | null
+  contact_email?: string | null
+  contact_phone?: string | null
+  /** What Scout already did. The chase after this is the talent team's, by hand. */
+  scout_dm?: boolean | null
+  scout_email?: boolean | null
+  scout_whatsapp?: boolean | null
+  scout_messaged_at?: string | null
+  scout_replied_at?: string | null
+  scout_reply?: string | null
   /** Why this creator is in the queue, in words. */
   waiting_for?: string
   /** Which area they were sourced for, and the brand behind it. */

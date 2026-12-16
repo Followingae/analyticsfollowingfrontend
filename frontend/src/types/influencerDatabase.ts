@@ -281,6 +281,11 @@ export interface InfluencerDatabaseFilters {
   /** Rates captured over 180 days ago, measured from when the rate was captured and never
    *  from updated_at, which moves whenever anyone edits anything on the row. */
   stale_costs: boolean | null
+  /** The two states the talent team works from (founder, 16 Dec 2026): `ready` = complete and
+   *  priced, put them on a proposal; `no_pricing` = details but no price, ask for rates. */
+  data_state: 'ready' | 'no_pricing' | null
+  /** `scout` = found and messaged once by ScoutOutreach. */
+  origin: 'scout' | null
   sort_by: string
   sort_order: 'asc' | 'desc'
   page: number
@@ -302,6 +307,8 @@ export const DEFAULT_FILTERS: InfluencerDatabaseFilters = {
   has_pricing: null,
   pricing: null,
   stale_costs: null,
+  data_state: null,
+  origin: null,
   sort_by: 'created_at',
   sort_order: 'desc',
   page: 1,

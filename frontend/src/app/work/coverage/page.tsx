@@ -18,7 +18,7 @@ import { useRouter } from 'next/navigation'
 import { SuperadminLayout } from '@/components/layouts/SuperadminLayout'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
-import { ArrowRight, Coins, Database, TimerReset } from 'lucide-react'
+import { ArrowRight, Coins, Database, Radar, TimerReset } from 'lucide-react'
 import { toast } from 'sonner'
 import { API_CONFIG } from '@/config/api'
 import { fetchWithAuth } from '@/utils/apiInterceptor'
@@ -168,9 +168,14 @@ export default function CoveragePage() {
       <div className="space-y-ds-5">
         <PageHead
           title="Coverage"
-          sub="Only creators with a rate count."
-          /* The hub header directly above now carries "Add or import creators" as its primary
-             button, so the same button here would be the second one on the screen. */
+          sub="Only creators with a rate count. Scout fills the thin cells itself, open rounds first."
+          /* The hub header directly above carries "Add or import creators". The one action
+             here is where the gaps get filled: Scout's plan for today. */
+          action={
+            <a href="/work/scout" className="inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm hover:bg-muted">
+              <Radar className="h-4 w-4" />Scout&apos;s plan<ArrowRight className="h-3.5 w-3.5" />
+            </a>
+          }
         />
 
         {/* Three figures, not four. "Missing a market" was the fourth, and it was also the

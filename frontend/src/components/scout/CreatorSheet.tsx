@@ -4,17 +4,19 @@
  * One creator in full, from anywhere on ScoutOutreach: who they are, and every step of every
  * outreach to them (DMs, clicks, chats, applications, reviews) in order, with each chat's
  * transcript a click away. Founders DM them about a campaign or add them to the database.
+ *
+ * Inline, not a drawer (house rule, 14 Dec 2026): it opens in the page flow where Scout puts
+ * it, scrolls itself into view, and closes with its own X or Escape.
  */
 import * as React from "react"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { AnimatePresence, motion } from "motion/react"
 import {
-  BadgeCheck, Check, ChevronDown, Database, Instagram, Loader2, Mail, MapPin, MessageCircle, MousePointerClick,
+  BadgeCheck, Check, ChevronDown, Database, X, Instagram, Loader2, Mail, MapPin, MessageCircle, MousePointerClick,
   Send, Smartphone, Sparkles, Star, Wand2, XCircle,
 } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
-import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet"
 import { openCallsApi } from "@/services/openCallsApi"
 import { scoutApi, type ScoutCampaign, type ScoutCreatorDetail } from "@/services/scoutApi"
 import { DmAboutMenu } from "./DmAboutMenu"
@@ -164,6 +166,14 @@ export function CreatorSheet({ username, onClose, canEdit, campaigns, onChanged 
   useEffect(() => { setD(null); setErr(null); setBad(false); if (username) load(username) }, [username, load])
 
   const timeline = useMemo(() => (d ? buildTimeline(d) : []), [d])
+  const box = React.useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!username) return
+    const t = setTimeout(() => box.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60)
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") onClose() }
+    window.addEventListener("keydown", esc)
+    return () => { clearTimeout(t); window.removeEventListener("keydown", esc) }
+  }, [username, onClose])
 
   const addToDb = async () => {
     if (!d) return
@@ -187,14 +197,18 @@ export function CreatorSheet({ username, onClose, canEdit, campaigns, onChanged 
   ] as [string, string][]).filter(([v]) => v) : []
 
   return (
-    <Sheet open={!!username} onOpenChange={(o: boolean) => { if (!o) onClose() }}>
-      <SheetContent side="right" className="w-full gap-0 overflow-y-auto p-0 sm:max-w-xl">
-        <SheetTitle className="sr-only">{username ? `@${username}` : "Creator"}</SheetTitle>
-        <SheetDescription className="sr-only">Creator detail and outreach timeline</SheetDescription>
+    <AnimatePresence initial={false}>
+      {username && (
+      <motion.div ref={box} key={username} role="region" aria-label={`@${username}`}
+                  initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }}
+                  exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                  className="relative scroll-mt-24 overflow-hidden rounded-ds-2xl border bg-background">
+        <Button size="icon" variant="ghost" className="absolute right-3 top-3 z-10 h-8 w-8 rounded-full"
+                aria-label="Close" onClick={onClose}><X className="h-4 w-4" /></Button>
         {err && <p className="p-6 text-sm text-red-600">{err}</p>}
         {!c && !err && <div className="flex flex-1 items-center justify-center py-24"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>}
         {c && (
-          <div className="flex flex-col gap-6 p-6">
+          <div className="mx-auto flex max-w-3xl flex-col gap-6 p-6">
             <div className="flex items-start gap-4 pr-6">
               {c.avatar && !bad
                 // eslint-disable-next-line @next/next/no-img-element
@@ -254,7 +268,8 @@ export function CreatorSheet({ username, onClose, canEdit, campaigns, onChanged 
             )}
           </div>
         )}
-      </SheetContent>
-    </Sheet>
+      </motion.div>
+      )}
+    </AnimatePresence>
   )
 }

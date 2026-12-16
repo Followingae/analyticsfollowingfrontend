@@ -153,7 +153,9 @@ export function SuperAdminSidebar({ ...props }: React.ComponentProps<typeof Side
           { title: "On app", url: "/work/fa/members", show: m("fa") && canSeeMargin },
         ] },
       { title: "To price", url: "/work/influencers/review", icon: Tag, show: m("influencers"), badge: "needs-price" },
-      { title: "Client lists", url: "/work/areas", icon: Users, show: m("influencers"), badge: "areas" },
+      // The sourcing rounds a founder or business development opens for a brand. Shown to
+      // business development too: they open rounds from Sales and had no way to see them.
+      { title: "Sourcing rounds", url: "/work/areas", icon: Users, show: any("influencers", "clients"), badge: "areas" },
       { title: "Coverage", url: "/work/coverage", icon: BarChart3, show: m("influencers") },
       { title: "ScoutOutreach", url: "/work/scout", icon: Radar, show: m("influencers") && (leadership || talentOnly) },
       { title: "Castings", url: "/work/castings", icon: Clapperboard, show: m("influencers") },
