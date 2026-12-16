@@ -110,7 +110,9 @@ export default function ReviewQueuePage() {
         const sell = list.filter((i) => i.lane === 'needs_sell' && !i.barter).length
         const cost = list.filter((i) => i.lane === 'needs_cost' && !i.barter).length
         const leader = (res.data?.scope || 'leadership') === 'leadership'
-        setLane(leader ? (sell ? 'needs_sell' : cost ? 'needs_cost' : 'needs_sell')
+        // Arriving from Scout: what Scout handed over is waiting on a cost, so open there.
+        const fromScout = new URLSearchParams(window.location.search).get('origin') === 'scout'
+        setLane(fromScout ? 'needs_cost' : leader ? (sell ? 'needs_sell' : cost ? 'needs_cost' : 'needs_sell')
                        : (cost ? 'needs_cost' : sell ? 'needs_sell' : 'needs_cost'))
       }
     } catch (e) {
@@ -426,7 +428,7 @@ export default function ReviewQueuePage() {
           )}
           {origins.length > 1 && (
             <Select value={origin} onValueChange={setOrigin}>
-              <SelectTrigger className="h-9 w-full sm:w-44"><SelectValue placeholder="Any source" /></SelectTrigger>
+              <SelectTrigger className="h-9 w-full sm:w-52"><SelectValue placeholder="Any source" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value={ALL}>Any source</SelectItem>
                 {origins.map((o) => <SelectItem key={o} value={o}>{ORIGIN_LABEL[o] || o}</SelectItem>)}

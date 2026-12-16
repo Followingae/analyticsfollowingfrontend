@@ -539,6 +539,7 @@ export function InfluencerDatabasePage({ dataState }: { dataState?: 'ready' | 'n
 
       <DatabaseHeader
         totalCount={totalCount}
+        dataState={filters.data_state}
         countKnown={!loading && !error}
         loading={loading}
         selectedCount={isSuperAdmin ? selectedIds.size : 0}

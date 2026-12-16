@@ -29,6 +29,8 @@ import { ExcelImportDialog } from "./ExcelImportDialog"
 
 interface DatabaseHeaderProps {
   totalCount: number
+  /** Which slice is on screen, so the sentence names it (Ready to use / Needs rates). */
+  dataState?: "ready" | "no_pricing" | null
   /** False while the count is loading or after a failed read, so we never print a guess. */
   countKnown?: boolean
   loading: boolean
@@ -42,6 +44,7 @@ interface DatabaseHeaderProps {
 
 export function DatabaseHeader({
   totalCount,
+  dataState,
   countKnown = true,
   loading,
   selectedCount,
@@ -57,7 +60,10 @@ export function DatabaseHeader({
     <div className="flex flex-wrap items-center justify-between gap-ds-3">
       <p className="max-w-[65ch] text-ds-body text-muted-foreground">
         {countKnown
-          ? `${totalCount.toLocaleString()} creator${totalCount === 1 ? "" : "s"} we hold rates for.`
+          ? `${totalCount.toLocaleString()} creator${totalCount === 1 ? "" : "s"} ${
+              dataState === "ready" ? "ready to put on a proposal."
+              : dataState === "no_pricing" ? "to ask for their rates."
+              : "we hold rates for."}`
           : "Counting the creators we hold."}
       </p>
 

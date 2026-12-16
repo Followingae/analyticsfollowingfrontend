@@ -219,7 +219,7 @@ export function ScoutFocus({ canApprove, isSuperAdmin, initial }: {
             {cells.length > 6 && (
               <button type="button" onClick={() => setShowAll(v => !v)}
                       className="w-full border-t px-ds-4 py-ds-3 text-left text-sm text-muted-foreground hover:text-foreground">
-                {showAll ? "Show fewer" : `Show ${cells.length - 6} more cells`}
+                {showAll ? "Show fewer" : `Show ${cells.length - 6} more`}
               </button>
             )}
           </div>
