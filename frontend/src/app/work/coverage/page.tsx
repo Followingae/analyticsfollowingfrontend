@@ -216,7 +216,9 @@ export default function CoveragePage() {
               title={<span className="capitalize">{g.category} · {g.market}</span>}
               meta={`${g.costed} quotable of ${g.held} held`}
               right={<ArrowRight className="h-4 w-4 text-muted-foreground" />}
-              onClick={() => router.push(cellHref(g.category, g.market))}
+              // Research next = chase rates: open To price on this area, thinnest first.
+              onClick={() => router.push(`/work/influencers/review?country=${encodeURIComponent(g.market)}` +
+                `&category=${encodeURIComponent(String(g.category).toLowerCase())}`)}
             />
           ))}
           {gaps == null && <Empty>The gap list did not come back.</Empty>}

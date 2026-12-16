@@ -34,6 +34,8 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { creatorIntakeApi, type PendingCreator } from '@/services/creatorIntakeApi'
+import { fetchWithAuth } from '@/utils/apiInterceptor'
+import { API_CONFIG } from '@/config/api'
 import { AddCreatorsDialog } from '@/components/superadmin/influencer-database/AddCreatorsDialog'
 import { CreatorsHubHeader } from '@/components/console/CreatorsHubHeader'
 import { Aed, CARD, PageHead, StatusChip } from '@/components/console/primitives'
@@ -44,7 +46,7 @@ import type { AreaBrief } from '@/services/imdListsApi'
 
 const DELIVERABLES = ['reel', 'post', 'story', 'carousel'] as const
 type Lane = 'needs_cost' | 'needs_sell' | 'check_price' | 'barter'
-type Sort = 'newest' | 'followers' | 'cost'
+type Sort = 'gaps' | 'newest' | 'followers' | 'cost'
 const ALL = '__all__'
 const NONE = '__none__'
 const SIZES: { key: string; label: string; min: number; max: number | null }[] = [
@@ -136,7 +138,40 @@ export default function ReviewQueuePage() {
   const [origin, setOrigin] = useState<string>(ALL)
   const [size, setSize] = useState<string>(ALL)
   const [costed, setCosted] = useState<string>(ALL)
-  const [sort, setSort] = useState<Sort>('newest')
+  const [country, setCountry] = useState<string>(ALL)
+  const [category, setCategory] = useState<string>(ALL)
+  // Thinnest Coverage area first (founder, 16 Dec 2026): who to chase for rates is decided by
+  // where we hold the fewest costed creators, UAE before KSA (90/10), then everywhere else.
+  const [sort, setSort] = useState<Sort>('gaps')
+  const [costedIn, setCostedIn] = useState<Record<string, number>>({})
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search)
+    if (p.get('country')) setCountry(p.get('country') as string)
+    if (p.get('category')) setCategory((p.get('category') as string).toLowerCase())
+    void (async () => {
+      try {
+        const res = await fetchWithAuth(`${API_CONFIG.BASE_URL}/api/v1/admin/influencers/coverage`)
+        if (!res.ok) return
+        const cells: { category: string; market: string; costed: number }[] = (await res.json()).data?.cells || []
+        const m: Record<string, number> = {}
+        for (const c of cells) m[`${String(c.category).toLowerCase()}|${c.market}`] = c.costed
+        setCostedIn(m)
+      } catch { /* the list still works without it; it just sorts by newest */ }
+    })()
+  }, [])
+  const countries = useMemo(() => [...new Set(items.map((i) => i.country).filter(Boolean) as string[])]
+    .sort((a, b) => (a === 'UAE' ? -1 : b === 'UAE' ? 1 : a === 'KSA' ? -1 : b === 'KSA' ? 1 : a.localeCompare(b))), [items])
+  const categoryOptions = useMemo(() => [...new Set(items.flatMap((i) => (i.categories || []).map((c) => c.toLowerCase())))]
+    .sort(), [items])
+  // Lower = chase first. Market band (UAE 0, KSA 1, other 2, none 3) then how few costed
+  // creators we hold in the creator's thinnest category there.
+  const gapScore = (i: PendingCreator) => {
+    const band = i.country === 'UAE' ? 0 : i.country === 'KSA' ? 1 : i.country ? 2 : 3
+    const cats = (i.categories || []).map((c) => c.toLowerCase())
+    const held = cats.length && i.country
+      ? Math.min(...cats.map((c) => costedIn[`${c}|${i.country}`] ?? 0)) : 9999
+    return band * 100000 + Math.min(held, 99999)
+  }
 
   const rosters = useMemo(() => {
     const m = new Map<string, string>()
@@ -159,6 +194,8 @@ export default function ReviewQueuePage() {
         if (k !== roster) return false
       }
       if (origin !== ALL && (i.origin || 'legacy') !== origin) return false
+      if (country !== ALL && (i.country || '') !== country) return false
+      if (category !== ALL && !(i.categories || []).some((c) => c.toLowerCase() === category)) return false
       if (band && band.key !== ALL) {
         const f = i.followers_count ?? -1
         if (f < band.min || (band.max != null && f >= band.max)) return false
@@ -169,12 +206,13 @@ export default function ReviewQueuePage() {
       return true
     })
     const when = (i: PendingCreator) => new Date(i.cost_captured_at || i.submitted_at || 0).getTime()
-    return out.sort((a, b) => sort === 'followers' ? (b.followers_count ?? -1) - (a.followers_count ?? -1)
+    return out.sort((a, b) => sort === 'gaps' ? (gapScore(a) - gapScore(b)) || (when(b) - when(a))
+      : sort === 'followers' ? (b.followers_count ?? -1) - (a.followers_count ?? -1)
       : sort === 'cost' ? (b.cost_total_cents ?? 0) - (a.cost_total_cents ?? 0)
       : when(b) - when(a))
-  }, [items, q, roster, origin, size, costed, sort])
-  const filtering = !!q.trim() || roster !== ALL || origin !== ALL || size !== ALL || costed !== ALL
-  const clearFilters = () => { setQ(''); setRoster(ALL); setOrigin(ALL); setSize(ALL); setCosted(ALL) }
+  }, [items, q, roster, origin, size, costed, sort, country, category, costedIn])
+  const filtering = !!q.trim() || roster !== ALL || origin !== ALL || size !== ALL || costed !== ALL || country !== ALL || category !== ALL
+  const clearFilters = () => { setQ(''); setRoster(ALL); setOrigin(ALL); setSize(ALL); setCosted(ALL); setCountry(ALL); setCategory(ALL) }
 
   const lanes = useMemo(() => ({
     // Barter creators normally have no price and need none: their own tab, not a to-do.
@@ -435,6 +473,20 @@ export default function ReviewQueuePage() {
               </SelectContent>
             </Select>
           )}
+          <Select value={country} onValueChange={setCountry}>
+            <SelectTrigger className="h-9 w-full sm:w-36"><SelectValue placeholder="Any country" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL}>Any country</SelectItem>
+              {countries.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <Select value={category} onValueChange={setCategory}>
+            <SelectTrigger className="h-9 w-full sm:w-40"><SelectValue placeholder="Any category" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL}>Any category</SelectItem>
+              {categoryOptions.map((c) => <SelectItem key={c} value={c} className="capitalize">{c}</SelectItem>)}
+            </SelectContent>
+          </Select>
           <Select value={size} onValueChange={setSize}>
             <SelectTrigger className="h-9 w-full sm:w-36"><SelectValue /></SelectTrigger>
             <SelectContent>{SIZES.map((s) => <SelectItem key={s.key} value={s.key}>{s.label}</SelectItem>)}</SelectContent>
@@ -450,6 +502,7 @@ export default function ReviewQueuePage() {
           <Select value={sort} onValueChange={(v: string) => setSort(v as Sort)}>
             <SelectTrigger className="h-9 w-full sm:w-40"><SelectValue /></SelectTrigger>
             <SelectContent>
+              <SelectItem value="gaps">Where we're thinnest</SelectItem>
               <SelectItem value="newest">Newest first</SelectItem>
               <SelectItem value="followers">Most followers</SelectItem>
               <SelectItem value="cost">Highest cost</SelectItem>
