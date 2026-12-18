@@ -83,7 +83,10 @@ export function PerformanceTotals({ totals }: { totals: PerfReport['totals'] }) 
 
   const tiles: { label: string; value: string; hint?: string }[] = [
     { label: 'Posts', value: num(totals.posts),
-      hint: totals.creators ? `from ${totals.creators} creator${totals.creators === 1 ? '' : 's'}` : undefined },
+      hint: totals.creators
+        ? `from ${totals.creators} creator${totals.creators === 1 ? '' : 's'}`
+          + (totals.complimentary ? `, ${totals.complimentary} complimentary` : '')
+        : undefined },
     { label: 'Views', value: compact(totals.plays),
       hint: un.plays ? `${un.plays} post${un.plays === 1 ? '' : 's'} not counted` : undefined },
     { label: 'Likes', value: compact(totals.likes),
@@ -189,6 +192,13 @@ export function PostTile({ post, side, canDecide, busy, onDecide, onRetry, onRem
           <span className="truncate text-ds-caption font-medium">
             {post.username ? `@${post.username}` : 'Creator unknown'}
           </span>
+          {/* Delivered free by us. Said on the client's copy so a complimentary post is
+              never read as one they were billed for. */}
+          {post.complimentary && (
+            <Badge variant="outline" className="ml-auto shrink-0 text-[10px] font-medium">
+              Complimentary
+            </Badge>
+          )}
         </div>
 
         {waiting ? (

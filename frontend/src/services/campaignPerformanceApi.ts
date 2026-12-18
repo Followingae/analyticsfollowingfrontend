@@ -16,6 +16,8 @@ import { fetchWithAuth } from '@/utils/apiInterceptor'
 export type PostStatus = 'analysing' | 'measured' | 'approved' | 'rejected' | 'failed'
 
 export interface PerfPost {
+  /** Delivered free by Following, outside the client's allocation. */
+  complimentary?: boolean
   link_id: string
   /** Absent on the brand's copy: which of our internal states a post is in is not theirs. */
   status?: PostStatus
@@ -67,6 +69,8 @@ export interface PerfPost {
 export interface PerfTotals {
   posts: number
   creators: number
+  /** How many released posts were complimentary. */
+  complimentary?: number
   likes: number | null
   comments: number | null
   engagement: number | null
