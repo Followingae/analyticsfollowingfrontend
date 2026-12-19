@@ -176,7 +176,7 @@ export function LockedModule({ info, module, balance }: { info: ModuleInfo; modu
           <div className="disp text-[44px] font-extrabold leading-none">{monthly > 0 ? monthly : info.cost[0].replace(/\D+$/, '')}<span className="ml-2 font-sans text-[16px] font-semibold tracking-normal text-[var(--mute)]">credits{monthly > 0 ? ' a month' : ''}</span></div>
           {info.cost.length > 1 && <p className="text-[14px] font-semibold">{info.cost.join(', ')}</p>}
           {monthly > 0 && <CreditCost n={monthly} balance={balance} note="then each month while on" size="sm" className="w-fit" />}
-          <p className="text-[14px] text-[var(--mute)]">You have {balance} credits. 1 credit is about {'⃃'}1.</p>
+          <p className="text-[14px] text-[var(--mute)]">You have {balance} credits.</p>
         </div>
       </div>
       {short && <CreditsShort error={short} onDismiss={() => setShort(null)} />}

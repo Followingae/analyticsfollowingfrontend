@@ -43,18 +43,18 @@ export function BillingHub({ managed, invoices = [], invoicesLoading, hideTitle 
             <Balance b={b} managed={managed} onTopup={() => setTopup(true)} onPlans={() => setPlans(true)} />
             <PlanCard b={b} managed={managed} />
           </div>
-          {b.plans.length > 0 && <PlansRow b={b} managed={managed} />}
+          {!managed && b.plans.length > 0 && <PlansRow b={b} />}
           <Upsell b={b} modules={intel.ov?.modules || []} />
           <div className="grid gap-4 md:grid-cols-2">
             <Spent b={b} onTopup={() => setTopup(true)} />
             <Invoices list={invoices} loading={invoicesLoading} />
           </div>
           <Payment b={b} managed={managed} refetch={() => q.refetch()} onTopup={() => setTopup(true)} onPlans={() => setPlans(true)} />
-          <p className="m-0 px-1 text-[12.5px] text-[var(--mute)]">Plan credits carry over for one month. Top-up credits last 12 months from the day you buy them.</p>
+          <p className="m-0 px-1 text-[12.5px] text-[var(--mute)]">{!managed && 'Plan credits carry over for one month. '}Top-up credits last 12 months from the day you buy them.</p>
         </>
       )}
       {topup && <TopUpPanel i={intel} onClose={() => setTopup(false)} />}
-      {plans && b && <PlansPanel b={b} onClose={() => setPlans(false)} />}
+      {plans && !managed && b && <PlansPanel b={b} onClose={() => setPlans(false)} />}
     </div>
   )
 }
@@ -113,9 +113,9 @@ function PlanCard({ b, managed }: { b: SsBilling; managed: boolean }) {
           <span className="grid size-7 place-items-center rounded-full bg-[#e9f9a6] text-[#1f3a0e]"><Sparkles className="size-3.5" strokeWidth={2.2} /></span>
         </span>
         <div className="relative">
-          <span className="text-[13px] font-medium text-[#1f3a0e]/70 dark:text-[var(--ink2)]">{managed ? 'Agreement until' : p.cancel_at_period_end ? 'Ends on' : 'Next payment'}</span>
+          <span className="text-[13px] font-medium text-[#1f3a0e]/70 dark:text-[var(--ink2)]">{managed ? (p.renews_at ? 'Agreement until' : 'Looked after by our team') : p.status === 'free' ? 'Plans from' : p.cancel_at_period_end ? 'Ends on' : 'Next payment'}</span>
           <div className="flex flex-wrap items-center gap-3">
-            <span className="disp text-[44px] font-semibold leading-none tracking-[-.04em] tabular-nums">{managed ? day(p.renews_at) : p.price_cents ? aed(p.price_cents) : '0'}</span>
+            <span className="disp text-[44px] font-semibold leading-none tracking-[-.04em] tabular-nums">{managed ? (p.renews_at ? day(p.renews_at) : '') : p.price_cents ? aed(p.price_cents) : b.plans[0] ? aed(b.plans[0].monthly_cents) : ''}</span>
             {!managed && p.renews_at && <span className="rounded-full bg-white/70 px-3 py-1 text-[12px] font-bold dark:bg-white/10">{day(p.renews_at, false)}</span>}
           </div>
         </div>
@@ -180,7 +180,7 @@ function Spent({ b, onTopup }: { b: SsBilling; onTopup: () => void }) {
   )
 }
 
-function Modules({ modules }: { modules: { key: string; status: string }[] }) {
+function Modules({ modules }: { modules: { key: string; status: string; free?: boolean }[] }) {
   const st = (k: ModuleKey) => modules.find((m) => m.key === k)?.status
   return (
     <section className={cn(CARD, 'grid content-start gap-3 p-6')}>
@@ -210,7 +210,7 @@ function Invoices({ list, loading }: { list: HubInvoice[]; loading?: boolean }) 
     <section className={cn(CARD, 'grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-3 overflow-hidden p-6')}>
       <Head icon={<FileText className="size-4" strokeWidth={1.75} />} title="Invoices" />
       {loading ? <div className="grid gap-2">{[0, 1, 2].map((i) => <div key={i} className="h-14 animate-pulse rounded-[16px] bg-[var(--stage)]" />)}</div>
-        : !list.length ? <div className="grid h-[180px] place-items-center rounded-[20px] bg-[var(--stage)]"><FileText className="size-6 text-[var(--mute)]" strokeWidth={1.5} /></div> : (
+        : !list.length ? <div className="grid h-[180px] place-items-center rounded-[20px] bg-[var(--stage)]"><span className="text-[14px] text-[var(--mute)]">Your invoices appear here after your first payment</span></div> : (
           <ul className="m-0 grid min-w-0 grid-cols-[minmax(0,1fr)] list-none gap-1 p-0">
             {list.slice(0, 5).map((v, i) => (
               <li key={v.key} className={cn('flex items-center gap-3 rounded-[18px] px-2 py-2.5', v.status !== 'paid' && 'bg-[#fff3ea] dark:bg-[#2a1e14]')}>
@@ -254,12 +254,12 @@ function PlansPanel({ b, onClose }: { b: SsBilling; onClose: () => void }) {
 
 const BARTER: Record<string, string> = { starter: 'Micro creators', growth: 'Up to mid-tier', pro: 'Every creator size' }
 
-function PlansRow({ b, managed }: { b: SsBilling; managed: boolean }) {
+function PlansRow({ b }: { b: SsBilling }) {
   return (
     <section className={cn(CARD, 'p-5 sm:p-6')}>
-      <Head icon={<Sparkles className="size-4" />} title={managed ? 'Credits every month' : 'Plans'} chip={managed ? 'Cheaper than top-ups' : undefined} />
+      <Head icon={<Sparkles className="size-4" />} title="Plans" />
       <PlanGrid b={b} />
-      <a href={`?view=plans${managed ? '&acct=managed' : ''}`} className="mt-4 inline-flex items-center gap-2 text-[14px] font-semibold underline-offset-4 hover:underline">Compare every plan in full<ArrowRight className="size-4" /></a>
+      <a href="?view=plans" className="mt-4 inline-flex items-center gap-2 text-[14px] font-semibold underline-offset-4 hover:underline">Compare every plan in full<ArrowRight className="size-4" /></a>
     </section>
   )
 }
@@ -317,13 +317,14 @@ export const SAMPLE_INVOICES = (managed: boolean): HubInvoice[] => managed ? [
 
 /* ── upsell: what credits buy + packs, bought right here ─────────────── */
 
-function Upsell({ b, modules }: { b: SsBilling; modules: { key: string; status: string }[] }) {
+function Upsell({ b, modules }: { b: SsBilling; modules: { key: string; status: string; free?: boolean }[] }) {
   const { view_only } = useViewOnly()
-  const packs = b.topups.slice(0, 2)
+  const packs = b.topups
   const [pick, setPick] = React.useState(Math.max(0, packs.length - 1))
   const [k, setK] = React.useState<ModuleKey>('account')
   const pack = packs[pick]
   const st = (m: ModuleKey) => modules.find((x) => x.key === m)?.status
+  const freeOf = (m: ModuleKey) => !!modules.find((x) => x.key === m)?.free
   const accountOn = st('account') === 'on'
   const buy = async () => {
     if (!pack) return
@@ -341,7 +342,7 @@ function Upsell({ b, modules }: { b: SsBilling; modules: { key: string; status: 
               <button key={m} type="button" onMouseEnter={() => setK(m)} onFocus={() => setK(m)} onClick={() => setK(m)}
                 className={cn('relative grid justify-items-center gap-1.5 rounded-[18px] border p-3 transition-all duration-300', k === m ? 'border-[var(--ink)] bg-[var(--stage)] -translate-y-0.5' : 'border-[var(--line)] hover:bg-[var(--stage)]')}>
                 <span className="grid size-9 place-items-center rounded-full text-white" style={{ background: TONES[m] }}><I className="size-4" strokeWidth={1.9} /></span>
-                <span className="text-[12px] font-bold tabular-nums">{on ? 'On' : PRICE[m].first}</span>
+                <span className="text-[12px] font-bold tabular-nums">{freeOf(m) ? 'Free' : on ? 'On' : PRICE[m].first}</span>
                 {on && <span className="absolute right-1.5 top-1.5 grid size-4 place-items-center rounded-full bg-[var(--lime)] text-[#111]"><Check className="size-2.5" strokeWidth={3.5} /></span>}
               </button>
             )
@@ -351,22 +352,22 @@ function Upsell({ b, modules }: { b: SsBilling; modules: { key: string; status: 
           <div className="grid min-w-0 gap-2">
             <span className="flex items-center gap-2"><Icon className="size-4" strokeWidth={1.9} style={{ color: TONES[k] }} /><b className="truncate text-[14px]">{moduleInfo(k).title}</b></span>
             <span className="text-[16px] font-semibold leading-snug">{PEEK_LINE[k]}</span>
-            <span className="text-[13px] font-semibold tabular-nums text-[var(--mute)]">{PRICE[k].first} credits · {PRICE[k].unit}</span>
+            <span className="text-[13px] font-semibold tabular-nums text-[var(--mute)]">{freeOf(k) ? 'Free for you' : `${PRICE[k].first} credits ${PRICE[k].unit}`}</span>
             {NEEDS[k] && !accountOn && <span className="inline-flex w-fit items-center gap-1 rounded-full bg-[var(--bg)] px-2.5 py-1 text-[11px] font-bold"><Lock className="size-3" strokeWidth={2.2} />With Account Intelligence</span>}
           </div>
           <div className="min-w-0"><OffPeek k={k} /></div>
         </div>
       </div>
       <div className="grid min-w-0 content-between gap-4 rounded-[24px] bg-[var(--lime)] p-5 text-[#111]">
-        <div className="grid grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-3 gap-2">
           {packs.map((p, n) => {
             const on = n === pick
             return (
               <button key={p.key} type="button" onClick={() => setPick(n)} aria-pressed={on}
-                className={cn('relative grid gap-1 rounded-[18px] p-4 text-left transition-all duration-300', on ? 'bg-white shadow-[0_18px_40px_-24px_rgba(0,0,0,.45)]' : 'bg-white/45 hover:bg-white/70')}>
+                className={cn('relative grid gap-1 rounded-[18px] p-3.5 text-left transition-all duration-300', on ? 'bg-white shadow-[0_18px_40px_-24px_rgba(0,0,0,.45)]' : 'bg-white/45 hover:bg-white/70')}>
                 {n === packs.length - 1 && packs.length > 1 && <span className="absolute right-2.5 top-2.5 rounded-full bg-[#111] px-2 py-0.5 text-[10px] font-bold text-[var(--lime)]">Best value</span>}
                 <span className={cn('grid size-5 place-items-center rounded-full border', on ? 'border-[#111] bg-[#111] text-[var(--lime)]' : 'border-[#111]/30')}>{on && <Check className="size-3" strokeWidth={3} />}</span>
-                <b className="disp mt-2 text-[30px] leading-none tracking-[-.04em] tabular-nums">{p.credits.toLocaleString()}</b>
+                <b className="disp mt-2 text-[26px] leading-none tracking-[-.04em] tabular-nums">{p.credits.toLocaleString()}</b>
                 <span className="text-[12px] font-semibold text-[#111]/60">credits</span>
                 <span className="text-[15px] font-bold">{aed(p.price_cents)}</span>
               </button>
@@ -406,7 +407,7 @@ function Payment({ b, managed, refetch, onTopup, onPlans }: { b: SsBilling; mana
   }
   const btn = 'inline-flex h-11 items-center gap-2 rounded-full border border-[var(--line)] px-4 text-[14px] font-semibold transition-colors hover:border-[var(--ink)] disabled:opacity-50'
   return (
-    <section className={cn('grid gap-4', !managed && 'lg:grid-cols-2')}>
+    <section className={cn('grid gap-4', !managed && b.plan.status !== 'free' && 'lg:grid-cols-2')}>
       <div className={cn(CARD, 'grid gap-5 p-6 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center')}>
         <div className="relative h-[150px] w-[240px] overflow-hidden rounded-[20px] bg-[#141414] p-5 text-white shadow-[0_24px_50px_-28px_rgba(0,0,0,.7)]">
           <span className="absolute -right-10 -top-10 size-36 rounded-full bg-[var(--lime)]/25 blur-2xl" />
@@ -426,7 +427,7 @@ function Payment({ b, managed, refetch, onTopup, onPlans }: { b: SsBilling; mana
           )}
         </div>
       </div>
-      {!managed && (
+      {!managed && b.plan.status !== 'free' && (
         <div className={cn(CARD, 'grid content-between gap-4 p-6')}>
           <div className="flex items-center gap-3">
             <span className="grid size-10 place-items-center rounded-full border border-[var(--line)]"><Sparkles className="size-4" strokeWidth={1.75} /></span>
@@ -445,7 +446,7 @@ function Payment({ b, managed, refetch, onTopup, onPlans }: { b: SsBilling; mana
               <button type="button" disabled={busy === 'portal'} onClick={portal} className={btn}><ExternalLink className="size-4" strokeWidth={1.75} />Manage in Stripe</button>
               {b.plan.cancel_at_period_end
                 ? <button type="button" disabled={busy === 'resume'} onClick={resume} className={btn}><Play className="size-4" strokeWidth={1.75} />Resume plan</button>
-                : b.plan.status !== 'free' && <button type="button" onClick={() => setConfirm(true)} className={cn(btn, 'text-[var(--mute)]')}><Pause className="size-4" strokeWidth={1.75} />Cancel plan</button>}
+                : <button type="button" onClick={() => setConfirm(true)} className={cn(btn, 'text-[var(--mute)]')}><Pause className="size-4" strokeWidth={1.75} />Cancel plan</button>}
             </div>
           ))}
         </div>

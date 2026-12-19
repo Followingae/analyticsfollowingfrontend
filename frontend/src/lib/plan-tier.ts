@@ -15,10 +15,15 @@
  */
 
 const PLAN_TIER_LABELS: Record<string, string> = {
-  free: 'Free',
-  standard: 'Standard',
-  premium: 'Premium',
-  enterprise: 'Enterprise',
+  free: 'No plan',
+  starter: 'Starter',
+  growth: 'Growth',
+  pro: 'Pro',
+  managed: 'Managed',
+  // Tiers from before the current plans: these clients are looked after by our team.
+  standard: 'Managed',
+  premium: 'Managed',
+  enterprise: 'Managed',
 }
 
 /**

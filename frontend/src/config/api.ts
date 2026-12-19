@@ -194,13 +194,9 @@ export const ENDPOINTS = {
   // Billing (/api/v1/billing/)
   billing: {
     // Payment-First Registration Flow (v3 removed - using clean URLs)
-    preRegistrationCheckout: '/api/v1/billing/pre-registration-checkout', // POST - Payment before registration
     freeTierRegistration: '/api/v1/billing/free-tier-registration', // POST - Direct free tier signup
-    verifySession: (sessionId: string) => `/api/v1/billing/verify-session/${sessionId}`, // GET - Check account creation status
 
     // Existing user endpoints — all subscription mgmt now goes through /api/v1/checkout/* and /api/v1/credits/subscription/*
-    createCheckoutSession: '/api/v1/checkout/create-session', // POST - Create Stripe checkout session
-    upgradeSubscription: '/api/v1/checkout/create-session', // POST - Same endpoint; tier is in body
     subscription: '/api/v1/billing/subscription-status', // GET - Get subscription status (legacy alias)
     subscriptionStatus: '/api/v1/billing/subscription-status', // GET - Comprehensive billing status (new)
     createPortalSession: '/api/v1/billing/portal-session', // POST - Create customer portal session
@@ -221,14 +217,12 @@ export const ENDPOINTS = {
 
     // Webhooks
     webhook: '/api/v1/billing/webhook', // POST - Stripe webhook for existing subscriptions
-    webhookCompleteRegistration: '/api/v1/billing/webhook/complete-registration', // POST - Webhook for new registrations (v2 removed)
   },
 
   // Checkout (/api/v1/checkout/)
   checkout: {
     pricing: '/api/v1/checkout/pricing', // GET - Get all pricing (monthly & annual)
     createSession: '/api/v1/checkout/create-session', // POST - Create checkout session for upgrade
-    createTopupSession: '/api/v1/checkout/create-topup-session', // POST - Create credit topup session
   },
 
   // Subscription (/api/v1/subscription/)
@@ -303,7 +297,6 @@ export const ENDPOINTS = {
     getUserActivity: (userId: string) => `/api/v1/admin/users/${userId}/activities`, // GET - User activities
 
     // Credits Management
-    adjustCredits: '/api/v1/admin/credits/adjust', // POST - Adjust user credits
 
     // Security Actions
     verifyUserEmail: (userId: string) => `/api/v1/admin/users/${userId}/verify-email`, // POST - Verify email

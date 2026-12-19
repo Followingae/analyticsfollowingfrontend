@@ -70,6 +70,7 @@ type Intel = ReturnType<typeof useIntel>
 /** Cloud candidates from the modules, most urgent first. */
 export function intelHeroes(i: Intel): IntelHero[] {
   const out: IntelHero[] = []
+  if (i.ov?.start?.ask) out.push({ icon: Sparkles, title: 'Tell us what you need', line: 'Two questions, then your first report or a campaign.', cta: 'Start', href: '/start' })
   if (!i.ov || isFirstRun(i)) return out
   const newMentions = i.ov.modules.find((m) => m.key === 'mentions')?.badge || 0
   if (newMentions > 0) out.push({
@@ -610,7 +611,7 @@ function PitchTile({ i, className }: { i: Intel; className?: string }) {
 export const PRICE: Record<ModuleKey, { first: number; unit: string }> = {
   account: { first: 150, unit: 'a month' },
   mentions: { first: 150, unit: 'a month' },
-  competitors: { first: 150, unit: 'then 100 a brand a month' },
+  competitors: { first: 150, unit: 'to set up, then 100 a brand a month' },
   planner: { first: 150, unit: 'a plan' },
   match: { first: 25, unit: 'a search' },
   briefs: { first: 60, unit: 'a draft' },
@@ -648,8 +649,8 @@ export function CreditsPill({ i }: { i: Intel }) {
 export function TopUpPanel({ i, onClose }: { i: Intel; onClose: () => void }) {
   const { view_only } = useViewOnly()
   const bill = useQuery({ queryKey: ['ss', 'billing'], queryFn: ssApi.billing.get, staleTime: 300_000, retry: 0 })
-  const packs = (bill.data?.topups?.length ? bill.data.topups : PACKS).slice(-2)
-  const [pick, setPick] = React.useState(1)
+  const packs = bill.data?.topups?.length ? bill.data.topups : PACKS
+  const [pick, setPick] = React.useState(0)
   const pack = packs[Math.min(pick, packs.length - 1)]
   const balance = i.ov?.credits.balance ?? 0
   const linked = i.status?.state === 'ready' || i.status?.state === 'reading'
@@ -672,13 +673,13 @@ export function TopUpPanel({ i, onClose }: { i: Intel; onClose: () => void }) {
           <button type="button" onClick={onClose} aria-label="Close" className="grid size-9 place-items-center rounded-full text-[18px] text-muted-foreground transition-transform hover:rotate-90 hover:bg-muted">×</button>
         </div>
 
-        {/* Packs: two tall cards; the chosen one is lime with its own glow. */}
-        <div className="grid grid-cols-2 gap-3 px-5 pt-3 sm:px-6">
+        {/* Packs: the chosen one is lime with its own glow. */}
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 px-5 pt-3 sm:px-6">
           {packs.map((p, n) => {
             const on = p.key === pack?.key
             return (
               <button key={p.key} type="button" onClick={() => setPick(n)} aria-pressed={on}
-                className={cn('relative grid min-h-[170px] content-between overflow-hidden rounded-[22px] border p-5 text-left transition-all duration-300',
+                className={cn('relative grid min-h-[110px] content-between overflow-hidden rounded-[22px] border p-5 sm:min-h-[170px] text-left transition-all duration-300',
                   on ? 'border-transparent bg-[#d7f25c] text-[#111] shadow-[0_24px_50px_-24px_rgba(140,170,20,.9)]' : 'bg-background hover:-translate-y-0.5 hover:border-foreground/30')}>
                 {on && <span className="pointer-events-none absolute -right-10 -top-10 size-40 rounded-full bg-white/40 blur-2xl" />}
                 <span className="flex items-center justify-between">
@@ -688,7 +689,7 @@ export function TopUpPanel({ i, onClose }: { i: Intel; onClose: () => void }) {
                   {n === packs.length - 1 && packs.length > 1 && <span className={cn('rounded-full px-2.5 py-1 text-[11px] font-bold', on ? 'bg-[#111] text-[#d7f25c]' : LIME)}>Best value</span>}
                 </span>
                 <span className="relative">
-                  <span className="flex items-baseline gap-1.5"><span className="text-[44px] font-semibold leading-none tracking-[-0.05em] tabular-nums">{p.credits.toLocaleString()}</span><span className="text-[15px] font-semibold opacity-70">credits</span></span>
+                  <span className="flex items-baseline gap-1.5"><span className="text-[38px] font-semibold leading-none tracking-[-0.05em] tabular-nums">{p.credits.toLocaleString()}</span><span className="text-[13px] font-semibold opacity-70">credits</span></span>
                   <span className={cn('mt-1 block text-[15px] font-semibold', !on && 'text-muted-foreground')}>{aed(p.price_cents)}</span>
                 </span>
               </button>

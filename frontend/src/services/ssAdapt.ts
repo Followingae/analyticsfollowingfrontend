@@ -22,7 +22,7 @@ export function ssModule(m: A): SsModule {
   return {
     key: m.key as ModuleKey, label: m.label, status: m.status, kind: m.kind,
     monthly_credits: Number(m.monthly_credits || 0), renews_at: m.renews_at ?? null,
-    paused_reason: m.paused_reason ?? null, badge: m.new_count || null, next_action: m.next_action ?? null,
+    paused_reason: m.paused_reason ?? null, badge: m.new_count || null, free: !!m.free, free_until: m.free_until ?? null, next_action: m.next_action ?? null,
   }
 }
 
@@ -34,6 +34,7 @@ export function overview(d: A): SsOverview {
     modules: (d.modules || []).map(ssModule),
     account: { handle: d.account?.handle ?? null, state: d.account?.state ?? null },
     upsell: d.upsell ?? null,
+    start: d.start ?? null,
   }
 }
 

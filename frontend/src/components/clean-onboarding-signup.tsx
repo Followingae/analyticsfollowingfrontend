@@ -1,36 +1,8 @@
 'use client'
 
 /**
- * Sign up.
- *
- * This used to be a four step wizard: pick a theme, make an account, name your
- * company, tick five goals, drag a budget slider, then choose a plan from a card
- * before you had seen a single creator. Six screens of asking, zero screens of
- * showing. It did not convert, and it never could.
- *
- * What it is now: one screen. Google first, or three fields. Everyone lands on
- * the Free plan with a working team and a credit wallet, and sees the product.
- * Plans are sold later, from /pricing, once there is something to buy an upgrade
- * for. Company, industry and budget are sales questions, not signup questions:
- * the backend has always treated them as optional, so they are gone.
- *
- * Two rules this file must keep:
- *
- *  1. Never print a limit the server does not enforce. Every number on this page
- *     comes from PLAN_LIMITS in src/config/planPricing.ts, which mirrors PLANS
- *     in app/core/plans.py, the one definition the server enforces. The old copy
- *     advertised 500 profile unlocks (the server funds 350 on Standard and 5 on
- *     Free), 250 email reveals, which is not a limit that exists anywhere in the
- *     backend, and extra seats at AED 180 a month, which nothing can sell.
- *  2. Never print a plan price here. Prices depend on the billing currency the
- *     SERVER charges in, which is only known from a live response. Anything with
- *     a number on it lives on /pricing and /checkout, which read that response.
- *
- * Paid intent still works. Arriving with ?plan=standard&interval=annual creates
- * the free account first and then hands the person to /checkout with the tier
- * and interval intact, which is the only path that can actually bill annually
- * (POST /api/v1/checkout/create-session takes billing_interval; the old
- * pre-registration checkout this page used to call is monthly-only).
+ * Sign up: Google, or three fields. The account starts with no credits and lands on /start,
+ * which asks for the brand's Instagram and what they need. No limit or price is printed here.
  */
 
 import { Suspense, useEffect, useMemo, useState } from 'react'
@@ -43,7 +15,6 @@ import { AnimatedInput } from '@/components/ui/animated-input'
 import { GoogleSignInButton, AuthDivider } from '@/components/google-sign-in-button'
 import { cn } from '@/lib/utils'
 import { ENDPOINTS, API_CONFIG } from '@/config/api'
-import { getPlanLimits } from '@/config/planPricing'
 
 // ---------------------------------------------------------------------------
 // Password
@@ -111,8 +82,6 @@ function readableSignupError(raw: unknown): AuthError {
 // Where the person goes next
 // ---------------------------------------------------------------------------
 
-type PaidTier = 'standard' | 'premium'
-
 /** Only ever follow a same-site path: an open redirect here is a phishing hop. */
 function safeNext(raw: string | null): string | null {
   if (!raw) return null
@@ -137,31 +106,15 @@ function SignupForm() {
 
   useEffect(() => setMounted(true), [])
 
-  // Paid intent, carried from /pricing. The account is still created free; the
-  // card comes after, on the one checkout that can bill annually.
-  const intendedTier = useMemo<PaidTier | null>(() => {
-    const raw = (searchParams.get('plan') || '').toLowerCase()
-    return raw === 'standard' || raw === 'premium' ? raw : null
-  }, [searchParams])
-
-  const intendedInterval = searchParams.get('interval') === 'annual' ? 'annual' : 'monthly'
+  // What they picked on the price page rides along to /start.
   const nextPath = safeNext(searchParams.get('next'))
-
-  // Self-serve plans from the website (Start free, Starter, Growth, Pro): the account is
-  // created on the free trial and goes straight to Connect Instagram for the free first
-  // report. The chosen plan rides along and is offered on /intelligence and /billing.
-  const selfServePlan = useMemo(() => {
-    const raw = (searchParams.get('plan') || '').toLowerCase()
-    return raw === 'free' || raw === 'starter' || raw === 'growth' || raw === 'pro' ? raw : null
-  }, [searchParams])
-
   const destination = useMemo(() => {
-    if (intendedTier) return `/checkout?tier=${intendedTier}&interval=${intendedInterval}`
-    if (selfServePlan) return `/intelligence?welcome=1${selfServePlan !== 'free' ? `&plan=${selfServePlan}&interval=${intendedInterval}` : ''}`
-    return nextPath || '/dashboard'
-  }, [intendedTier, intendedInterval, nextPath, selfServePlan])
-
-  const freeLimits = getPlanLimits('free')
+    if (nextPath) return nextPath
+    const keep = new URLSearchParams()
+    for (const k of ['plan', 'interval', 'topup', 'need']) { const v = searchParams.get(k); if (v) keep.set(k, v) }
+    const q = keep.toString()
+    return q ? `/start?${q}` : '/start'
+  }, [nextPath, searchParams])
 
   const passwordProblems = failedPasswordRules(password)
 
@@ -247,16 +200,8 @@ function SignupForm() {
           <div className="w-full max-w-sm">
             <h1 className="text-3xl font-semibold tracking-tight">Create your account</h1>
             <p className="mt-3 text-sm text-muted-foreground">
-              Free to start. No card, and nobody calls you.
+              No card needed to open an account.
             </p>
-
-            {intendedTier && (
-              <p className="mt-5 rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
-                We will set up your account first, then take you to pay for{' '}
-                <span className="font-medium text-foreground capitalize">{intendedTier}</span>
-                {intendedInterval === 'annual' ? ', billed annually.' : ', billed monthly.'}
-              </p>
-            )}
 
             <div className="mt-8">
               <GoogleSignInButton
@@ -401,35 +346,17 @@ function SignupForm() {
       <aside className="hidden border-l border-border bg-muted/20 px-12 py-16 lg:flex lg:flex-col lg:justify-center">
         <div className="max-w-xs space-y-10">
           <div>
-            <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-              What you get today
-            </p>
-            <p className="mt-4 text-lg leading-snug">
-              Search Dubai creators, open their real analytics, and build a shortlist you can
-              actually send to a client.
+            <p className="text-2xl font-semibold leading-tight tracking-tight">
+              Two questions, then you start
             </p>
           </div>
 
           <ul className="space-y-4 text-sm">
-            {/* Free is the one tier with a real ceiling, and it equals what the
-                plan funds (app/core/plans.py PLANS['free'], unlock_cap_multiple
-                1.0), so there is exactly one honest number to print here. The
-                paid tiers have no ceiling at all, which is a reason to upgrade
-                and not something this screen needs to argue. */}
-            <ValueLine>
-              {freeLimits.includedUnlocks} creator profiles a month, unlocked in full
-            </ValueLine>
-            <ValueLine>
-              {freeLimits.monthlyCredits.toLocaleString()} credits, renewed every month
-            </ValueLine>
-            <ValueLine>Audience, engagement and content analysis on every profile</ValueLine>
-            <ValueLine>Shortlists you can name, sort and export</ValueLine>
+            <ValueLine>Send a brief and our team runs the campaign</ValueLine>
+            <ValueLine>Or start with a report on your own Instagram</ValueLine>
+            <ValueLine>Find creators who fit, with their real numbers</ValueLine>
+            <ValueLine>Ask for prices when you have a shortlist</ValueLine>
           </ul>
-
-          <p className="text-xs leading-relaxed text-muted-foreground">
-            Upgrade from inside the app whenever you need more, and not before. No card is stored
-            until you do.
-          </p>
         </div>
       </aside>
     </div>

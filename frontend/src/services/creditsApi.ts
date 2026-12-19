@@ -544,42 +544,10 @@ class CreditsApiService {
     return this.makeRequest<StripeBillingDashboard>('/api/v1/credits/billing/dashboard')
   }
 
-  // Get available topup packages with Premium discounts
-  async getStripeTopupOptions(): Promise<ApiResponse<StripeTopupOptions>> {
-    return this.makeRequest<StripeTopupOptions>('/api/v1/credits/topup/options')
-  }
 
-  // Create Stripe payment link for topup
-  async createStripeTopupPaymentLink(topupType: 'starter' | 'professional' | 'enterprise'): Promise<ApiResponse<StripePaymentLink>> {
-    return this.makeRequest<StripePaymentLink>('/api/v1/credits/topup/create-payment-link', {
-      method: 'POST',
-      body: JSON.stringify({ topup_type: topupType })
-    })
-  }
 
-  // Upgrade subscription tier
-  async upgradeSubscription(newTier: 'standard' | 'premium'): Promise<ApiResponse<StripeSubscriptionUpdate>> {
-    return this.makeRequest<StripeSubscriptionUpdate>('/api/v1/credits/subscription/upgrade', {
-      method: 'POST',
-      body: JSON.stringify({ new_tier: newTier })
-    })
-  }
 
-  // Downgrade subscription (at period end)
-  async downgradeSubscription(newTier: 'free' | 'standard'): Promise<ApiResponse<StripeSubscriptionUpdate>> {
-    return this.makeRequest<StripeSubscriptionUpdate>('/api/v1/credits/subscription/downgrade', {
-      method: 'POST',
-      body: JSON.stringify({ new_tier: newTier })
-    })
-  }
 
-  // Cancel subscription
-  async cancelSubscription(atPeriodEnd: boolean = true): Promise<ApiResponse<StripeSubscriptionUpdate>> {
-    return this.makeRequest<StripeSubscriptionUpdate>('/api/v1/credits/subscription/cancel', {
-      method: 'POST',
-      body: JSON.stringify({ at_period_end: atPeriodEnd })
-    })
-  }
 
   // Update credit balance with enhanced billing cycle info
   async getEnhancedCreditBalance(): Promise<ApiResponse<{

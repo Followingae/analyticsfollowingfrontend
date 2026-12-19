@@ -135,25 +135,6 @@ export const superadminService = {
     return response.data;
   },
 
-  // Credit Management - Using CORRECT endpoints
-  addCredits: async (userId: string, amount: number, reason: string) => {
-    const response = await SuperadminAPI.post('/api/v1/admin/credits/add', {
-      user_id: userId,  // Include user_id in body, not in URL
-      credits: amount,
-      reason: reason
-    });
-    return response.data;
-  },
-
-  removeCredits: async (userId: string, amount: number, reason: string) => {
-    const response = await SuperadminAPI.post('/api/v1/admin/credits/remove', {
-      user_id: userId,  // Include user_id in body, not in URL
-      credits: amount,
-      reason: reason
-    });
-    return response.data;
-  },
-
   getCreditBalance: async (userId: string) => {
     const response = await SuperadminAPI.get(`/api/v1/credits/admin/user/${userId}/balance`);
     return response.data;

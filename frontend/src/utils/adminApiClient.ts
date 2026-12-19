@@ -149,22 +149,6 @@ class AdminAPIClient {
     return this.request(`/api/v1/admin/users?${params.toString()}`);
   }
 
-  // Credit operations
-  async adjustCredits(userId: string, amount: number, operation: 'add' | 'remove', reason: string) {
-    const endpoint = operation === 'add'
-      ? '/api/v1/admin/credits/add'
-      : '/api/v1/admin/credits/remove';
-
-    return this.request(endpoint, {
-      method: 'POST',
-      body: JSON.stringify({
-        user_id: userId,
-        credits: amount,  // Fixed: was 'amount', should be 'credits'
-        reason: reason    // Fixed: was 'description', should be 'reason'
-      })
-    });
-  }
-
   // User creation
   async createManagedUser(userData: {
     email: string;

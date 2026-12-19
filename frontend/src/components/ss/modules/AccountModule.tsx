@@ -19,54 +19,9 @@ import { AuditSection } from './account/audit/AuditSection'
 export function AccountModule() {
   return (
     <>
-      <Welcome />
+      
       <ModuleGate moduleKey="account">{() => <AccountBody />}</ModuleGate>
     </>
-  )
-}
-
-const PLAN_LABEL: Record<string, string> = { starter: 'Starter', growth: 'Growth', pro: 'Pro' }
-
-/** Straight from the website's Start free: one line on what happens next, and the plan they chose. */
-function Welcome() {
-  const [w, setW] = React.useState<{ welcome: boolean; plan: string | null; interval: 'monthly' | 'annual' }>({ welcome: false, plan: null, interval: 'monthly' })
-  React.useEffect(() => {
-    const p = new URLSearchParams(window.location.search)
-    const plan = p.get('plan')
-    if (plan && PLAN_LABEL[plan]) localStorage.setItem('ss-intended-plan', JSON.stringify({ plan, interval: p.get('interval') === 'annual' ? 'annual' : 'monthly' }))
-    let kept: { plan?: string; interval?: string } = {}
-    try { kept = JSON.parse(localStorage.getItem('ss-intended-plan') || '{}') } catch { /* nothing kept */ }
-    setW({ welcome: p.get('welcome') === '1', plan: kept.plan && PLAN_LABEL[kept.plan] ? kept.plan : null, interval: kept.interval === 'annual' ? 'annual' : 'monthly' })
-  }, [])
-  if (!w.welcome && !w.plan) return null
-  return (
-    <div className="mb-6 grid gap-3 md:grid-cols-[1.4fr_1fr]">
-      {w.welcome && (
-        <div className="flex items-center gap-4 rounded-[22px] bg-[var(--lime)] p-5">
-          <span className="grid size-11 flex-none place-items-center rounded-xl bg-[var(--bg)]"><Icon name="spark" /></span>
-          <div>
-            <div className="text-[16px] font-semibold">Welcome. Connect your Instagram for your first report.</div>
-            <div className="text-[14px] text-[var(--ink2)]">It takes about 30 seconds to start and a few minutes to read your posts.</div>
-          </div>
-        </div>
-      )}
-      {w.plan && (
-        <div className="card flex flex-wrap items-center gap-4 p-5">
-          <div className="min-w-0 flex-1">
-            <div className="text-[13px] font-semibold text-[var(--mute)]">The plan you picked</div>
-            <div className="disp text-[22px] font-bold">{PLAN_LABEL[w.plan]}, {w.interval}</div>
-          </div>
-          <Write><ActionButton label={`Start ${PLAN_LABEL[w.plan]}`} busyLabel="Opening checkout" doneLabel="Opening" resetAfter={3}
-            onAction={async () => {
-              try {
-                const r = await ssApi.billing.checkoutPlan(w.plan!, w.interval)
-                localStorage.removeItem('ss-intended-plan')
-                if (r.url && r.url !== '#') window.location.href = r.url
-              } catch (e) { handleSsError(e) }
-            }} /></Write>
-        </div>
-      )}
-    </div>
   )
 }
 

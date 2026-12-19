@@ -24,6 +24,7 @@ import {
   normalizePlanTier,
   planIncludesModule,
   type ModuleKey,
+  type PlanTier,
 } from '@/config/planPricing'
 import { MODULES } from '@/config/modules'
 
@@ -40,7 +41,9 @@ export interface CommercialAccount {
   isEmpty: boolean
   billingMode: BillingMode
   isManaged: boolean
-  tier: 'free' | 'standard' | 'premium'
+  /** True only once the server has said this self-serve account has no plan. A role never decides it. */
+  noPlan: boolean
+  tier: PlanTier
   /** Which modules this account has. */
   owns: Record<ModuleKey, boolean>
   refresh: () => void
@@ -171,6 +174,7 @@ export function useCommercialAccount(): CommercialAccount {
     isEmpty: state === 'loaded' && (!status || !status.plan),
     billingMode: managed ? 'managed' : 'self_serve',
     isManaged: managed,
+    noPlan: state === 'loaded' && !!status?.plan && !managed && !isSuperAdmin && normalizePlanTier(status.plan.tier) === 'free',
     tier: normalizePlanTier(status?.plan?.tier),
     owns: resolveModules(status, { isSuperAdmin }),
     refresh,

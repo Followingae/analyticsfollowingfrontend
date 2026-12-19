@@ -19,6 +19,7 @@
  * and one quiet tile for the managed pitch. At phone width it is one column in urgency order.
  */
 import { useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import {
   ArrowRight, FileText, Megaphone, PlayCircle, Users, Sparkles, Search, Crown, BarChart3, Send, Wallet, AlertTriangle,
@@ -116,7 +117,7 @@ export function BrandHome() {
   }, [])
 
   const company = user?.company || teamsOverview?.team_info?.name || user?.first_name || ''
-  const tier = planTierLabel(team?.subscription_tier || subscription?.tier || teamsOverview?.team_info?.subscription_tier)
+  const tier = intel.ov ? (planTierLabel(intel.ov.plan?.key)) : planTierLabel(team?.subscription_tier || subscription?.tier || teamsOverview?.team_info?.subscription_tier)
   const awaiting = reviewCount ?? content?.awaiting_you ?? null
   const live = content?.live_campaigns ?? (campaignsError ? null : activeCampaignsCount)
   const ready = loaded.proposals && loaded.content && loaded.campaigns
@@ -172,6 +173,10 @@ export function BrandHome() {
     : scene === 'intel' ? [SAMPLE.mentions, SAMPLE.plan, SAMPLE.insight]
     : scene ? [SAMPLE[scene as Exclude<Scene, 'multi' | 'intel' | 'store'>]] : real
   const firstRun = !viewer && !scene && isFirstRun(intel)
+  /* A brand that has not told us what it needs goes there first, until it chooses to look around. */
+  const router = useRouter()
+  const ask = !viewer && !scene && !!intel.ov?.start?.ask
+  useEffect(() => { if (ask && !sessionStorage.getItem('start-later')) router.replace('/start') }, [ask, router])
   const quietOnly = !!heroes && heroes.length === 1 && !!heroes[0].soon
 
   const liveRfps = (rfps ?? []).filter(r => r.status === 'live')

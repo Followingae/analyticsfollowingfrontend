@@ -1,32 +1,9 @@
 'use client'
 
 /**
- * /billing, rebuilt.
- *
- * What was here before was 1,083 lines that answered none of the five questions
- * a client opens this page with. It showed the plan you are on three times over
- * (a summary strip, a "Current Plan" card, and an itemised subscription list),
- * offered a "Manage Subscription" button and a "Payment Details" card to
- * accounts we invoice by bank transfer, listed no other plan and no way to move
- * to one, and answered a failed request with the words "No Active Subscription"
- * over a button to buy one.
- *
- * The page now answers five questions, in this order:
- *
- *   1. What am I on, what does it cost, when does it renew.  PlanSummaryCard
- *   2. Card, or do you invoice me.                           PlanSummaryCard
- *   3. What else could I be on, and how do I move.           ChangePlanPanel
- *   4. What have I switched on, and what does it cost.       ModulesPanel
- *   5. What have I been charged.                             InvoicesPanel
- *
- * November 2026: the money comes first. Above the tabs, what is owed, paid and next due;
- * the first tab is every invoice from every module (sales links, proposals, campaigns,
- * creator contracting, plan) as a grid, from /api/v1/client/paperwork plus Stripe's own.
- * Questions 1 to 4 moved into the Plan tab, which is where a client goes to change them.
- *
- * Three states, kept apart, everywhere on this page: loading, empty and failed.
- * A request that did not answer is never rendered as a fact. Money that did not
- * load is a dash, never a zero.
+ * /billing: plan and credits, every invoice, and the cashback pool.
+ * A client we invoice sees the same screen with top-ups and module prices, and no plan to buy.
+ * Money that did not load is a dash, never a zero.
  */
 
 import { Suspense, useCallback, useEffect, useState } from 'react'
@@ -35,23 +12,13 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
 import { AlertCircle } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { AuthGuard } from '@/components/AuthGuard'
 import { BrandUserInterface } from '@/components/brand/BrandUserInterface'
 import { useEnhancedAuth } from '@/contexts/EnhancedAuthContext'
-import { billingManager, type BillingStatus } from '@/services/billingManager'
+import { type BillingStatus } from '@/services/billingManager'
 import { hydrateBillingCurrency } from '@/config/planPricing'
 import { isManagedAccount } from '@/hooks/useCommercialAccount'
 import { useBrandModules } from '@/hooks/useBrandModules'
@@ -59,13 +26,7 @@ import { fetchBillingStatus } from '@/services/brandBillingApi'
 import { BillingHub } from '@/components/ss/billing/BillingHub'
 import { SubscriptionsPage } from '@/components/ss/billing/SubscriptionsPage'
 
-import { TrialBanner } from '@/components/billing/TrialBanner'
-import { TrialDailyLimitsCard } from '@/components/billing/TrialDailyLimitsCard'
 import { useAccountInvoices } from '@/components/billing/useAccountInvoices'
-import { PlanSummaryCard } from '@/components/billing/PlanSummaryCard'
-import { ChangePlanPanel } from '@/components/billing/ChangePlanPanel'
-import { ModulesPanel } from '@/components/billing/ModulesPanel'
-import { UsagePanel } from '@/components/billing/UsagePanel'
 import { CashbackPoolPanel } from '@/components/billing/CashbackPoolPanel'
 import { InvoicesView, usePaperwork, type PaperItem } from '@/components/billing/PaperworkGrid'
 import { SsBillingOverview } from '@/components/ss/SsBilling'
@@ -108,8 +69,6 @@ function BillingContent() {
 
   const [load, setLoad] = useState<Load>('loading')
   const [status, setStatus] = useState<BillingStatus | null>(null)
-  const [portalOpen, setPortalOpen] = useState(false)
-  const [portalBusy, setPortalBusy] = useState(false)
 
   // Both invoice sources, fetched once for the whole page: the outstanding
   // figure at the top and the Invoices tab are the same numbers, so they are
@@ -201,18 +160,6 @@ function BillingContent() {
   const goTab = (tab: string) =>
     router.replace(tab === 'overview' ? '/billing' : `/billing?tab=${tab}`, { scroll: false })
 
-  const openPortal = async () => {
-    try {
-      setPortalBusy(true)
-      await billingManager.openCustomerPortal(status?.portal_url ?? undefined)
-    } catch (e: unknown) {
-      toast.error(e instanceof Error ? e.message : 'We could not open the billing portal')
-    } finally {
-      setPortalBusy(false)
-      setPortalOpen(false)
-    }
-  }
-
   // Both reads are waited on together. Rendering the summary card before the
   // entitlements answer would mean showing an "Update card" button and then
   // taking it away from a client we invoice.
@@ -276,22 +223,9 @@ function BillingContent() {
   const managed = modules.snapshot
     ? modules.snapshot.payment.invoiced
     : isManagedAccount(status)
-  const paymentState = modules.snapshot?.payment.state ?? null
-  const isSuperAdmin = user?.role === 'super_admin' || user?.role === 'admin'
-  const trial = status.trial_info
-  const trialing = billingManager.isTrialing(status)
 
   return (
     <Shell titled={false}>
-
-      {trialing && trial ? (
-        <TrialBanner
-          trialEnd={trial.trial_end ? String(trial.trial_end) : null}
-          trialDurationDays={trial.trial_duration_days}
-          dailyUsage={trial.limits}
-          dailyCreditLimit={trial.daily_credit_limit}
-        />
-      ) : null}
 
       <Tabs value={activeTab} onValueChange={goTab} className="space-y-10">
         {/* The title and the three places, on one line. Nothing else above the money. */}
@@ -313,47 +247,12 @@ function BillingContent() {
         </div>
 
         <TabsContent value="overview" className="space-y-ds-3">
-          {/* Self-serve: plan, credits by module, module switches, change plan, top-ups, card, cancel. */}
-          {!managed && (searchParams.get('view') === 'plans'
+          {!managed && searchParams.get('view') === 'plans'
             ? <SubscriptionsPage managed={false} backHref="/billing" />
-            : <BillingHub managed={false} hideTitle invoicesLoading={paperwork.loading}
+            : <BillingHub managed={managed} hideTitle invoicesLoading={paperwork.loading}
                 invoices={allPaper.items.filter((i) => i.kind === 'invoice').slice(0, 6).map((i) => ({ key: String(i.id), what: i.label || i.title || 'Invoice',
                   dateIso: i.date || '', gross: i.amount ?? null, currency: i.currency || 'AED', status: i.status || '',
-                  fileUrl: i.url ?? null, viewUrl: i.pay_url ?? null }))} />)}
-
-          {/* Accounts we invoice keep their plan panels: no card, no checkout. */}
-          {managed && <>
-          <PlanSummaryCard
-            status={status}
-            managed={managed}
-            invoices={invoices}
-            paymentState={paymentState}
-            graceEndsAt={modules.snapshot?.payment.grace_ends_at ?? null}
-            onOpenPortal={() => setPortalOpen(true)}
-            onSeeInvoices={() => goTab('invoices')}
-          />
-          {/* 3. What can I move to. */}
-          <ChangePlanPanel status={status} managed={managed} onChanged={() => void refresh()} />
-
-          {/* 4. What have I switched on, and what does it cost. */}
-          <ModulesPanel
-            status={status}
-            managed={managed}
-            isSuperAdmin={isSuperAdmin}
-            modules={modules}
-          />
-
-          <UsagePanel status={status} managed={managed} />
-
-          {trialing && trial?.limits ? (
-            <TrialDailyLimitsCard
-              limits={trial.limits}
-              totalCreditsAllowed={trial.total_credits_allowed}
-              dailyCreditLimit={trial.daily_credit_limit}
-            />
-          ) : null}
-
-          </>}
+                  fileUrl: i.url ?? null, viewUrl: i.pay_url ?? null }))} />}
 
           <p className="text-ds-caption text-muted-foreground">
             Questions about any of this: support@following.ae, Monday to Friday, 9am to 6pm GST.
@@ -372,23 +271,6 @@ function BillingContent() {
         )}
       </Tabs>
 
-      <AlertDialog open={portalOpen} onOpenChange={setPortalOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Open the billing portal?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This opens Stripe, where your card is held. Nothing is charged and nothing changes
-              until you confirm it there.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Not now</AlertDialogCancel>
-            <AlertDialogAction disabled={portalBusy} onClick={() => void openPortal()}>
-              {portalBusy ? 'Opening' : 'Open the portal'}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </Shell>
   )
 }

@@ -32,7 +32,7 @@ export function PremiumFeatureGate({
   headline,
   description,
   highlights,
-  requiredTier = "Standard",
+  requiredTier = "Starter",
   className,
 }: PremiumFeatureGateProps) {
   const router = useRouter()
@@ -51,7 +51,7 @@ export function PremiumFeatureGate({
             className="mb-5 gap-1.5 px-3 py-1 text-xs font-medium border-primary/30 text-primary bg-primary/5"
           >
             <Crown className="h-3 w-3" />
-            {requiredTier}+ Feature
+            In every plan
           </Badge>
 
           {/* Headline */}
@@ -98,24 +98,16 @@ export function PremiumFeatureGate({
           {/* CTA */}
           <div className="flex items-center justify-center gap-3 mt-8">
             <Button
-              onClick={() => router.push("/billing")}
+              onClick={() => router.push("/billing?view=plans")}
               className="gap-2 px-6"
               size="lg"
             >
               <Sparkles className="h-4 w-4" />
-              Upgrade to {requiredTier}
+              See plans
               <ArrowRight className="h-4 w-4" />
             </Button>
           </div>
 
-          {/* No price here on purpose. This gate has no pricing request behind
-              it, so the only number it could print is a build-time guess, and a
-              guessed currency is what had the product quoting dollars while
-              every other screen said dirhams. Pricing is one tap away and it
-              reads the server. */}
-          <p className="text-[11px] text-muted-foreground/60 mt-3">
-            See the plans and what each one includes
-          </p>
         </div>
       </div>
     </div>

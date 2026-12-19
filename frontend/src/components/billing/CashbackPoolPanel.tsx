@@ -1,5 +1,7 @@
 'use client'
 
+import { useCommercialAccount } from '@/hooks/useCommercialAccount'
+
 /**
  * The cashback pool, lifted out of /billing/page.tsx unchanged in behaviour.
  *
@@ -34,7 +36,8 @@ import { PremiumFeatureGate } from '@/components/ui/premium-feature-gate'
 import { useEnhancedAuth } from '@/contexts/EnhancedAuthContext'
 import { brandPoolApi } from '@/services/faAdminApi'
 import { money } from './useAccountInvoices'
-import { NO_FIGURE } from './PlanSummaryCard'
+
+const NO_FIGURE = '–'
 
 type Load = 'loading' | 'loaded' | 'failed'
 
@@ -43,7 +46,7 @@ const aed = (cents: number | null | undefined) =>
 
 export function CashbackPoolPanel() {
   const { hasRole } = useEnhancedAuth()
-  const isFreeTier = hasRole('brand_free')
+  const { noPlan: isFreeTier } = useCommercialAccount()
 
   const [load, setLoad] = useState<Load>('loading')
   const [balance, setBalance] = useState<Record<string, number> | null>(null)
@@ -101,7 +104,7 @@ export function CashbackPoolPanel() {
         featureName="Cashback Pool"
         headline="Influencer Cashback Pool"
         description="Fund a cashback pool to power influencer campaigns. Influencers earn commission on every purchase they drive through your brand."
-        requiredTier="Standard"
+        requiredTier="Starter"
         highlights={[
           {
             icon: Wallet,

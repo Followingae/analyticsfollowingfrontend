@@ -13,7 +13,7 @@ export function ReviewSwitcher() {
     const p = new URLSearchParams(window.location.search)
     if (p.get('review') === '1') sessionStorage.setItem('ss-review', '1')
     if (p.get('review') === '0') sessionStorage.removeItem('ss-review')
-    setOn(sessionStorage.getItem('ss-review') === '1' || (process.env.NODE_ENV !== 'production' && p.get('review') !== '0'))
+    setOn(sessionStorage.getItem('ss-review') === '1')
     setCur({ path: window.location.pathname, state: p.get('state') })
   }, [])
   if (!on) return null

@@ -51,7 +51,7 @@ export default function CreateBrandAccountPage() {
     company: '',
     phone_number: '',
     subscription_tier: 'free',
-    initial_credits: 125,
+    initial_credits: 0,
     create_team: true,
     team_name: '',
     max_team_members: 1,
@@ -62,8 +62,8 @@ export default function CreateBrandAccountPage() {
   // Subscription tier presets - matches SUBSCRIPTION_TIER_LIMITS in backend
   const tierPresets = {
     free: {
-      initial_credits: 125,       // 5 profiles × 25 credits
-      monthly_profile_limit: 5,
+      initial_credits: 0,         // they top up, use a code, or we give credits in Client credits
+      monthly_profile_limit: 0,
       monthly_posts_limit: 0,
       max_team_members: 1,
       create_team: true,          // Always create team - required for platform
@@ -269,7 +269,7 @@ export default function CreateBrandAccountPage() {
                       company: '',
                       phone_number: '',
                       subscription_tier: 'free',
-                      initial_credits: 125,
+                      initial_credits: 0,
                       create_team: true,
                       team_name: '',
                       max_team_members: 1,
@@ -483,8 +483,8 @@ export default function CreateBrandAccountPage() {
               <SelectContent>
                 <SelectItem value="free">
                   <div className="flex flex-col">
-                    <span className="font-medium">Free</span>
-                    <span className="text-xs text-muted-foreground">5 profiles/month • 125 credits • 1 member</span>
+                    <span className="font-medium">No plan</span>
+                    <span className="text-xs text-muted-foreground">0 credits • buys a top-up or a plan • 1 member</span>
                   </div>
                 </SelectItem>
                 <SelectItem value="managed">

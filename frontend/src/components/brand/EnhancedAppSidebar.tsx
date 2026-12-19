@@ -109,7 +109,7 @@ export function EnhancedAppSidebar({ ...props }: React.ComponentProps<typeof Sid
   }, [user])
 
   // Which modules this account holds. Drives what is in the menu at all.
-  const { owns } = useCommercialAccount()
+  const { owns, noPlan } = useCommercialAccount()
 
   // A viewer login (one client's proposal, read only) gets the dashboard and its
   // proposals and nothing else: every other item would lead somewhere it may not go.
@@ -238,9 +238,9 @@ export function EnhancedAppSidebar({ ...props }: React.ComponentProps<typeof Sid
       },
       // Include upgrade for free users only — point at the plan comparison, not
       // /billing (which is already the "Billing" item above).
-      ...(hasRole('brand_free') ? [{
-        title: "Upgrade Plan",
-        url: "/pricing",
+      ...(noPlan ? [{
+        title: "Plans",
+        url: "/billing?view=plans",
         icon: Crown,
       }] : [])
     ]

@@ -38,6 +38,9 @@ import {
 } from '@/components/ui/chart';
 import { AlertCircle, Coins, Download, Receipt, RefreshCw, Search, TrendingUp } from 'lucide-react';
 import { superadminService } from '@/utils/superadminApi';
+import { useEnhancedAuth } from '@/contexts/EnhancedAuthContext';
+import { ClientAccess } from './ClientAccess';
+import { CreditCodes } from './CreditCodes';
 import { format } from 'date-fns';
 import { Empty, PageHead, Panel, Stat, StatGrid, StatusChip, type Tone } from '@/components/console/primitives';
 
@@ -95,6 +98,8 @@ const monthLabel = (iso: string | null) =>
   !iso ? '—' : new Date(iso).toLocaleDateString('en-GB', { month: 'short', year: '2-digit' });
 
 export default function SuperadminBilling() {
+  const { user } = useEnhancedAuth();
+  const founder = user?.role === 'super_admin';
   const [ledger, setLedger] = useState<Txn[]>([]);
   const [series, setSeries] = useState<MonthRow[]>([]);
   const [bought, setBought] = useState<number | null>(null);
@@ -196,7 +201,7 @@ export default function SuperadminBilling() {
     <div className="space-y-ds-5">
       <PageHead
         title="Client credits"
-        sub="Every credit bought and spent, and who moved it."
+        sub="What each client has, and every credit bought, given and spent."
         action={
           <Button onClick={loadBillingData} variant="outline" size="sm">
             <RefreshCw className="mr-2 h-4 w-4" />Refresh
@@ -219,6 +224,18 @@ export default function SuperadminBilling() {
         </div>
       ) : (
         <>
+          <Tabs defaultValue={founder ? 'clients' : 'ledger'} className="space-y-ds-4">
+            <TabsList>
+              {founder && <TabsTrigger value="clients">Clients</TabsTrigger>}
+              {founder && <TabsTrigger value="codes">Codes</TabsTrigger>}
+              <TabsTrigger value="ledger">Ledger</TabsTrigger>
+              <TabsTrigger value="months">By month</TabsTrigger>
+            </TabsList>
+
+            {founder && <TabsContent value="clients"><ClientAccess /></TabsContent>}
+            {founder && <TabsContent value="codes"><CreditCodes /></TabsContent>}
+
+            <TabsContent value="ledger" className="space-y-ds-4">
           <StatGrid cols={3}>
             <Stat
               label="Credits bought"
@@ -239,14 +256,6 @@ export default function SuperadminBilling() {
                 ? `${credits(busiest.revenue)} credits over ${busiest.transaction_count} transactions`
                 : 'The monthly series did not come back'} />
           </StatGrid>
-
-          <Tabs defaultValue="ledger" className="space-y-ds-4">
-            <TabsList>
-              <TabsTrigger value="ledger">Ledger</TabsTrigger>
-              <TabsTrigger value="months">By month</TabsTrigger>
-            </TabsList>
-
-            <TabsContent value="ledger" className="space-y-ds-3">
               <div className="flex flex-wrap items-center gap-ds-2">
                 <div className="relative w-full max-w-sm flex-1">
                   <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />

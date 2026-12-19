@@ -3,7 +3,6 @@
 import { useState, useEffect, useMemo } from "react"
 import { useRouter } from "next/navigation"
 import { useEnhancedAuth } from "@/contexts/EnhancedAuthContext"
-import { useCommercialAccount } from "@/hooks/useCommercialAccount"
 import { useNotifications } from "@/contexts/NotificationContext"
 import { brandProposalViewApi } from "@/services/adminProposalMasterApi"
 import { toast } from "sonner"
@@ -27,7 +26,6 @@ import { proposalMotion, formatCurrency } from "@/components/proposals/proposal-
 import { ProposalOverviewCard } from "@/components/proposals/ProposalOverviewCard"
 import { motion } from "motion/react"
 import NumberFlow from "@number-flow/react"
-import { PremiumFeatureGate } from "@/components/ui/premium-feature-gate"
 import { Send, BarChart3, ShieldCheck } from "lucide-react"
 
 export const dynamic = "force-dynamic"
@@ -60,17 +58,10 @@ function ProposalsPageContent() {
   const { user, isLoading: authLoading, hasRole } = useEnhancedAuth()
   const router = useRouter()
   const { markReadByReference } = useNotifications()
-  const { isManaged } = useCommercialAccount()
 
   const [proposals, setProposals] = useState<ProposalListItem[]>([])
   const [loading, setLoading] = useState(true)
   const [pendingCount, setPendingCount] = useState(0)
-
-  // The upgrade wall is for a Free account that has nothing from us. A proposal our team
-  // SENT is never walled: on 5 Nov 2026 a managed client (BlackOut) sat on the Free tier,
-  // the sidebar said "1 waiting", and the page showed "Upgrade to Standard" instead of the
-  // proposal. Managed accounts never see the wall; anyone with a proposal sees the proposal.
-  const isFreeTier = hasRole('brand_free') && !isManaged && !loading && proposals.length === 0
 
   useEffect(() => {
     if (!authLoading && user) {
@@ -173,34 +164,6 @@ function ProposalsPageContent() {
               </div>
             </motion.div>
 
-            {/* Premium gate for free users */}
-            {isFreeTier ? (
-              <motion.div variants={proposalMotion.staggerItem} className="mt-8">
-                <PremiumFeatureGate
-                  featureName="Proposals"
-                  headline="Agency-Curated Influencer Proposals"
-                  description="Get hand-picked influencer recommendations from our agency team, complete with pricing, deliverables, and one-click approval workflows."
-                  requiredTier="Standard"
-                  highlights={[
-                    {
-                      icon: Send,
-                      title: "Receive curated proposals",
-                      description: "Our team selects the best creators for your brand and sends detailed proposals directly to your dashboard.",
-                    },
-                    {
-                      icon: BarChart3,
-                      title: "Compare pricing & analytics",
-                      description: "View sell pricing, engagement metrics, audience demographics, and content quality scores for every influencer.",
-                    },
-                    {
-                      icon: ShieldCheck,
-                      title: "Approve with confidence",
-                      description: "Select influencers, choose deliverable types, and approve campaigns, all from a single streamlined interface.",
-                    },
-                  ]}
-                />
-              </motion.div>
-            ) : (
             <>
             {/* KPIs */}
             <motion.div variants={proposalMotion.staggerItem}>
@@ -236,8 +199,9 @@ function ProposalsPageContent() {
               ) : proposals.length === 0 ? (
                 <EmptyState
                   title="No proposals yet"
-                  description={"Your agency team hasn't sent any proposals yet.\nYou'll see them here once they curate influencer lists for your campaigns."}
+                  description={"Send a brief and our team replies within 1 working day with creators and a price."}
                   icons={[FileText, Users, Clock]}
+                  action={{ label: 'Send a brief', onClick: () => router.push('/start?need=campaign') }}
                 />
               ) : (
                 <Tabs defaultValue="active" className="w-full">
@@ -324,7 +288,6 @@ function ProposalsPageContent() {
               )}
             </div>
             </>
-            )}
           </motion.div>
         </div>
     </BrandUserInterface>

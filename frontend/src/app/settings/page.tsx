@@ -1,5 +1,7 @@
 "use client"
 
+import { useCommercialAccount } from '@/hooks/useCommercialAccount'
+
 /**
  * Account settings.
  *
@@ -175,7 +177,7 @@ function SettingsPageContent() {
   const [avatarConfig, setAvatarConfig] = useState<any>(null)
 
   const { user, refreshUser, hasRole } = useEnhancedAuth()
-  const isFreeTier = hasRole('brand_free')
+  const { noPlan: isFreeTier } = useCommercialAccount()
 
   useEffect(() => {
     if (user?.avatar_config && !avatarConfig) {
@@ -976,7 +978,7 @@ function SettingsPageContent() {
                   </Panel>
                 )}
 
-                {/* Seats are sold on Standard and Premium, so the screen that sells them
+                {/* Seats come with every plan, so the screen that sells them
                     is also the screen that fills them. This panel already existed and was
                     never mounted anywhere, which is part of why no paid seat was ever used. */}
                 {!isFreeTier && <TeamMembersManagement />}
@@ -984,12 +986,12 @@ function SettingsPageContent() {
                 {isFreeTier && (
                   <Panel
                     title={<span className="flex items-center gap-ds-2"><TeamIcon className="h-4 w-4 text-primary" />Invite your team</span>}
-                    description="Your Free plan is limited to one member, which is you. A paid plan adds seats."
+                    description="A plan adds seats for your team."
                   >
                     <div className="flex max-w-[640px] flex-col gap-ds-4">
                       {/* Three figures being compared, so no borders between them. */}
                       <dl className="grid grid-cols-3 gap-ds-5">
-                        {([['Free', 1, false], ['Standard', 2, true], ['Premium', 5, true]] as const).map(
+                        {([['Starter', 2, true], ['Growth', 5, true], ['Pro', 10, true]] as const).map(
                           ([plan, seats, paid]) => (
                             <div key={plan} className="flex flex-col gap-ds-1">
                               <dd className={`text-ds-title tabular-nums ${paid ? 'text-primary' : ''}`}>{seats}</dd>

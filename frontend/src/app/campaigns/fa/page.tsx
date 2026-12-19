@@ -1,5 +1,7 @@
 "use client"
 
+import { useCommercialAccount } from '@/hooks/useCommercialAccount'
+
 /**
  * The brand's influencer campaigns, split by how the creator is paid. Tier: WORKING.
  *
@@ -122,7 +124,7 @@ function CampaignList({ type }: { type: "cashback" | "paid_deal" | "barter" }) {
 
 export default function FACampaignsPage() {
   const { hasRole } = useEnhancedAuth()
-  const isFreeTier = hasRole('brand_free')
+  const { noPlan: isFreeTier } = useCommercialAccount()
 
   return (
     <AuthGuard requireAuth={true}>
@@ -139,7 +141,7 @@ export default function FACampaignsPage() {
                 featureName="Influencer Campaigns"
                 headline="Run Influencer Campaigns at Scale"
                 description="Launch cashback, paid deal, and barter campaigns directly with influencers through the Following App network."
-                requiredTier="Standard"
+                requiredTier="Starter"
                 highlights={[
                   { icon: QrCodeGate, title: "Cashback campaigns", description: "Set up QR-based cashback campaigns where influencers earn commission on every purchase they drive." },
                   { icon: CoinsGate, title: "Paid deals and barter", description: "Create paid collaborations or product barter deals with pre-vetted influencers in your market." },

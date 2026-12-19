@@ -31,6 +31,9 @@ export interface SsModule {
   renews_at?: string | null
   /** A small count for the sidebar (new mentions, drafts waiting). */
   badge?: number | null
+  /** Opened free by Following, with the end date when there is one. */
+  free?: boolean
+  free_until?: string | null
   /** monthly: switched on and off; per_use: always on, charged per action. */
   kind?: 'monthly' | 'per_use'
   paused_reason?: string | null
@@ -44,9 +47,14 @@ export interface SsOverview {
   modules: SsModule[]
   is_superadmin?: boolean
   account?: { handle?: string | null; state?: string | null }
+  start?: StartState | null
   /** The server's one card for this screen (upsell.pick), or null. */
   upsell?: { moment: string; eyebrow: string; title: string; line: string; cta: string } | null
 }
+
+export type StartNeed = 'campaign' | 'self' | 'creator'
+/** The two sign-up answers. `ask` is true for a brand that has not answered and has nothing with us yet. */
+export interface StartState { done: boolean; need: StartNeed | null; instagram: string | null; ask?: boolean }
 
 export interface AccountStatus {
   state: 'none' | 'reading' | 'ready' | 'failed'
@@ -287,6 +295,10 @@ export const ssApi = {
   setModule: (key: ModuleKey, on: boolean) => ep<SsModule>(`/ss/modules/${key}`,
     async () => ad.ssModule((await post(`/ss/modules/${key}/toggle`, { on })).module), P),
 
+  start: {
+    get: () => ep<StartState>('/ss/start', () => get('/ss/start')),
+    save: (b: { need: StartNeed; instagram?: string; goal?: string; budget?: string; when?: string }) => ep<StartState>('/ss/start', () => post('/ss/start', b), P),
+  },
   intros: {
     get: () => raw('/ss/intros') as Promise<{ modules: Partial<Record<ModuleKey, { seen: boolean; seen_by: string | null; seen_at: string | null }>> }>,
     mark: (module: ModuleKey, seen = true) => raw(`/ss/intros/${module}`, { method: 'POST', body: JSON.stringify({ seen }) }),
@@ -384,11 +396,13 @@ export const ssApi = {
       const [s, l] = await Promise.all([get('/ss/billing/summary'), get('/ss/billing/ledger?limit=20').catch(() => null)])
       return ad.billing(s, l)
     }),
-    checkoutPlan: (plan: string, interval: 'monthly' | 'annual') => ep<{ url: string }>('/ss/billing/checkout',
-      () => post('/ss/billing/checkout', { tier: plan, interval, success_path: BILLING_BACK, cancel_path: BILLING_BACK }), P),
+    checkoutPlan: (plan: string, interval: 'monthly' | 'annual', done = BILLING_BACK, back = BILLING_BACK) => ep<{ url: string }>('/ss/billing/checkout',
+      () => post('/ss/billing/checkout', { tier: plan, interval, success_path: done, cancel_path: back }), P),
     /** pack = the summary's top-up id (topup_500 / topup_1500); quantity 1..10. Returns to ?credits=success&session_id=. */
-    topup: (pack: string, quantity = 1) => ep<{ url: string }>('/ss/billing/topup',
-      () => post('/ss/billing/topup', { package: pack, quantity: Math.max(1, Math.min(10, quantity)), success_path: BILLING_BACK, cancel_path: BILLING_BACK }), P),
+    topup: (pack: string, quantity = 1, done = BILLING_BACK, back = BILLING_BACK) => ep<{ url: string }>('/ss/billing/topup',
+      () => post('/ss/billing/topup', { package: pack, quantity: Math.max(1, Math.min(10, quantity)), success_path: done, cancel_path: back }), P),
+    /** A code for free credits. */
+    code: (code: string) => ep<{ credits_added: number }>('/ss/billing/code', () => post('/ss/billing/code', { code }), P),
     /** What a returning Stripe Checkout session did (credits added, plan bought). */
     session: (id: string) => ep<{ status?: string; payment_status?: string; kind?: 'topup' | 'plan'; credits_added?: number | null; tier?: string | null }>(
       `/ss/billing/session/${id}`, () => get(`/ss/billing/session/${encodeURIComponent(id)}`)),

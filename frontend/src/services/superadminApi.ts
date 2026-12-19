@@ -382,17 +382,6 @@ export class SuperadminApiService {
     })
   }
 
-  // Backend: POST /api/v1/admin/credits/adjust
-  async adjustUserCredits(userId: string, data: { amount: number; reason: string }): Promise<ApiResponse<any>> {
-    return this.makeRequest(ENDPOINTS.admin.adjustCredits, {
-      method: 'POST',
-      body: JSON.stringify({
-        user_id: userId,
-        ...data
-      })
-    })
-  }
-
   // Backend: DELETE /api/v1/admin/users/{user_id}
   async deleteUser(userId: string): Promise<ApiResponse<any>> {
     return this.makeRequest(ENDPOINTS.admin.deleteUser(userId), {

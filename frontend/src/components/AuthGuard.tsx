@@ -39,7 +39,7 @@ export function AuthGuard({
   const [isHydrated] = useState(true)
 
   // Public routes that don't require authentication
-  const publicRoutes = ['/auth/login', '/auth/register', '/auth/forgot-password', '/auth/reset-password', '/welcome']
+  const publicRoutes = ['/auth/login', '/auth/register', '/auth/forgot-password', '/auth/reset-password']
   // The merchant set-password link carries a token, so it is matched by prefix.
   // The team feedback board at /b/{slug} is public too: the unguessable slug is its authorisation.
   const isPublicRoute = publicRoutes.includes(pathname) || pathname.startsWith('/merchant/welcome/') || pathname.startsWith('/b/')

@@ -133,12 +133,6 @@ export default function UserEditPage() {
     subscription_expires_at: ''
   })
 
-  const [creditsAdjustment, setCreditsAdjustment] = useState({
-    amount: 0,
-    reason: '',
-    action: 'add' as 'add' | 'remove'
-  })
-
   const [teamSettings, setTeamSettings] = useState({
     team_name: '',
     team_role: '',
@@ -302,50 +296,6 @@ export default function UserEditPage() {
       }
     } catch (error) {
       toast.error('Failed to update account settings')
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  // Adjust credits - uses separate add/remove endpoints
-  const adjustCredits = async () => {
-    try {
-      setSaving(true)
-
-      let result
-      if (creditsAdjustment.action === 'add') {
-        result = await superadminApiService.adjustUserCredits(userId, {
-          amount: creditsAdjustment.amount,
-          reason: creditsAdjustment.reason
-        })
-      } else {
-        // Call the dedicated remove endpoint with positive amount
-        const res = await fetch(`${API_BASE}/api/v1/admin/credits/remove`, {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${(tokenManager.getTokenSync() || localStorage.getItem('access_token')) || ''}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            user_id: userId,
-            credits: creditsAdjustment.amount,
-            reason: creditsAdjustment.reason
-          })
-        })
-        const data = await res.json()
-        result = { success: res.ok, data, error: data?.detail }
-      }
-
-      if (result.success) {
-        toast.success(`Credits ${creditsAdjustment.action === 'add' ? 'added' : 'removed'} successfully`)
-        setCreditsAdjustment({ amount: 0, reason: '', action: 'add' })
-        loadUserData()
-        loadTransactions()
-      } else {
-        toast.error(result.error || 'Failed to adjust credits')
-      }
-    } catch (error) {
-      toast.error('Failed to adjust credits')
     } finally {
       setSaving(false)
     }
@@ -629,7 +579,7 @@ export default function UserEditPage() {
             </Panel>
 
           {/* Credits Management */}
-          <Panel title="Credits" description="Add or remove credits, and read the last ten movements on this wallet.">
+          <Panel title="Credits" description="The balance and the last ten movements. Credits are given in Client credits.">
               <div className="space-y-ds-3">
               {/* `|| 0` made a wallet we failed to read look like a wallet with nothing in
                   it, which is the one distinction someone opens this panel to check. */}
@@ -650,48 +600,7 @@ export default function UserEditPage() {
 
               <Separator />
 
-              <div className="space-y-4">
-                <h4 className="text-ds-label">Adjust the balance</h4>
-                <div className="grid gap-4 md:grid-cols-2">
-                  <div className="space-y-2">
-                    <Label>Action</Label>
-                    <Select value={creditsAdjustment.action} onValueChange={(value: 'add' | 'remove') => setCreditsAdjustment(prev => ({ ...prev, action: value }))}>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="add">Add credits</SelectItem>
-                        <SelectItem value="remove">Remove credits</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Amount</Label>
-                    <Input
-                      type="number"
-                      min="1"
-                      value={creditsAdjustment.amount || ''}
-                      onChange={(e) => setCreditsAdjustment(prev => ({ ...prev, amount: parseInt(e.target.value) || 0 }))}
-                    />
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <Label>Reason</Label>
-                  <Textarea
-                    placeholder="Why the balance is changing. This is written to the ledger."
-                    value={creditsAdjustment.reason}
-                    onChange={(e) => setCreditsAdjustment(prev => ({ ...prev, reason: e.target.value }))}
-                  />
-                </div>
-                <Button
-                  onClick={adjustCredits}
-                  disabled={saving || creditsAdjustment.amount <= 0 || !creditsAdjustment.reason.trim()}
-                  variant={creditsAdjustment.action === 'remove' ? 'destructive' : 'default'}
-                >
-                  <Coins className="h-4 w-4 mr-2" />
-                  {creditsAdjustment.action === 'add' ? 'Add' : 'Remove'} credits
-                </Button>
-              </div>
+              <Button variant="outline" size="sm" asChild><a href="/work/billing">Give credits or open a module</a></Button>
 
               {/* Transaction History */}
               {/* The section was gated on `transactions.length > 0`, and a failed fetch also

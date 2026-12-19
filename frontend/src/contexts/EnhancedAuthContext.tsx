@@ -23,7 +23,6 @@ interface EnhancedAuthContextType extends SessionContext {
     marketing_consent?: boolean;
     send_welcome_email?: boolean;
   }) => Promise<boolean>
-  registerWithPayment: (sessionId: string, email: string, fullName: string, companyName: string, tier: string) => Promise<boolean>
   logout: () => void
   refreshUser: () => Promise<void>
   refreshDashboard: () => Promise<void>
@@ -340,55 +339,6 @@ export function EnhancedAuthProvider({ children }: EnhancedAuthProviderProps) {
     }
   }
 
-  const registerWithPayment = async (
-    sessionId: string,
-    email: string,
-    fullName: string,
-    companyName: string,
-    tier: string
-  ): Promise<boolean> => {
-    try {
-      // This function is called from the welcome page after successful payment
-      // The backend will verify payment and create the account
-      const response = await fetch(`${API_CONFIG.BASE_URL}/api/v1/billing/verify-session/${sessionId}`, {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-        }
-      });
-
-      if (!response.ok) {
-        return false;
-      }
-
-      const data = await response.json();
-
-      // Store tokens via tokenManager (single source of truth)
-      if (data.access_token) {
-        const tokenData = {
-          access_token: data.access_token,
-          refresh_token: data.refresh_token || '',
-          token_type: 'bearer',
-          expires_at: Date.now() + (24 * 60 * 60 * 1000)
-        }
-        tokenManager.storeTokens(tokenData)
-      }
-
-      // Update auth state with new user and persist
-      if (data.user) {
-        const enhancedUser = enhanceUserData(data.user);
-        setUser(enhancedUser);
-        localStorage.setItem('user_data', JSON.stringify(data.user));
-      }
-
-      return true;
-    } catch (error: any) {
-      console.error('Registration with payment failed:', error);
-      toast.error(error?.message || 'Payment verification failed. Please try again.');
-      return false;
-    }
-  }
-
   const logout = () => {
 
 
@@ -585,7 +535,6 @@ export function EnhancedAuthProvider({ children }: EnhancedAuthProviderProps) {
     dashboardStats,
     login,
     register,
-    registerWithPayment,
     logout,
     refreshUser,
     refreshDashboard,
