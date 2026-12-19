@@ -9,7 +9,7 @@ import { ReadState } from '@/components/console/surfaces'
 import { useConfirm } from '@/components/console/confirm'
 import { marketingApi as api, type Person, type People as Data } from '@/services/marketingApi'
 import { cn } from '@/lib/utils'
-import { Act, Chip, many, n, useAct, useLoad } from './kit'
+import { Act, Chip, many, n, SELECT, useAct, useLoad } from './kit'
 
 const VIEWS = [['pending', 'To approve'], ['yes', 'On the list'], ['no', 'No'], ['unsubscribed', 'Stopped']] as const
 const REL = { client: 'Managed client', deal: 'Biz dev is talking to', unsure: 'May be the same as', account: '' }
@@ -92,6 +92,37 @@ function One({ p, busy, say, match }: { p: Person; busy: boolean; say: (p: Perso
   )
 }
 
+/** New marketing people from Lusha, inside the monthly limit. Everyone waits for a Yes. */
+function Find({ done }: { done: () => void }) {
+  const { data: d, setData } = useLoad(api.lusha)
+  const [kind, setKind] = React.useState('food')
+  const [count, setCount] = React.useState(25)
+  const [told, setTold] = React.useState('')
+  const { busy, act } = useAct()
+  if (!d?.ready) return null
+  const left = Math.max(0, d.limit - d.used)
+  const go = async () => {
+    setTold('')
+    const r = await act('find', () => api.findPeople(kind, count))
+    if (!r) return
+    setData({ ...d, used: r.used })
+    setTold(`${many(r.added, 'new person', 'new people')} to approve. ${many(r.spent, 'credit', 'credits')} used.${r.known ? ` ${r.known} we already had.` : ''}${r.note ? ` ${r.note}.` : ''}${r.end ? ' That was the end of this list.' : ''}`)
+    done()
+  }
+  return (
+    <div className="grid gap-3 border-b pb-6 md:col-span-2">
+      <div className="flex flex-wrap items-baseline justify-between gap-2"><b className="text-sm">Find marketing people in the UAE</b><span className="text-sm text-muted-foreground">{n(d.used)} of {n(d.limit)} Lusha credits used this month</span></div>
+      <div className="flex flex-wrap gap-2">
+        <select aria-label="Kind of brand" className={`${SELECT} w-auto`} value={kind} onChange={(e) => setKind(e.target.value)}>{d.kinds.map((k) => <option key={k.key} value={k.key}>{k.label}</option>)}</select>
+        <select aria-label="How many" className={`${SELECT} w-auto`} value={count} onChange={(e) => setCount(Number(e.target.value))}>{[10, 25, 50].map((x) => <option key={x} value={x}>{x} people</option>)}</select>
+        <Act busy={busy === 'find'} disabled={!left} onClick={go} className="h-10">Find people</Act>
+      </div>
+      <p className="text-sm text-muted-foreground">{left ? 'About one credit a person. Only one person per company, and only work emails.' : 'This month is used up. It starts again on the 1st.'}</p>
+      {told && <p role="status" className="text-sm font-medium">{told}</p>}
+    </div>
+  )
+}
+
 function Add({ done }: { done: () => void }) {
   const [v, setV] = React.useState({ email: '', name: '', company: '' })
   const [told, setTold] = React.useState('')
@@ -103,6 +134,7 @@ function Add({ done }: { done: () => void }) {
   }
   return (
     <div className="grid gap-6 rounded-ds-2xl border bg-card p-5 md:grid-cols-2">
+      <Find done={done} />
       <form className="grid content-start gap-2" onSubmit={async (e) => { e.preventDefault(); if (await act('a', () => api.addPerson(v), 'Added')) { setV({ email: '', name: '', company: '' }); done() } }}>
         <b className="text-sm">One person</b>
         {(['email', 'name', 'company'] as const).map((k) => <Input key={k} type={k === 'email' ? 'email' : 'text'} required={k === 'email'} aria-label={k} placeholder={{ email: 'Work email', name: 'Name', company: 'Company' }[k]} value={v[k]} onChange={(e) => setV({ ...v, [k]: e.target.value })} />)}

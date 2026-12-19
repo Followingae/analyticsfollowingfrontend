@@ -93,6 +93,8 @@ export const marketingApi = {
   decideAll: (source: string, state: 'yes' | 'no') => call<{ changed: number }>(`${BASE}/people/decide`, send({ source, state })),
   match: (id: string, override: 'allow' | 'out' | null) => call(`${BASE}/people/${id}/match`, send({ override })),
   addPerson: (v: { email: string; name: string; company: string }) => call(`${BASE}/people`, send(v)),
+  lusha: () => call<{ ready: boolean; used: number; limit: number; kinds: { key: string; label: string }[] }>(`${BASE}/lusha`),
+  findPeople: (kind: string, count: number) => call<{ added: number; known: number; spent: number; used: number; limit: number; end: boolean; note: string | null }>(`${BASE}/lusha/find`, send({ kind, count })),
   importPeople: (f: File, source: 'lusha' | 'manual') => call<Record<string, number>>(`${BASE}/people/import?source=${source}`, file(f)),
 
   studio: () => call<Studio>(`${BASE}/studio`),
