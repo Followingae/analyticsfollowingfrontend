@@ -35,8 +35,8 @@ import { useAdminAccess } from "@/hooks/useAdminAccess"
 import { AddCreatorsDialog } from "@/components/superadmin/influencer-database/AddCreatorsDialog"
 import { cdnAvatar } from "@/lib/avatar"
 import { FieldStrip, GroupLabel, PageHead } from "@/components/console/primitives"
-import { BriefDetail } from "@/components/console/BriefDetail"
-import { BriefFields } from "@/components/console/BriefFields"
+import { BriefAnswers, RoundBrief } from "@/components/console/brief/BriefAnswers"
+import { RoundMatches } from "@/components/console/brief/RoundMatches"
 import { useConfirm } from "@/components/console/confirm"
 import type { AreaBrief } from "@/services/imdListsApi"
 import { rosterSheetApi, type RoundProposal } from "@/services/imdListsApi"
@@ -47,7 +47,6 @@ import { ToProposalDialog } from "@/components/roster/ToProposalDialog"
 import { CreatorPanel } from "@/components/roster/CreatorPanel"
 import { ScoutStrip } from "@/components/roster/ScoutStrip"
 import { aed } from "@/components/roster/rosterFormat"
-import { budgetBand } from "@/lib/areaBrief"
 
 const ANY_COUNTRY = "__any__"
 const PAGE_SIZE = 40
@@ -546,6 +545,14 @@ export default function ImdListDetailPage() {
 
   /** Save the brief. `target_count` lives on the area as well as in the brief, so both move
    *  together or the card and the sentence start disagreeing about the same number. */
+  /** The roster again, without the page going blank: somebody is still picking from the matches. */
+  const refresh = useCallback(async () => {
+    try { setList((await imdListsApi.get(listId))?.data ?? null) } catch { /* the next load brings them */ }
+  }, [listId])
+
+  const loadMatches = useCallback(async (q: { ai?: boolean; limit?: number }) =>
+    (await imdListsApi.matches(listId, q)).data, [listId])
+
   const saveBrief = async () => {
     setBriefBusy(true)
     try {
@@ -732,7 +739,6 @@ export default function ImdListDetailPage() {
     return out
   }, [list])
   const bandMax = list?.brief?.budget_max ? Number(list.brief.budget_max) : null
-  const band = budgetBand(list?.brief)
   const markedRows = (list?.items ?? []).filter(c => marked[c.id])
   const markedCleared = markedRows.filter(c => c.cleared_at && !c.struck_at && !c.dropped_at)
   const pickedCount = Object.keys(picked).length
@@ -887,7 +893,6 @@ export default function ImdListDetailPage() {
                       { label: 'On the proposal', value: banded.ready.length || '—' },
                       { label: 'Picked', value: pickedByClient || '—' },
                       { label: 'Turned down', value: droppedCount || '—' },
-                      { label: 'Budget per creator', value: band ? band.replace(' per creator', '') : '—' },
                       {
                         label: 'Wanted by',
                         value: list.due_at
@@ -980,15 +985,33 @@ export default function ImdListDetailPage() {
               <section className="flex flex-col gap-ds-3 border-t pt-ds-3">
                 <div className="flex items-center justify-between gap-ds-3">
                   <p className="text-ds-overline uppercase text-muted-foreground">The brief</p>
-                  {canDestroy && (
+                  {canDestroy && !briefOpen && (
                     <Button size="sm" variant="ghost" className="h-7 gap-1.5 px-2 text-xs"
                             onClick={() => { setBriefDraft(list.brief || {}); setBriefOpen(true) }}>
                       <Pencil className="h-3 w-3" />{list.brief ? "Edit" : "Write the brief"}
                     </Button>
                   )}
                 </div>
-                <BriefDetail brief={list.brief} dueAt={list.due_at} />
+                {/* Changed in place, with the same answers the founder approved. */}
+                {briefOpen ? (
+                  <div className="flex flex-col gap-ds-4">
+                    <BriefAnswers brief={briefDraft} onChange={setBriefDraft} founder={canDestroy} />
+                    <div className="flex gap-ds-2">
+                      <Button size="sm" onClick={saveBrief} disabled={briefBusy}>
+                        {briefBusy && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}Save the brief
+                      </Button>
+                      <Button size="sm" variant="ghost" onClick={() => setBriefOpen(false)} disabled={briefBusy}>Cancel</Button>
+                    </div>
+                  </div>
+                ) : <RoundBrief brief={list.brief || {}} due={list.due_at} />}
               </section>
+
+              {list.kind === "client" && canStock && !locked && (
+                <section className="flex flex-col gap-ds-3 border-t pt-ds-3">
+                  <p className="text-ds-overline uppercase text-muted-foreground">Creators we already have for this</p>
+                  <RoundMatches key={listId + JSON.stringify(list.brief || {})} load={loadMatches} listId={listId} onAdded={refresh} />
+                </section>
+              )}
 
               {/* ScoutOutreach's tab: the funnel for this campaign and the way into Scout, where
                   the open call, the reach, the review and adding to a proposal all happen.
@@ -1324,28 +1347,6 @@ export default function ImdListDetailPage() {
           areaName={list?.name}
           onAdded={load}
         />
-
-        {/* Rewriting the brief. The same fields the founder released with, so what she is
-            reading and what he wrote are never two different forms. */}
-        <Dialog open={briefOpen} onOpenChange={setBriefOpen}>
-          <DialogContent className="max-w-2xl">
-            <DialogHeader>
-              <DialogTitle>The brief</DialogTitle>
-              <DialogDescription>Fill in what you know.</DialogDescription>
-            </DialogHeader>
-            <div className="flex max-h-[62vh] flex-col gap-ds-3 overflow-y-auto pr-1">
-              <BriefFields brief={briefDraft} onChange={setBriefDraft} />
-            </div>
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setBriefOpen(false)} disabled={briefBusy}>
-                Cancel
-              </Button>
-              <Button onClick={saveBrief} disabled={briefBusy}>
-                {briefBusy && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}Save the brief
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
 
         {/* The client's answer, written down. Same shape as striking, opposite author: this
             one records what they said, that one records what we decided. */}

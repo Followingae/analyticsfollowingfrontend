@@ -3,18 +3,18 @@
 /**
  * Rounds waiting for a founder, at the top of Rosters.
  *
- * A founder opens one in place, reads the whole brief, and approves, changes or sends it
- * back. Business development see the same rows: what is waiting, and what came back and why.
+ * A founder opens one in place, taps any answer to change or add to it, sets what we pay, sees
+ * who we already hold for it, and approves or sends it back. Business development see the same rows: what is waiting, and what came back and why.
  * Nothing waiting, nothing on screen. Talent never see this; they see the round once it opens.
  */
 import * as React from 'react'
-import { Check, ChevronDown, Loader2, Pencil, Undo2 } from 'lucide-react'
+import { Check, ChevronDown, Loader2, Undo2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { BriefFields } from '@/components/console/BriefFields'
+import { BriefAnswers } from '@/components/console/brief/BriefAnswers'
+import { RoundMatches } from '@/components/console/brief/RoundMatches'
 import { StartRound } from '@/components/console/StartRound'
 import { CARD, StatusChip } from '@/components/console/primitives'
 import { person } from '@/services/crmApi'
@@ -77,7 +77,7 @@ export function RoundRequests({ focus, reload, onOpened }: {
       {again && (
         <StartRound open onOpenChange={(v) => { if (!v) setAgain(null) }} founder={founder}
                     target={{ kind: again.deal_id ? 'deal' : 'team', id: (again.deal_id || again.team_id)!, name: again.brand_name }}
-                    initial={again.brief} initialDue={again.due_at}
+                    initial={again.brief} initialDue={again.due_at} replaces={again.id}
                     onDone={async () => {
                       toast.success('Sent for approval')
                       await roundsApi.withdraw(again.id).catch(() => undefined)
@@ -93,12 +93,18 @@ function RequestRow({ r, founder, open, onToggle, onChanged, onApproved, onAgain
   onToggle: () => void; onChanged: () => void; onAgain: () => void
   onApproved: (listId: string, name: string) => void
 }) {
-  const [mode, setMode] = React.useState<'read' | 'edit' | 'reject'>('read')
+  const [rejecting, setRejecting] = React.useState(false)
+  const [more, setMore] = React.useState<'matches' | 'words' | null>(null)
   const [brief, setBrief] = React.useState<AreaBrief>(r.brief)
   const [due, setDue] = React.useState((r.due_at || '').slice(0, 10))
   const [reason, setReason] = React.useState('')
   const [busy, setBusy] = React.useState(false)
   const back = r.status === 'rejected'
+  const saved = same(r.brief)
+  const changed = same(brief) !== saved || due !== (r.due_at || '').slice(0, 10)
+  // What the server kept is what is on the screen, so nothing looks unsaved after a save.
+  React.useEffect(() => { setBrief(r.brief); setDue((r.due_at || '').slice(0, 10)) }, [saved, r.due_at]) // eslint-disable-line react-hooks/exhaustive-deps
+  const load = React.useCallback((q: { ai?: boolean; limit?: number }) => roundsApi.matches(r.id, q), [r.id])
 
   const run = async (fn: () => Promise<void>) => {
     setBusy(true)
@@ -107,12 +113,12 @@ function RequestRow({ r, founder, open, onToggle, onChanged, onApproved, onAgain
     } finally { setBusy(false) }
   }
   const approve = () => run(async () => {
-    const d = await roundsApi.approve(r.id)
+    const d = await roundsApi.approve(r.id, { brief, due_at: due || null })
     onApproved(d.id!, d.name)
   })
   const save = () => run(async () => {
     await roundsApi.edit(r.id, { brief, due_at: due || null })
-    toast.success('Brief updated'); setMode('read'); onChanged()
+    toast.success('Brief updated'); onChanged()
   })
   const reject = () => run(async () => {
     await roundsApi.reject(r.id, reason)
@@ -122,72 +128,56 @@ function RequestRow({ r, founder, open, onToggle, onChanged, onApproved, onAgain
     await roundsApi.withdraw(r.id)
     toast.success(back ? 'Cleared' : 'Taken back'); onChanged()
   })
-  const read = () => { setBrief(r.brief); setDue((r.due_at || '').slice(0, 10)); setMode('read') }
 
   return (
     <div>
       <button type="button" onClick={onToggle} aria-expanded={open}
-              className="flex w-full items-center gap-ds-3 px-ds-5 py-ds-4 text-left">
+              className="flex w-full items-center gap-ds-3 px-ds-3 py-ds-4 text-left sm:px-ds-5">
         <span className="min-w-0 flex-1">
           <span className="block truncate font-medium">{r.name}</span>
           <span className="block truncate text-ds-caption text-muted-foreground">
             {back ? r.decision_note : `${person(r.requested_by_email)} · ${day(r.created_at)}`}
           </span>
         </span>
-        <StatusChip tone={back ? 'bad' : 'warn'}>{back ? 'Sent back' : 'Waiting for approval'}</StatusChip>
+        {/* A founder's list is already titled "Waiting for your approval". */}
+        {(back || !founder) && <StatusChip tone={back ? 'bad' : 'warn'}>{back ? 'Sent back' : 'Waiting'}</StatusChip>}
         <ChevronDown className={cn('h-4 w-4 shrink-0 text-muted-foreground transition-transform', open && 'rotate-180')} />
       </button>
 
       {open && (
-        <div className="space-y-ds-4 px-ds-5 pb-ds-5">
-          {mode === 'edit' ? (
-            <>
-              <div className="space-y-1.5">
-                <Label htmlFor={`due-${r.id}`}>Wanted by</Label>
-                <Input id={`due-${r.id}`} type="date" value={due} className="max-w-[220px]"
-                       onChange={(e) => setDue(e.target.value)} />
-              </div>
-              <BriefFields brief={brief} onChange={setBrief} />
-            </>
-          ) : (
-            <dl className="grid gap-x-ds-5 gap-y-ds-2 text-ds-body-sm sm:grid-cols-[9rem_1fr]">
-              {r.rows.map(([label, value]) => (
-                <React.Fragment key={label}>
-                  <dt className="text-muted-foreground">{label}</dt>
-                  <dd className="whitespace-pre-line">{value}</dd>
-                </React.Fragment>
-              ))}
-              {r.gaps.length > 0 && (
-                <>
-                  <dt className="text-muted-foreground">Missing</dt>
-                  <dd className="text-[var(--tone-warn-ink)]">{r.gaps.join(', ')}</dd>
-                </>
+        <div className="space-y-ds-5 px-ds-3 pb-ds-5 sm:px-ds-5">
+          <BriefAnswers brief={brief} due={due} founder={founder} {...(back ? {} : { onChange: setBrief, onDue: setDue })} />
+
+          {!back && (
+            <div className="divide-y border-y">
+              <More open={more === 'matches'} title="Creators we already have for this"
+                    onToggle={() => setMore((v) => (v === 'matches' ? null : 'matches'))}>
+                {changed && <p className="pb-ds-3 text-ds-caption text-muted-foreground">Save your changes to match against them.</p>}
+                <RoundMatches key={saved} load={load} />
+              </More>
+              {r.brief.source_text && (
+                <More open={more === 'words'} title="What the client told us, word for word"
+                      onToggle={() => setMore((v) => (v === 'words' ? null : 'words'))}>
+                  <p className="max-h-72 overflow-y-auto whitespace-pre-wrap text-ds-body-sm text-muted-foreground">{r.brief.source_text}</p>
+                </More>
               )}
-            </dl>
+            </div>
           )}
 
-          {mode === 'reject' && (
+          {rejecting && (
             <div className="space-y-1.5">
               <Label htmlFor={`why-${r.id}`}>What needs to change?</Label>
-              <Textarea id={`why-${r.id}`} autoFocus rows={2} value={reason}
-                        onChange={(e) => setReason(e.target.value)} />
+              <Textarea id={`why-${r.id}`} autoFocus rows={2} value={reason} onChange={(e) => setReason(e.target.value)} />
             </div>
           )}
 
           <div className="flex flex-wrap gap-ds-2">
-            {mode === 'edit' ? (
-              <>
-                <Button onClick={save} disabled={busy}>
-                  {busy && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}Save the brief
-                </Button>
-                <Button variant="ghost" disabled={busy} onClick={read}>Cancel</Button>
-              </>
-            ) : mode === 'reject' ? (
+            {rejecting ? (
               <>
                 <Button onClick={reject} disabled={busy || !reason.trim()}>
                   {busy && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}Send back
                 </Button>
-                <Button variant="ghost" onClick={read} disabled={busy}>Cancel</Button>
+                <Button variant="ghost" onClick={() => setRejecting(false)} disabled={busy}>Cancel</Button>
               </>
             ) : back ? (
               <>
@@ -198,15 +188,17 @@ function RequestRow({ r, founder, open, onToggle, onChanged, onApproved, onAgain
               <>
                 {founder && (
                   <Button onClick={approve} disabled={busy}>
-                    {busy ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
-                      : <Check className="mr-1.5 h-4 w-4" />}Approve and tell talent
+                    {busy ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Check className="mr-1.5 h-4 w-4" />}
+                    Approve and tell talent
                   </Button>
                 )}
-                <Button variant="outline" onClick={() => setMode('edit')} disabled={busy}>
-                  <Pencil className="mr-1.5 h-4 w-4" />Edit
-                </Button>
+                {changed && (
+                  <Button variant={founder ? 'outline' : 'default'} onClick={save} disabled={busy}>
+                    {founder ? 'Save, approve later' : 'Save changes'}
+                  </Button>
+                )}
                 {founder ? (
-                  <Button variant="outline" onClick={() => setMode('reject')} disabled={busy}>
+                  <Button variant="outline" onClick={() => setRejecting(true)} disabled={busy}>
                     <Undo2 className="mr-1.5 h-4 w-4" />Send back
                   </Button>
                 ) : (
@@ -217,6 +209,23 @@ function RequestRow({ r, founder, open, onToggle, onChanged, onApproved, onAgain
           </div>
         </div>
       )}
+    </div>
+  )
+}
+
+/** One brief written two ways round is still one brief. */
+const same = (b: AreaBrief) => JSON.stringify(Object.entries(b).sort(([x], [y]) => x.localeCompare(y)))
+
+function More({ title, open, onToggle, children }: {
+  title: string; open: boolean; onToggle: () => void; children: React.ReactNode
+}) {
+  return (
+    <div>
+      <button type="button" aria-expanded={open} onClick={onToggle}
+              className="flex w-full items-center justify-between gap-ds-3 py-ds-3 text-left text-ds-body-sm font-medium">
+        {title}<ChevronDown className={cn('h-4 w-4 text-muted-foreground transition-transform', open && 'rotate-180')} />
+      </button>
+      {open && <div className="pb-ds-4">{children}</div>}
     </div>
   )
 }

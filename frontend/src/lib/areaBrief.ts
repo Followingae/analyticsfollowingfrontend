@@ -241,17 +241,17 @@ export function budgetBand(b?: AreaBrief | null): string {
   return ''
 }
 
-export function briefGaps(b?: AreaBrief | null): string[] {
+export function briefGaps(b?: AreaBrief | null, reader: 'founder' | 'client_side' | 'talent' = 'founder'): string[] {
   const gaps: string[] = []
   const c = b || {}
   if (!(c.categories || []).length) gaps.push('what kind of creator')
   const mode = compMode(c)
   /* An older area that carries a per-creator figure is not missing its money, so it is
      accepted here even though nothing writes it any more. */
-  const hasCash = !!(c.client_budget || c.budget_per_creator)
+  const hasCash = reader === 'talent' || !!(c.client_budget || c.budget_per_creator)
   if (mode === 'cash' && !hasCash) gaps.push("the client's budget")
-  if ((mode === 'cash' || mode === 'both') && !budgetBand(c) && !c.budget_per_creator) gaps.push('the budget per creator')
-  if (mode === 'barter' && !(c.barter_items || []).length) gaps.push('what they get')
+  if (reader !== 'client_side' && (mode === 'cash' || mode === 'both') && !budgetBand(c) && !c.budget_per_creator) gaps.push('the budget per creator')
+  if ((mode === 'barter' || (mode === 'both' && hasCash)) && !(c.barter_items || []).length) gaps.push('what they get')
   if (mode === 'both' && !hasCash && !(c.barter_items || []).length) gaps.push("the client's budget")
   if (!briefDeliverables(c).length) gaps.push('what we need back')
   if (!c.usage_rights) gaps.push('usage rights')

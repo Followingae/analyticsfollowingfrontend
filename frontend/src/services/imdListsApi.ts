@@ -116,6 +116,66 @@ export interface AreaBrief {
   dates_firm?: boolean
 
   notes?: string
+
+  /* Since 19 Dec 2026. The server decides who reads and writes the last two groups
+     (app/services/round_brief.py); a field missing here may simply not be this reader's. */
+  campaign?: string
+  objective?: 'awareness' | 'launch' | 'footfall' | 'sales' | 'content' | 'event'
+  paid_count?: number
+  barter_count?: number
+  mix?: BriefSplit[]
+  size_mix?: string
+  creator_gender?: 'women' | 'men' | 'any'
+  languages?: BriefSplit[]
+  cities?: string[]
+  visit?: boolean
+  visit_details?: string
+  content_ideas?: string
+  /** One point per line. */
+  must_show?: string
+  must_not?: string
+  approvals?: string
+  key_dates?: string
+  talent_return?: string[]
+  /** The client's side: founders and business development. */
+  client_barter_budget?: number
+  source_text?: string
+  /** A founder's own words to talent. Founders write it, talent read it. */
+  founder_note?: string
+}
+
+/** "Arabic 60%", "Mums with young kids 40%". */
+export interface BriefSplit { label: string; pct?: number }
+
+/** Somebody we already hold who fits a brief. Mirrors services/round_matches.present. */
+export interface RoundMatch {
+  id: string | null
+  username: string
+  full_name: string | null
+  avatar_url: string | null
+  followers: number | null
+  country: string | null
+  city: string | null
+  categories: string[]
+  engagement_rate: number | null
+  median_views: number | null
+  has_analytics: boolean
+  by_scout: boolean
+  in_database: boolean
+  barter: boolean
+  price: { cost?: Record<string, number>; sell?: Record<string, number> }
+  contact: { key: 'replied' | 'messaged' | 'contact' | 'new'; label: string }
+  score: number
+  reasons: { ok: boolean; text: string; ai?: boolean }[]
+}
+export interface RoundMatches {
+  priced: { total: number; strong: number; items: RoundMatch[] }
+  unpriced: { total: number; strong: number; items: RoundMatch[] }
+  on_roster: number
+  searched: number
+  /** The bios and content notes were read too. */
+  ai: boolean
+  check_gender: 'women' | 'men' | null
 }
 
 export interface ImdListSummary {
@@ -446,6 +506,8 @@ export const imdListsApi = {
     jfetch(`${BASE}/imd-lists/${id}/share`, { method: 'DELETE' }),
 
   /** Returns { added, skipped } — skipped are those already in the list. */
+  matches: (id: string, q: { ai?: boolean; limit?: number } = {}): Promise<{ data: RoundMatches }> =>
+    jfetch(`${BASE}/imd-lists/${id}/matches?limit=${q.limit ?? 40}${q.ai ? '&ai=true' : ''}`),
   addItems: (id: string, influencer_ids: string[]): Promise<{ data: { added: number; skipped: number } }> =>
     jfetch(`${BASE}/imd-lists/${id}/items`, { method: 'POST', body: JSON.stringify({ influencer_ids }) }),
 
