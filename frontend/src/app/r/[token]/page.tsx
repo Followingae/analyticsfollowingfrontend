@@ -123,7 +123,8 @@ export default function PublicCampaignReport() {
         {totals.posts > 0 && (
         <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Stat label="Posts" value={full(totals.posts)} icon={<FileImage className="h-3.5 w-3.5" />}
-                sub={totals.video_posts ? `${totals.video_posts} video` : null} />
+                sub={[totals.video_posts ? `${totals.video_posts} video` : null,
+                      totals.complimentary ? `${totals.complimentary} complimentary` : null].filter(Boolean).join(" · ") || null} />
           <Stat label="Creators" value={full(totals.creators)} icon={<Users className="h-3.5 w-3.5" />}
                 sub={totals.combined_followers ? `${compact(totals.combined_followers)} combined followers` : null} />
           <Stat label="Engagement" value={full(totals.engagement)} icon={<Heart className="h-3.5 w-3.5" />}
@@ -272,6 +273,9 @@ export default function PublicCampaignReport() {
                       <span className="truncate text-xs font-medium">
                         {p.creator ? `@${p.creator.username}` : "—"}
                       </span>
+                      {p.complimentary && (
+                        <Badge variant="outline" className="ml-auto shrink-0 text-[10px] font-medium">Complimentary</Badge>
+                      )}
                       <ExternalLink className="h-3 w-3 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
                     </div>
                     <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground tabular-nums">

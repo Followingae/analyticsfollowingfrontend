@@ -34,6 +34,8 @@ export interface ReportPost {
   url: string
   media_type: string | null
   is_video: boolean
+  /** Delivered free by us, outside the client's allocation. */
+  complimentary?: boolean
   likes: number
   comments: number
   engagement: number
@@ -92,6 +94,7 @@ export interface CampaignReport {
     posts: number
     creators: number
     video_posts: number
+    complimentary?: number
     likes: number
     comments: number
     engagement: number
