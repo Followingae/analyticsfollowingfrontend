@@ -293,6 +293,19 @@ const BILLING_BACK = '/billing?tab=overview'
 
 /* ── endpoints ─────────────────────────────────────────────────────────── */
 
+export interface CheckoutOffer { code: string; name: string; kind: 'percent' | 'amount' | 'bonus' | 'pack'; value: number; price_aed: number | null; applies: 'plan' | 'topup' | 'both'; line: string }
+/** The discount code typed in this visit. It goes with the next purchase it is made for. */
+const OFFER_KEY = 'following-offer'
+export const offerStore = {
+  get: (): CheckoutOffer | null => { try { return JSON.parse(sessionStorage.getItem(OFFER_KEY) || 'null') } catch { return null } },
+  set: (o: CheckoutOffer | null) => { try { if (o) sessionStorage.setItem(OFFER_KEY, JSON.stringify(o)); else sessionStorage.removeItem(OFFER_KEY) } catch { /* private window */ } },
+}
+const codeFor = (buying: 'plan' | 'topup' | 'pack') => {
+  const o = offerStore.get()
+  if (!o || (o.kind === 'pack') !== (buying === 'pack')) return undefined
+  return buying === 'pack' || o.applies === 'both' || o.applies === buying ? o.code : undefined
+}
+
 export const ssApi = {
   overview: () => ep<SsOverview>('/ss/overview', async () => ad.overview(await get('/ss/overview'))),
   setModule: (key: ModuleKey, on: boolean) => ep<SsModule>(`/ss/modules/${key}`,
@@ -400,15 +413,21 @@ export const ssApi = {
       return ad.billing(s, l)
     }),
     checkoutPlan: (plan: string, interval: 'monthly' | 'annual', done = BILLING_BACK, back = BILLING_BACK) => ep<{ url: string }>('/ss/billing/checkout',
-      () => post('/ss/billing/checkout', { tier: plan, interval, success_path: done, cancel_path: back }), P),
+      () => post('/ss/billing/checkout', { tier: plan, interval, success_path: done, cancel_path: back, code: codeFor('plan') }), P),
     /** pack = the summary's top-up id (topup_500 / topup_1500); quantity 1..10. Returns to ?credits=success&session_id=. */
     topup: (pack: string, quantity = 1, done = BILLING_BACK, back = BILLING_BACK) => ep<{ url: string }>('/ss/billing/topup',
-      () => post('/ss/billing/topup', { package: pack, quantity: Math.max(1, Math.min(10, quantity)), success_path: done, cancel_path: back }), P),
+      () => post('/ss/billing/topup', { package: pack, quantity: Math.max(1, Math.min(10, quantity)), success_path: done, cancel_path: back, code: codeFor(pack === 'pack' ? 'pack' : 'topup') }), P),
+    /** What a discount code gives. Nothing is used until the payment goes through. */
+    offer: (code: string) => ep<CheckoutOffer>('/ss/billing/offer', () => post('/ss/billing/offer', { code }), P),
     /** A code for free credits. */
     code: (code: string) => ep<{ credits_added: number }>('/ss/billing/code', () => post('/ss/billing/code', { code }), P),
     /** What a returning Stripe Checkout session did (credits added, plan bought). */
     session: (id: string) => ep<{ status?: string; payment_status?: string; kind?: 'topup' | 'plan'; credits_added?: number | null; tier?: string | null }>(
-      `/ss/billing/session/${id}`, () => get(`/ss/billing/session/${encodeURIComponent(id)}`)),
+      `/ss/billing/session/${id}`, async () => {
+        const s = await get(`/ss/billing/session/${encodeURIComponent(id)}`)
+        if (s?.status === 'complete') offerStore.set(null)  // each code is used once
+        return s
+      }),
     /** Card, invoices and plan changes happen in the Stripe portal. */
     portal: () => ep<{ url: string }>('/ss/billing/portal', () => post('/ss/billing/portal', { return_path: BILLING_BACK }), P),
     cancel: () => ep<{ cancel_at_period_end?: boolean; ends_at?: string | null }>('/ss/billing/cancel', () => post('/ss/billing/cancel'), P),

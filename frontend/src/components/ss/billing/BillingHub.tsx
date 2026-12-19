@@ -11,6 +11,7 @@ import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowRight, ArrowUpRight, Check, CreditCard, ExternalLink, Lock, Pause, Play, Receipt, Download, Eye, EyeOff, FileText, Plus, Sparkles } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { CodeBox } from '@/components/credits/CodeBox'
 import { ssApi, type ModuleKey, type SsBilling } from '@/services/ssApi'
 import { useViewOnly } from '@/lib/viewOnly'
 import { moduleInfo } from '@/components/ss/catalogue'
@@ -46,6 +47,7 @@ export function BillingHub({ managed, invoices = [], invoicesLoading, hideTitle 
           </div>
           {!managed && b.plans.length > 0 && <PlansRow b={b} />}
           {!b.needs_plan && <Upsell b={b} modules={intel.ov?.modules || []} />}
+          <section className={cn(CARD, 'p-6 sm:p-7')}><CodeBox onCredits={() => window.location.reload()} /></section>
           <div className="grid gap-4 md:grid-cols-2">
             <Spent b={b} onTopup={more} />
             <Invoices list={invoices} loading={invoicesLoading} />

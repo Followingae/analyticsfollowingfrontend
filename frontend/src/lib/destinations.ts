@@ -244,6 +244,8 @@ export const DESTINATIONS: Record<string, Destination> = {
   },
   '/work/calendar': { short: 'Calendar', full: 'Calendar', hint: 'Visits, content due, campaign dates and meetings' },
   '/work/castings': { short: 'Castings', full: 'Castings', hint: 'Every WhatsApp casting and its applicants' },
+  '/work/marketing': { short: 'Marketing', full: 'Marketing', hint: 'Emails, people, offers and funnels, all approved by you' },
+  '/work/outreach': { short: 'Outreach', full: 'Outreach', hint: 'Four short emails to one person at a bigger brand' },
   '/work/business': { short: 'Business', full: 'Business', hint: 'Pipeline, wins, invoiced and collected' },
   '/work/receivables': { short: 'Receivables', full: 'Receivables', hint: 'What clients owe, most overdue first' },
   '/work/automations': { short: 'Automations', full: 'Automations', hint: 'CampaignManager: is it running, what is waiting to go' },

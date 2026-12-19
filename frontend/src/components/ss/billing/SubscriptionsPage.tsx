@@ -9,6 +9,7 @@ import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowLeft, ArrowUpRight, Check, Minus, Sparkles, Users, Zap } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { CodeBox } from '@/components/credits/CodeBox'
 import { ssApi, type ModuleKey, type PlanOption, type SsBilling } from '@/services/ssApi'
 import { moduleInfo } from '@/components/ss/catalogue'
 import { RidgeCard, Segmented, ssToast } from '@/components/ss/mf'
@@ -48,6 +49,7 @@ export function SubscriptionsPage({ managed, backHref }: { managed: boolean; bac
           <Buys plans={b.plans} />
           <Compare b={b} annual={annual} />
           {!b.needs_plan && <TopUps b={b} />}
+          <section className={cn(CARD, 'p-6')}><CodeBox onCredits={() => window.location.reload()} /></section>
         </>
       )}
     </div>

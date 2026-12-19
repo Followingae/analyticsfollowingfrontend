@@ -6,9 +6,10 @@ import { useQuery } from '@tanstack/react-query'
 import { ArrowRight, BarChart3, Check, Loader2 } from 'lucide-react'
 import { ssApi } from '@/services/ssApi'
 import { fetchPrices, money } from '@/services/pricesApi'
+import { CodeBox } from '@/components/credits/CodeBox'
 import { PlanPicker } from '@/components/plans/PlanPicker'
 import { cn } from '@/lib/utils'
-import { BOX, BTN, Done, say, type Picked } from './Start'
+import { BTN, Done, say, type Picked } from './Start'
 
 export const REPORT = 150
 const DONE = '/start?step=run'
@@ -18,7 +19,6 @@ export function Pay({ back, pick, handle, onReady }: { back: React.ReactNode; pi
   const ov = useQuery({ queryKey: ['ss', 'overview'], queryFn: ssApi.overview })
   const px = useQuery({ queryKey: ['prices'], queryFn: fetchPrices, staleTime: 300_000 })
   const [sel, setSel] = React.useState('')
-  const [code, setCode] = React.useState('')
   const [busy, setBusy] = React.useState<string | null>(null)
   const [err, setErr] = React.useState<string | null>(null)
   const packs = px.data?.topups || []
@@ -30,11 +30,6 @@ export function Pay({ back, pick, handle, onReady }: { back: React.ReactNode; pi
   const go = async (key: string, f: () => Promise<{ url: string }>) => {
     setBusy(key); setErr(null)
     try { const r = await f(); window.location.href = r.url } catch (e) { setErr(say(e, 'The payment page did not open. Please try again.')); setBusy(null) }
-  }
-  const redeem = async (e: React.FormEvent) => {
-    e.preventDefault(); setBusy('code'); setErr(null)
-    try { await ssApi.billing.code(code); await ov.refetch(); setCode('') }
-    catch (x) { setErr(say(x, 'That code did not work.')) } finally { setBusy(null) }
   }
   if (ov.isLoading || px.isLoading) return <div className="grid gap-5">{[0, 1].map((i) => <div key={i} className="h-32 animate-pulse rounded-[28px] bg-[var(--line)]" />)}</div>
   if (ov.isError || px.isError) return (
@@ -73,11 +68,7 @@ export function Pay({ back, pick, handle, onReady }: { back: React.ReactNode; pi
           <span className="text-[14px] text-[var(--mute)]">Plus {px.data!.vat_percent}% VAT. Credits last 12 months.</span></div>}
         </section>}
       {err && <p role="alert" className="m-0 text-[14px] font-semibold text-[#c23b2e]">{err}</p>}
-      <form onSubmit={redeem} className="flex flex-wrap items-end gap-3 border-t border-[var(--line)] pt-6">
-        <label className="grid gap-2 text-[15px] font-semibold">Have a code?
-          <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/\s/g, ''))} autoCapitalize="characters" spellCheck={false} className={cn(BOX, 'h-12 w-[220px] font-medium')} /></label>
-        <button type="submit" disabled={!code || !!busy} className="inline-flex h-12 items-center gap-2 rounded-full border border-[var(--ink)] px-5 text-[15px] font-semibold disabled:opacity-40">{busy === 'code' && <Loader2 className="size-4 animate-spin" />}Use code</button>
-      </form>
+      <div className="border-t border-[var(--line)] pt-6"><CodeBox onCredits={() => void ov.refetch()} done={DONE} back={BACK} /></div>
     </div>
   )
 }

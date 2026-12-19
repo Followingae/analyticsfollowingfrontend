@@ -31,6 +31,7 @@ import {
   LayoutDashboard,
   Store,
   Megaphone,
+  Send,
   Link2,
   Radar,
   ClipboardCheck,
@@ -130,6 +131,9 @@ export function SuperAdminSidebar({ ...props }: React.ComponentProps<typeof Side
     ] },
     { label: "Sell", entries: [
       { title: "Sales", url: "/work/sales", icon: Briefcase, show: m("clients") },
+      { title: "Outreach", url: "/work/outreach", icon: Send, show: m("clients") },
+      // The server refuses everyone but the superadmin.
+      { title: "Marketing", url: "/work/marketing", icon: Megaphone, show: isSuperAdmin },
       { title: "Clients", url: "/work/clients", icon: Building2, show: m("clients"),
         children: [
           { title: "Clients", url: "/work/clients" },
