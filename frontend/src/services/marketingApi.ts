@@ -24,10 +24,16 @@ export type Content = {
   template: string; img: string; sec: string[]; points: Point[]; subjects: string[]; subject_i: number
   lead: string; cover: string; headline: string; intro: string; text: string; quote: string; button: string
   note: string; preview: string; url: string; sign: string; offer_code: string; offer_line: string
-  dates: [string, string][]; soon: string[]; reads: string[][]; lang: 'en' | 'ar'
+  dates: string[][]; soon: string[]; reads: string[][]; lang: 'en' | 'ar'
+  tone: string; layout: string; cards: string[][]; cards_title: string; cards_as: string; shot: string[]; prices: string[][]
+  charts: { title: string; line: string; bars: [string, number, string][] }[]
+  /** What each industry reads instead. Anything missing comes from the general email. */
+  by: Record<string, Partial<Content>>
 }
+export type Article = { id: string; about: string; title: string; excerpt: string; pic: string; body: string; status: 'draft' | 'live'; url: string; minutes: number }
+export type Industry = { key: string; label: string; yes: number; pending: number }
 export type Check = { ok: boolean; text: string }
-export type Drawn = { content: Content; html: string; subject: string; preview: string; checks: Check[] }
+export type Drawn = { content: Content; html: string; subject: string; preview: string; checks: Check[]; articles: Record<string, Article> }
 export type Domain = { name: string; status: string; error?: string; records: { type: string; name: string; value: string; priority?: number | null; status?: string }[] }
 export type Offer = {
   id: string; name: string; code: string; kind: 'percent' | 'amount' | 'bonus' | 'pack'; value: number; price_aed: number | null
@@ -48,19 +54,20 @@ export type Person = {
   id: string; email: string; name: string | null; title: string | null; company: string | null; website: string | null; industry: string | null
   city: string | null; source: string; source_label: string; note: string | null; state: 'pending' | 'yes' | 'no'
   relation: 'client' | 'deal' | 'account' | 'unsure' | null; relation_name: string | null; override: 'allow' | 'out' | null
-  created_at: string; unsubscribed_at: string | null; unsubscribed_why: string | null; sent: number; clicked: number; lane: 'warm' | 'cold'
+  created_at: string; unsubscribed_at: string | null; unsubscribed_why: string | null; sent: number; clicked: number; lane: 'warm' | 'cold'; segment: string | null
 }
-export type People = { people: Person[]; total: number; counts: Record<string, number>; sources: { key: string; label: string; n: number }[] }
+export type People = { people: Person[]; total: number; counts: Record<string, number>; sources: { key: string; label: string; n: number }[]; industries: Industry[] }
 export type QueueRow = {
   id: string; kind: 'campaign' | 'newsletter' | 'client' | 'funnel'; title: string; subject: string; to: string; reason: string | null
-  status: 'draft' | 'approved' | 'sending'; send_at: string | null; img: string; audience: string; contact_id: string | null; sent: number; made_by: string
+  status: 'draft' | 'approved' | 'sending'; send_at: string | null; img: string; audience: string; contact_id: string | null; sent: number; made_by: string; versions: number
 }
-export type AudiencePreview = { count: number; sample: { email: string; company: string | null; name: string | null }[]; waiting_setup: number; held: { why: string; n: number }[] }
+export type AudiencePreview = { count: number; sample: { email: string; company: string | null; name: string | null }[]; waiting_setup: number; industries: { key: string; label: string; n: number }[]; held: { why: string; n: number }[] }
 export type Email = QueueRow & Drawn & { audience_preview: AudiencePreview | null; ab: { on?: boolean } | null; funnel: string | null }
 export type Studio = {
   templates: { key: string; name: string; line: string; img: string; sec: string[]; content: Content }[]
   pictures: { key: string; label: string; url: string }[]; sections: Record<string, string>; icons: string[]
-  links: { label: string; url: string }[]; groups: { key: string; label: string; n: number }[]; offers: Offer[]; ai: boolean
+  links: { label: string; url: string }[]; groups: { key: string; label: string; n: number; by: Record<string, number> }[]; offers: Offer[]; ai: boolean
+  tones: Record<string, string>; layouts: Record<string, string>; industries: { key: string; label: string }[]; all_industries: Industry[]; stories: string[][]
 }
 export type Creator = { username: string; name: string; followers: string; avatar: string; why: string }
 export type Funnel = {
@@ -76,6 +83,7 @@ export type Results = {
   emails: { id: string; title: string; kind: string; at: string; sent: number; opened: number; clicked: number; bought: number; aed: number }[]
   sources: { label: string; people: number; yes: number; bought: number; aed: number }[]
   pages: { page: string; n: number }[]
+  industries: { key: string; label: string; sent: number; opened: number; clicked: number; bought: number }[]
 }
 export type News = { id: string; who: string; title: string; line: string; source: string; url: string; published_on: string; hidden: boolean }
 export type SaveBody = { content: Content; audience: string; send_at: string | null; ab: boolean }
@@ -87,10 +95,11 @@ export const marketingApi = {
   hold: (companies: string[]) => call(`${BASE}/hold`, send({ companies }, 'PUT')),
   toBizDev: (id: string) => call<{ deal_id: string }>(`${BASE}/enquiries/${id}/deal`, send({})),
 
-  people: (view: View, source: string, q: string, offset: number) =>
-    call<People>(`${BASE}/people?${new URLSearchParams({ view, source, q, offset: String(offset) })}`),
+  people: (view: View, source: string, q: string, offset: number, segment = '') =>
+    call<People>(`${BASE}/people?${new URLSearchParams({ view, source, q, segment, offset: String(offset) })}`),
   decide: (ids: string[], state: 'yes' | 'no' | 'pending') => call<{ changed: number }>(`${BASE}/people/decide`, send({ ids, state })),
   decideAll: (source: string, state: 'yes' | 'no') => call<{ changed: number }>(`${BASE}/people/decide`, send({ source, state })),
+  setIndustry: (ids: string[], industry: string) => call<{ changed: number }>(`${BASE}/people/industry`, send({ ids, industry })),
   match: (id: string, override: 'allow' | 'out' | null) => call(`${BASE}/people/${id}/match`, send({ override })),
   addPerson: (v: { email: string; name: string; company: string }) => call(`${BASE}/people`, send(v)),
   lusha: () => call<{ ready: boolean; used: number; limit: number; kinds: { key: string; label: string }[] }>(`${BASE}/lusha`),
@@ -98,7 +107,12 @@ export const marketingApi = {
   importPeople: (f: File, source: 'lusha' | 'manual') => call<Record<string, number>>(`${BASE}/people/import?source=${source}`, file(f)),
 
   studio: () => call<Studio>(`${BASE}/studio`),
-  render: (content: Content, brand: string, edit: boolean, signal?: AbortSignal) => call<Drawn>(`${BASE}/render`, send({ content, brand, edit }, 'POST', signal)),
+  render: (content: Content, brand: string, edit: boolean, segment: string, email_id?: string, signal?: AbortSignal) => call<Drawn>(`${BASE}/render`, send({ content, brand, edit, segment, email_id }, 'POST', signal)),
+  versions: (content: Content, industries: string[]) => call<{ content: Content; flags: string[] }>(`${BASE}/versions`, send({ content, industries })),
+  writeArticle: (content: Content, email_id?: string, story?: number) => call<{ flags: string[]; article: Article }>(`${BASE}/articles`, send({ content, email_id, story })),
+  article: (id: string) => call<Article>(`${BASE}/articles/${id}`),
+  saveArticle: (id: string, v: { title: string; excerpt: string; body: string; pic: string }) => call<Article>(`${BASE}/articles/${id}`, send(v, 'PUT')),
+  publishArticle: (id: string, live: boolean) => call<Article>(`${BASE}/articles/${id}/publish`, send({ live })),
   write: (request: string, signal?: AbortSignal) => call<{ content: Content; flags: string[] }>(`${BASE}/write`, send({ request }, 'POST', signal)),
   rewrite: (content: Content, how: string, signal?: AbortSignal) => call<{ content: Content; flags: string[] }>(`${BASE}/write`, send({ content, how }, 'POST', signal)),
   ideas: () => call<string[]>(`${BASE}/ideas`, send({})),
@@ -106,10 +120,10 @@ export const marketingApi = {
   addPicture: (f: File) => call<{ key: string; label: string; url: string }>(`${BASE}/pictures?label=${encodeURIComponent(f.name.replace(/\.[^.]+$/, '').slice(0, 40))}`, file(f)),
   creators: (q: string) => call<Creator[]>(`${BASE}/creators?q=${encodeURIComponent(q)}`),
   faces: (people: Creator[]) => call<Point[]>(`${BASE}/creators/faces`, send({ people })),
-  test: (content: Content, brand: string) => call<{ to: string }>(`${BASE}/test`, send({ content, brand })),
+  test: (content: Content, brand: string, segment = '') => call<{ to: string }>(`${BASE}/test`, send({ content, brand, segment })),
 
   queue: () => call<{ emails: QueueRow[]; coming: { on: string; title: string }[] }>(`${BASE}/queue`),
-  email: (id: string, brand = '') => call<Email>(`${BASE}/emails/${id}?brand=${encodeURIComponent(brand)}`),
+  email: (id: string, segment = '') => call<Email>(`${BASE}/emails/${id}?segment=${segment}`),
   create: (v: SaveBody) => call<{ id: string }>(`${BASE}/emails`, send(v)),
   save: (id: string, v: SaveBody) => call<{ id: string }>(`${BASE}/emails/${id}`, send(v, 'PUT')),
   act: (id: string, act: 'approve' | 'skip' | 'later' | 'back' | 'stop', send_at?: string) => call<{ status: string }>(`${BASE}/emails/${id}`, send({ act, send_at })),

@@ -50,7 +50,7 @@ export const toBox = (v: string | null) => v ? new Date(new Date(v).getTime() + 
 export const fromBox = (v: string) => v ? `${v}:00+04:00` : null
 export const n = (v: number | null | undefined) => (v ?? 0).toLocaleString('en')
 export const many = (v: number, one: string, more: string) => `${n(v)} ${v === 1 ? one : more}`
-export const sky = (img: string) => img.startsWith('http') ? img : img ? `https://cdn.following.ae/marketing/sky/${img}.jpg` : ''
+export const sky = (img: string) => img.startsWith('http') ? img : img ? `https://cdn.following.ae/marketing/photos/${img}-w.jpg` : ''
 
 export function Chip({ children, tone = 'plain' }: { children: React.ReactNode; tone?: 'plain' | 'good' | 'warn' }) {
   return <span className={cn('inline-flex h-6 items-center whitespace-nowrap rounded-full px-2.5 text-xs font-medium',
@@ -71,9 +71,25 @@ export function Checks({ rows }: { rows: Check[] }) {
 }
 
 const setPath = (c: Content, path: string, v: string): Content => {
-  const [a, i, j] = path.split('.')
-  if (a === 'points') return { ...c, points: c.points.map((p, x) => x === Number(i) ? p.map((q, y) => y === Number(j) ? v : q) as typeof p : p) }
-  return { ...c, [a]: v }
+  // "headline", "cards.0.1" and "charts.1.title" all point at one piece of text.
+  const put = (o: unknown, keys: string[]): unknown => {
+    if (!keys.length) return v
+    const [k, ...rest] = keys
+    if (Array.isArray(o)) return o.map((x, i) => i === Number(k) ? put(x, rest) : x)
+    return { ...(o as object), [k]: put((o as Record<string, unknown>)[k], rest) }
+  }
+  return put(c, path.split('.')) as Content
+}
+
+/** The email one industry reads: the general one with that industry's own words and pictures on top. */
+export const forIndustry = (c: Content, seg: string): Content => seg && c.by?.[seg] ? { ...c, ...c.by[seg] } : c
+const OWN: (keyof Content)[] = ['img', 'headline', 'intro', 'points', 'cards', 'cards_title', 'charts', 'shot', 'text', 'subjects', 'preview', 'note']
+/** Save a change where it was made: in the industry's version when one is open, otherwise in the general email. */
+export const changeIn = (c: Content, seg: string, x: Partial<Content>): Content => {
+  if (!seg || !c.by?.[seg]) return { ...c, ...x }
+  const was = forIndustry(c, seg), own: Partial<Content> = {}, all: Partial<Content> = {}
+  for (const k of Object.keys(x) as (keyof Content)[]) if (k !== 'by' && x[k] !== was[k]) Object.assign(OWN.includes(k) ? own : all, { [k]: x[k] })
+  return { ...c, ...all, by: { ...c.by, [seg]: { ...c.by[seg], ...own } } }
 }
 
 /**

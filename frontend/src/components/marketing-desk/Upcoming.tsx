@@ -11,6 +11,7 @@ import { ReadState } from '@/components/console/surfaces'
 import { useConfirm } from '@/components/console/confirm'
 import { marketingApi as api, type QueueRow } from '@/services/marketingApi'
 import { cn } from '@/lib/utils'
+import { Versions } from './Versions'
 import { Act, Checks, Chip, day, EmailFrame, many, sky, time, useAct, useFit, useLoad, type Go } from './kit'
 
 const KIND = { campaign: 'Email', newsletter: 'Newsletter', client: 'Client email', funnel: 'Answer to a brief' }
@@ -68,7 +69,8 @@ function Item({ e, open, toggle, reload, go }: { e: QueueRow; open: boolean; tog
 }
 
 function Detail({ id, reload, go, close }: { id: string; reload: () => Promise<void>; go: Go; close: () => void }) {
-  const { data: e, failed, reload: again } = useLoad(() => api.email(id), [id])
+  const [seg, setSeg] = React.useState('')
+  const { data: e, failed, reload: again } = useLoad(() => api.email(id, seg), [id, seg])
   const { busy, act } = useAct()
   const confirm = useConfirm()
   const { ref, scale } = useFit(600)
@@ -87,6 +89,7 @@ function Detail({ id, reload, go, close }: { id: string; reload: () => Promise<v
               {e.reason && fact('Why now', e.reason)}
               {who && fact('Goes to', who.count ? `${many(who.count, 'person', 'people')}. ${who.sample.slice(0, 3).map((x) => x.company || x.name || x.email).join(', ')}` : who.waiting_setup ? `${many(who.waiting_setup, 'person', 'people')}, once the sending address is ready` : 'Nobody yet. Say Yes to people first')}
               {who && who.held.length > 0 && fact('Left out', <ul className="grid gap-1 text-sm">{who.held.slice(0, 5).map((h) => <li key={h.why}>{h.n} {h.why.charAt(0).toLowerCase() + h.why.slice(1)}</li>)}</ul>)}
+              {who && who.industries.length > 1 && fact('Industries', <ul className="grid gap-1 text-sm">{who.industries.map((x) => <li key={x.key} className="flex justify-between gap-4"><span>{x.label}</span><span className="tabular-nums text-muted-foreground">{x.n}</span></li>)}</ul>)}
               {fact('From', e.kind === 'client' ? 'hello@following.ae' : 'team@hello.following.ae')}
               {fact('Inbox shows', <><b className="block font-semibold">{e.subject}</b><span className="text-sm text-muted-foreground">{e.preview}</span></>)}
             </dl>
@@ -101,7 +104,10 @@ function Detail({ id, reload, go, close }: { id: string; reload: () => Promise<v
               {e.status === 'sending' && <Act variant="destructive" busy={busy === 'stop'} onClick={async () => { if (await confirm({ kind: 'routine', title: 'Stop this email?', body: `${e.sent} have gone. Nobody else will get it.`, confirmLabel: 'Stop it' })) void run('stop', 'Stopped') }}>Stop sending</Act>}
             </div>
           </div>
-          <div ref={ref} className="min-w-0 overflow-hidden rounded-2xl bg-[#F6F5F1]"><EmailFrame html={e.html} scale={scale} title={e.subject} /></div>
+          <div className="grid min-w-0 content-start gap-3">
+            <Versions has={Object.keys(e.content.by || {})} on={seg} pick={setSeg} />
+            <div ref={ref} className="min-w-0 overflow-hidden rounded-2xl bg-[#ECEDE7]"><EmailFrame html={e.html} scale={scale} title={e.subject} /></div>
+          </div>
         </div>}
       </ReadState>
     </div>

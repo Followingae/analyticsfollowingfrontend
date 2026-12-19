@@ -17,9 +17,11 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { ReadState } from '@/components/console/surfaces'
 import { marketingApi as api, type Content, type Creator, type Drawn, type Studio as Kit } from '@/services/marketingApi'
 import { cn } from '@/lib/utils'
-import { Act, Checks, EmailFrame, Field, fromBox, n, SELECT, sky, toBox, useAct, useFit, useLoad, type Go } from './kit'
+import { Articles } from './Articles'
+import { INDUSTRY, Versions } from './Versions'
+import { Act, changeIn, Checks, EmailFrame, forIndustry, Field, fromBox, n, SELECT, sky, toBox, useAct, useFit, useLoad, type Go } from './kit'
 
-const TONES = [['shorter', 'Shorter'], ['warmer', 'Warmer'], ['bolder', 'Bolder'], ['formal', 'More formal'], ['simpler', 'Simpler words'], ['arabic', 'Arabic']] as const
+const TONES = [['shorter', 'Shorter'], ['warmer', 'Warmer'], ['bolder', 'Bolder'], ['formal', 'More formal'], ['simpler', 'Simpler words'], ['clearer', 'Check it is clear'], ['arabic', 'Arabic']] as const
 const ALSO = [['linkedin', 'LinkedIn post'], ['caption', 'Instagram caption'], ['whatsapp', 'WhatsApp message'], ['blog', 'Blog article plan'], ['followups', '3 follow-up emails']] as const
 const BRANDS = ['Sample Café', 'Sample Skincare', '']
 
@@ -99,21 +101,26 @@ function Editor({ kit, c, setC, meta, setMeta, go }: { kit: Kit; c: Content; set
   const [d, setD] = React.useState<Drawn | null>(null)
   const [bad, setBad] = React.useState(false)
   const [own, setOwn] = React.useState('')
+  const [seg, setSeg] = React.useState('')
+  const [turn, setTurn] = React.useState(0)
   const [past, setPast] = React.useState<Content[]>([])
   const { busy, act } = useAct()
   const wide = view === 'phone' ? 390 : 600
   const { ref, scale } = useFit(wide)
-  const change = (x: Partial<Content>) => { setPast((p) => [...p.slice(-19), c]); setC({ ...c, ...x }) }
+  const shown = forIndustry(c, seg)
+  const change = (x: Partial<Content>) => { setPast((p) => [...p.slice(-19), c]); setC(changeIn(c, seg, x)) }
+  const [group, segs] = [meta.audience.split('@')[0], (meta.audience.split('@')[1] || '').split(',').filter(Boolean)]
+  const aim = (g: string, s: string[]) => setMeta({ ...meta, audience: s.length && s.length < Object.keys(INDUSTRY).length ? `${g}@${s.join(',')}` : g })
 
   React.useEffect(() => {
     const stop = new AbortController()
-    const t = setTimeout(() => { setBad(false); api.render(c, brand, true, stop.signal).then(setD).catch(() => { if (!stop.signal.aborted) setBad(true) }) }, 250)
+    const t = setTimeout(() => { setBad(false); api.render(c, brand, true, seg, meta.id, stop.signal).then(setD).catch(() => { if (!stop.signal.aborted) setBad(true) }) }, 250)
     return () => { clearTimeout(t); stop.abort() }
-  }, [c, brand])
+  }, [c, brand, seg, meta.id, turn])
 
   const rewrite = async (how: string) => {
     const r = await act(how, () => api.rewrite(c, how))
-    if (r) { change(r.content); r.flags.forEach((f) => toast.message(f)); setOwn('') }
+    if (r) { setPast((p) => [...p.slice(-19), c]); setC(r.content); if (!r.content.by[seg]) setSeg(''); r.flags.forEach((f) => toast.message(f)); setOwn('') }
   }
   const save = () => {
     const body = { content: c, audience: meta.audience, send_at: fromBox(meta.send_at), ab: meta.ab }
@@ -126,30 +133,46 @@ function Editor({ kit, c, setC, meta, setMeta, go }: { kit: Kit; c: Content; set
   }
   const move = (i: number, by: number) => { const s = [...c.sec]; [s[i], s[i + by]] = [s[i + by], s[i]]; change({ sec: s }) }
   const free = Object.keys(kit.sections).filter((s) => !c.sec.includes(s))
-  const group = kit.groups.find((g) => g.key === meta.audience)
+  const chosen = kit.groups.find((g) => g.key === group)
+  const reach = chosen ? (segs.length ? segs.reduce((a, s) => a + (chosen.by[s] || 0), 0) : chosen.n) : 0
+  const makeVersions = async () => {
+    const r = await act('versions', () => api.versions(c, kit.industries.map((x) => x.key)), 'Every industry has its own version')
+    if (r) { setPast((p) => [...p.slice(-19), c]); setC(r.content); r.flags.forEach((f) => toast.message(f)) }
+  }
 
   return (
     <div className="grid gap-8 xl:grid-cols-[330px_minmax(0,1fr)]">
       <div className="order-2 grid content-start gap-1 xl:order-1">
         <Part title="Subject line" open>
           <div role="radiogroup" aria-label="Subject line" className="grid gap-2">
-            {c.subjects.map((s, i) => <div key={i} className="flex items-center gap-2"><input type="radio" name="subject" aria-label={`Use subject ${i + 1}`} checked={c.subject_i === i} onChange={() => change({ subject_i: i })} className="size-4 accent-foreground" />
-              <Input value={s} aria-label={`Subject ${i + 1}`} maxLength={120} onChange={(e) => setC({ ...c, subjects: c.subjects.map((x, j) => j === i ? e.target.value : x) })} /></div>)}
+            {shown.subjects.map((s, i) => <div key={i} className="flex items-center gap-2"><input type="radio" name="subject" aria-label={`Use subject ${i + 1}`} checked={c.subject_i === i} onChange={() => change({ subject_i: i })} className="size-4 accent-foreground" />
+              <Input value={s} aria-label={`Subject ${i + 1}`} maxLength={120} onChange={(e) => setC(changeIn(c, seg, { subjects: shown.subjects.map((x, j) => j === i ? e.target.value : x) }))} /></div>)}
           </div>
-          <Field label="Preview text"><Input value={c.preview} maxLength={150} onChange={(e) => setC({ ...c, preview: e.target.value })} /></Field>
+          <Field label="Preview text"><Input value={shown.preview} maxLength={150} onChange={(e) => setC(changeIn(c, seg, { preview: e.target.value }))} /></Field>
         </Part>
         <Part title="Change the writing" open>
           <div className="flex flex-wrap gap-2">{TONES.map(([k, l]) => <Act key={k} size="sm" variant="outline" busy={busy === k} disabled={!kit.ai || !!busy} onClick={() => rewrite(c.lang === 'ar' && k === 'arabic' ? 'english' : k)}>{c.lang === 'ar' && k === 'arabic' ? 'English' : l}</Act>)}</div>
           <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (own.trim()) void rewrite(own) }}><Input value={own} onChange={(e) => setOwn(e.target.value)} aria-label="Your own change" placeholder="Or say what to change" /><Act type="submit" variant="outline" busy={busy === own} disabled={!kit.ai || !own.trim() || !!busy}>Go</Act></form>
           {past.length > 0 && <div><Button size="sm" variant="ghost" onClick={() => { setC(past[past.length - 1]); setPast(past.slice(0, -1)) }}>Undo</Button></div>}
         </Part>
-        <Part title="Picture"><Pictures kit={kit} c={c} change={change} /></Part>
+        <Part title="A version for each industry" open>
+          {Object.keys(c.by || {}).length > 0
+            ? <p className="text-sm text-muted-foreground">{Object.keys(c.by).length} industries get their own words and pictures. Choose one above the email to see or change it.</p>
+            : <p className="text-sm text-muted-foreground">A salon reads about appointments, a hotel about guests. The offer and the button stay the same.</p>}
+          <div className="flex flex-wrap gap-2"><Act size="sm" variant="outline" busy={busy === 'versions'} disabled={!kit.ai || !!busy || c.lang === 'ar'} onClick={makeVersions}>{busy === 'versions' ? 'Writing them' : Object.keys(c.by || {}).length ? 'Write them again' : 'Write a version for each'}</Act>
+            {seg && c.by[seg] && <Button size="sm" variant="ghost" onClick={() => { const by = { ...c.by }; delete by[seg]; setPast((p) => [...p.slice(-19), c]); setC({ ...c, by }); setSeg('') }}>Remove this one</Button>}</div>
+        </Part>
+        <Part title="Stories and articles" open={c.sec.includes('reads')}><Articles kit={kit} c={c} drawn={d} emailId={meta.id} change={change} refresh={() => setTurn((x) => x + 1)} /></Part>
+        <Part title="Main picture"><Pictures kit={kit} c={shown} change={change} /></Part>
+        {c.sec.includes('cards') && <Part title="Pictures inside"><div className="grid gap-2">{shown.cards.map((x, i) => <label key={i} className="flex items-center gap-3 text-sm"><img src={sky(x[0])} alt="" className="h-10 w-14 shrink-0 rounded-md object-cover" /><select className={SELECT} aria-label={`Picture for ${x[1]}`} value={x[0]} onChange={(e) => change({ cards: shown.cards.map((q, j) => j === i ? [e.target.value, ...q.slice(1)] : q) })}>{kit.pictures.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}</select></label>)}</div></Part>}
+        <Part title="Look"><div className="grid grid-cols-2 gap-3"><Field label="Colour at the top"><select className={SELECT} value={c.tone} onChange={(e) => change({ tone: e.target.value })}>{Object.entries(kit.tones).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
+          <Field label="Layout"><select className={SELECT} value={c.layout} onChange={(e) => change({ layout: e.target.value })}>{Object.entries(kit.layouts).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field></div></Part>
         {c.sec.includes('creators') && <Part title="Creators" open><Creators use={(points) => change({ points })} /></Part>}
         {c.sec.includes('offer') && <Part title="Offer" open>
           {kit.offers.length ? <select className={SELECT} aria-label="Offer" value={c.offer_code} onChange={(e) => change({ offer_code: e.target.value })}><option value="">Pick an offer</option>{kit.offers.map((o) => <option key={o.id} value={o.code}>{o.name}, {o.code}</option>)}</select>
             : <Button size="sm" variant="outline" onClick={() => go('offers')}>Make an offer first</Button>}
         </Part>}
-        {(c.sec.includes('points') || c.sec.includes('stat')) && <Part title="Icons"><div className="grid gap-2">{c.points.map((p, i) => <label key={i} className="flex items-center gap-3 text-sm"><img src={`/email-icons/${p[0]}-green.png`} alt="" className="size-6" /><select className={SELECT} value={p[0]} onChange={(e) => change({ points: c.points.map((q, j) => j === i ? [e.target.value, q[1], q[2], q[3]] : q) })}>{kit.icons.map((k) => <option key={k} value={k}>{k.replace(/-/g, ' ')}</option>)}</select></label>)}</div></Part>}
+        {(c.sec.includes('points') || c.sec.includes('stat')) && <Part title="Icons"><div className="grid gap-2">{shown.points.map((p, i) => <label key={i} className="flex items-center gap-3 text-sm"><img src={`/email-icons/${p[0]}-green.png`} alt="" className="size-6" /><select className={SELECT} value={p[0]} onChange={(e) => change({ points: shown.points.map((q, j) => j === i ? [e.target.value, q[1], q[2], q[3]] : q) })}>{kit.icons.map((k) => <option key={k} value={k}>{k.replace(/-/g, ' ')}</option>)}</select></label>)}</div></Part>}
         <Part title="Sections">
           <ul className="grid gap-1.5">{c.sec.map((s, i) => <li key={s} className="flex items-center gap-1 rounded-xl bg-muted/60 py-1 pl-3 pr-1 text-sm"><span className="flex-1">{kit.sections[s]}</span>
             <IconBtn label={`Move ${kit.sections[s]} up`} disabled={!i} onClick={() => move(i, -1)}><ArrowUp /></IconBtn><IconBtn label={`Move ${kit.sections[s]} down`} disabled={i === c.sec.length - 1} onClick={() => move(i, 1)}><ArrowDown /></IconBtn>
@@ -165,10 +188,11 @@ function Editor({ kit, c, setC, meta, setMeta, go }: { kit: Kit; c: Content; set
           <div role="group" aria-label="Preview" className="flex rounded-full bg-muted p-1">{([['computer', 'Computer', Monitor], ['phone', 'Phone', Smartphone], ['inbox', 'Inbox', null]] as const).map(([k, l, I]) => <button key={k} type="button" aria-pressed={view === k} onClick={() => setView(k)} className={cn('flex h-9 items-center gap-2 rounded-full px-4 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', view === k && 'bg-background shadow-sm')}>{I && <I className="size-4" />}{l}</button>)}</div>
           <label className="ml-auto flex items-center gap-2 text-sm text-muted-foreground">See it as<select className={cn(SELECT, 'h-9 w-auto text-foreground')} value={brand} onChange={(e) => setBrand(e.target.value)}>{BRANDS.map((b) => <option key={b} value={b}>{b || 'No brand name'}</option>)}</select></label>
         </div>
-        <div ref={ref} className="min-h-96 overflow-hidden rounded-ds-2xl border bg-[#F6F5F1]">
+        {Object.keys(c.by || {}).length > 0 && <div className="mb-3"><Versions has={Object.keys(c.by)} on={seg} pick={setSeg} /></div>}
+        <div ref={ref} className="min-h-96 overflow-hidden rounded-ds-2xl border bg-[#ECEDE7]">
           {bad && <p className="p-6 text-sm text-[#12171C]">The preview did not load. Your email is safe. Change anything to try again.</p>}
           {!d && !bad && <Skeleton className="h-[600px] w-full" />}
-          {d && view !== 'inbox' && <EmailFrame html={d.html} width={wide} scale={scale} content={c} onWords={change} brand={brand} title="Your email. Click any words to change them" />}
+          {d && view !== 'inbox' && <EmailFrame html={d.html} width={wide} scale={scale} content={shown} onWords={change} brand={brand} title="Your email. Click any words to change them" />}
           {d && view === 'inbox' && <div className="p-5 text-[#12171C]"><div className="rounded-2xl bg-white p-5"><div className="flex items-center gap-4"><span className="grid size-11 place-items-center rounded-full bg-[#1D3E1F] font-semibold text-white">F</span><div className="min-w-0"><div className="flex items-baseline gap-3"><b>Following</b><span className="text-xs text-[#5C636B]">10:00</span></div><b className="block truncate text-[15px]">{d.subject}</b><span className="block truncate text-sm text-[#5C636B]">{d.preview}</span></div></div></div></div>}
         </div>
         {view !== 'inbox' && <p className="mt-2 text-sm text-muted-foreground">Click any words in the email to change them.</p>}
@@ -177,14 +201,17 @@ function Editor({ kit, c, setC, meta, setMeta, go }: { kit: Kit; c: Content; set
           <h2 className="text-lg font-semibold">Check and send</h2>
           {d && <Checks rows={d.checks} />}
           {meta.kind === 'funnel' || meta.kind === 'client' ? null : <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Send to" hint={group ? `${n(group.n)} marked Yes` : undefined}><select className={SELECT} value={meta.audience} onChange={(e) => setMeta({ ...meta, audience: e.target.value })}>{!group && <option value={meta.audience}>Opened the last one, did not click</option>}{kit.groups.map((g) => <option key={g.key} value={g.key}>{g.label} ({n(g.n)})</option>)}</select></Field>
+            <Field label="Send to" hint={chosen ? `${n(reach)} marked Yes` : undefined}><select className={SELECT} value={group} onChange={(e) => aim(e.target.value, segs)}>{!chosen && <option value={group}>Opened the last one, did not click</option>}{kit.groups.map((g) => <option key={g.key} value={g.key}>{g.label} ({n(g.n)})</option>)}</select></Field>
             <Field label="When" hint="Dubai time"><Input type="datetime-local" value={meta.send_at} onChange={(e) => setMeta({ ...meta, send_at: e.target.value })} /></Field>
+            {chosen && <fieldset className="grid gap-2 sm:col-span-2"><legend className="mb-2 text-sm font-medium">Industries</legend>
+              <div className="flex flex-wrap gap-1.5">{['', ...Object.keys(INDUSTRY)].map((k) => { const on = k ? segs.includes(k) : !segs.length; return <button key={k || 'all'} type="button" aria-pressed={on} onClick={() => aim(group, k ? (on ? segs.filter((s) => s !== k) : [...segs, k]) : [])}
+                className={cn('h-9 rounded-full border px-3.5 text-[13px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', on ? 'border-foreground bg-foreground text-background' : 'hover:bg-muted')}>{k ? `${INDUSTRY[k]} ${n(chosen.by[k] || 0)}` : 'All industries'}</button> })}</div></fieldset>}
             <label className="flex items-start gap-3 text-sm sm:col-span-2"><Checkbox checked={meta.ab} disabled={c.subjects.length < 2} onCheckedChange={(v: boolean | "indeterminate") => setMeta({ ...meta, ab: v === true })} className="mt-0.5" /><span><b className="font-medium">Test two subject lines</b><span className="block text-muted-foreground">20 people get each one. Everyone else gets the better one, four hours later.</span></span></label>
           </div>}
           <div className="flex flex-wrap gap-2">
             <Act busy={busy === 'send'} disabled={!!busy} onClick={() => keep(true)}>{meta.kind === 'funnel' ? 'Approve' : 'Approve and send'}</Act>
             <Act variant="outline" busy={busy === 'save'} disabled={!!busy} onClick={() => keep(false)}>Save for later</Act>
-            <Act variant="outline" busy={busy === 'test'} disabled={!!busy} onClick={async () => { const r = await act('test', () => api.test(c, brand)); if (r) toast.success(`Test sent to ${r.to}`) }}>Send me a test</Act>
+            <Act variant="outline" busy={busy === 'test'} disabled={!!busy} onClick={async () => { const r = await act('test', () => api.test(c, brand, seg)); if (r) toast.success(`Test sent to ${r.to}`) }}>Send me a test</Act>
           </div>
           <p className="text-sm text-muted-foreground">{meta.kind === 'funnel' ? 'It goes only when its funnel is on.' : 'You can take it back until it starts. With no time chosen, it waits until 10:00 tomorrow.'}</p>
         </section>

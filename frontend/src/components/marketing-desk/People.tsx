@@ -9,6 +9,7 @@ import { ReadState } from '@/components/console/surfaces'
 import { useConfirm } from '@/components/console/confirm'
 import { marketingApi as api, type Person, type People as Data } from '@/services/marketingApi'
 import { cn } from '@/lib/utils'
+import { INDUSTRY } from './Versions'
 import { Act, Chip, many, n, SELECT, useAct, useLoad } from './kit'
 
 const VIEWS = [['pending', 'To approve'], ['yes', 'On the list'], ['no', 'No'], ['unsubscribed', 'Stopped']] as const
@@ -17,15 +18,16 @@ const REL = { client: 'Managed client', deal: 'Biz dev is talking to', unsure: '
 export function People() {
   const [view, setView] = React.useState<string>('pending')
   const [src, setSrc] = React.useState('')
+  const [seg, setSeg] = React.useState('')
   const [typed, setTyped] = React.useState('')
   const [q, setQ] = React.useState('')
   const [off, setOff] = React.useState(0)
   const [adding, setAdding] = React.useState(false)
-  const { data: d, setData, failed, reload } = useLoad(() => api.people(view, src, q, off), [view, src, q, off])
+  const { data: d, setData, failed, reload } = useLoad(() => api.people(view, src, q, off, seg), [view, src, q, off, seg])
   const { busy, act } = useAct()
   const confirm = useConfirm()
   React.useEffect(() => { const t = setTimeout(() => { setQ(typed); setOff(0) }, 300); return () => clearTimeout(t) }, [typed])
-  const pickView = (v: string) => { setView(v); setSrc(''); setOff(0) }
+  const pickView = (v: string) => { setView(v); setSrc(''); setSeg(''); setOff(0) }
 
   const say = async (p: Person, state: 'yes' | 'no' | 'pending') => {
     // The row answers at once and goes back if the save fails.
@@ -53,6 +55,10 @@ export function People() {
           <Button variant="outline" className="h-9" aria-expanded={adding} onClick={() => setAdding(!adding)}>Add people</Button></div>
       </div>
       {adding && <Add done={() => { void reload() }} />}
+      {d && d.industries.length > 0 && <div role="group" aria-label="Industry" className="flex flex-wrap items-center gap-2">
+        {[{ key: '', label: 'All industries', yes: 0, pending: 0 }, ...d.industries].map((s) => <button key={s.key || 'all'} type="button" aria-pressed={seg === s.key} onClick={() => { setSeg(s.key); setOff(0) }}
+          className={cn('h-8 rounded-full border px-3 text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', seg === s.key ? 'border-foreground font-semibold' : 'text-muted-foreground hover:text-foreground')}>{s.label}{s.key && (view === 'yes' || view === 'pending') ? ` ${n(view === 'yes' ? s.yes : s.pending)}` : ''}</button>)}
+      </div>}
       {d && d.sources.length > 1 && <div className="flex flex-wrap items-center gap-2">
         {d.sources.map((s) => <button key={s.key} type="button" aria-pressed={src === s.key} onClick={() => { setSrc(src === s.key ? '' : s.key); setOff(0) }}
           className={cn('h-8 rounded-full border px-3 text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', src === s.key ? 'border-foreground font-semibold' : 'text-muted-foreground hover:text-foreground')}>{s.label} {n(s.n)}</button>)}
@@ -61,7 +67,7 @@ export function People() {
       <ReadState failed={failed} loading={!d && !failed} empty={!d?.people.length} what="the people" onRetry={reload}
         nothing={q ? 'Nobody matches that.' : view === 'pending' ? 'Everyone has an answer.' : 'Nobody here yet.'} skeleton={<Skeleton className="h-96 w-full rounded-ds-xl" />}>
         <ul className="overflow-hidden rounded-ds-2xl border bg-card">
-          {d?.people.map((p) => <One key={p.id} p={p} busy={busy === p.id} say={say} match={async (o) => { await act(p.id, () => api.match(p.id, o)); await reload() }} />)}
+          {d?.people.map((p) => <One key={p.id} p={p} busy={busy === p.id} say={say} industry={async (k) => { setData((x: Data | null) => x && ({ ...x, people: x.people.map((y) => y.id === p.id ? { ...y, segment: k } : y) })); await act(p.id, () => api.setIndustry([p.id], k)) }} match={async (o) => { await act(p.id, () => api.match(p.id, o)); await reload() }} />)}
         </ul>
         {d && d.total > 50 && <div className="flex items-center justify-between text-sm text-muted-foreground">
           <span>{n(off + 1)} to {n(Math.min(off + 50, d.total))} of {n(d.total)}</span>
@@ -71,13 +77,13 @@ export function People() {
   )
 }
 
-function One({ p, busy, say, match }: { p: Person; busy: boolean; say: (p: Person, s: 'yes' | 'no' | 'pending') => void; match: (o: 'allow' | null) => void }) {
+function One({ p, busy, say, match, industry }: { p: Person; busy: boolean; industry: (k: string) => void; say: (p: Person, s: 'yes' | 'no' | 'pending') => void; match: (o: 'allow' | null) => void }) {
   const line = [p.name, p.title, p.company ? p.email : null].filter(Boolean).join(', ')
   const rel = p.relation && p.relation !== 'account' ? (p.relation === 'client' ? REL.client : `${REL[p.relation]} ${p.relation_name ?? ''}`) : null
   return (
     <li className="grid gap-3 border-b p-4 last:border-0 sm:grid-cols-[minmax(0,1fr)_minmax(0,260px)_auto] sm:items-center">
       <div className="min-w-0"><b className="block truncate text-[15px] font-semibold">{p.company || p.name || p.email}</b><span className="block truncate text-sm text-muted-foreground">{line || p.email}</span></div>
-      <div className="flex min-w-0 flex-wrap items-center gap-1.5"><Chip>{p.source_label}</Chip>
+      <div className="flex min-w-0 flex-wrap items-center gap-1.5"><select aria-label={`Industry of ${p.company || p.email}`} value={p.segment || ''} onChange={(e) => industry(e.target.value)} className="h-7 max-w-full rounded-full bg-muted px-2.5 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{!p.segment && <option value="">Choose industry</option>}{Object.entries(INDUSTRY).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select><Chip>{p.source_label}</Chip>
         {rel && p.override !== 'allow' && <Chip tone="warn">{rel}</Chip>}
         {p.relation === 'unsure' && p.override !== 'allow' && <button type="button" onClick={() => match('allow')} className="text-xs font-medium underline underline-offset-2">Not the same</button>}
         {p.note && <span className="w-full truncate text-xs text-muted-foreground" title={p.note}>{p.note}</span>}
