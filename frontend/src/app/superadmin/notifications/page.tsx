@@ -227,7 +227,7 @@ function EventRow({
                       mode === 'digest' ? 'border-foreground/40 bg-muted/50' : 'hover:bg-muted/30'}`}>
               <span className="text-sm font-medium">Put it in the digest</span>
               <span className="mt-0.5 block text-xs text-muted-foreground">
-                One line at 08:30 and 17:30, with everything else
+                One line at 09:20, with everything else
               </span>
             </button>
           </div>
@@ -371,7 +371,7 @@ function DigestPanel() {
   return (
     <div className={`${CARD} flex flex-wrap items-center gap-ds-3 bg-[var(--tone-neutral-wash)] p-ds-3`}>
         <div className="min-w-0">
-          <div className="text-ds-label">Digest: 08:30 and 17:30, Dubai</div>
+          <div className="text-ds-label">Daily snapshot: 09:20, Dubai</div>
           <p className="mt-ds-1 text-ds-body text-muted-foreground">
             {previewFailed
               ? "We could not read what is queued. This is not a count of zero. Try again."

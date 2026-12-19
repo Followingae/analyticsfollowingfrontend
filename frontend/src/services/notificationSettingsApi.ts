@@ -86,7 +86,7 @@ class NotificationSettingsApiService {
     return (await res.json()).data
   }
 
-  /** Send the digest now instead of waiting for 08:30 or 17:30. */
+  /** Send the digest now instead of waiting for 09:20. */
   async sendDigestNow(body: { hours?: number; only_email?: string } = {}) {
     const res = await fetchWithAuth(
       `${API_CONFIG.BASE_URL}/api/v1/admin/notification-settings/digest/send`,
