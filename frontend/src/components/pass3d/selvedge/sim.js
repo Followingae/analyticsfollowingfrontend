@@ -95,6 +95,11 @@ export function createSim(settings, mode) {
         await loadFonts();
         const p = palette(S, sim.M);
         const out = paintCard(S.card || "fabric", S, p, sim.M);
+        // A frame drawn before the fonts arrive fixes these textures at the empty canvas size, and the
+        // real print is then refused: the card stays invisible. Start them again when the size changes.
+        for (const [t, next] of [[front, out.front], [back, out.back], [relief, out.relief], [reliefB, out.reliefBack || out.relief]])
+            if (t.image.width !== next.width || t.image.height !== next.height)
+                t.dispose();
         front.image = out.front;
         front.needsUpdate = true;
         back.image = out.back;
@@ -563,7 +568,7 @@ export function createSim(settings, mode) {
     }
     prepareReveal();
     applyUniforms();
-    repaint().then(() => { t0 = nowS(); last = nowS(); wake(); });
+    repaint().then(() => { t0 = nowS(); last = nowS(); wake(); window.dispatchEvent(new Event("pass-printed")); });
     function set(next, mode2) {
         const repaintKeys = ["name", "role", "selvedge", "label", "number", "stamp", "slubs", "card", "season"];
         const changed = repaintKeys.some((k) => next[k] !== S[k]) || Object.keys(next).some((k) => /^(cloth|glow|ink|edge|reverse|stamp|warp|pvc)/.test(k) && next[k] !== S[k]) || (mode2 && mode2 !== sim.M);

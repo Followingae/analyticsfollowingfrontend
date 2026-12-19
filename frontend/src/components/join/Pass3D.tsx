@@ -18,6 +18,12 @@ export interface PassInfo { name: string; brand: string; step: number; of: numbe
 
 export function Pass3D({ name, brand, step, of }: PassInfo) {
   const [show, setShow] = React.useState(false)
+  const [printed, setPrinted] = React.useState(false) // hidden until the card has its artwork
+  React.useEffect(() => {
+    const on = () => setPrinted(true)
+    window.addEventListener('pass-printed', on)
+    return () => window.removeEventListener('pass-printed', on)
+  }, [])
   // Typing redraws the card's print, so it waits for a short pause.
   const [print, setPrint] = React.useState({ name, brand })
   React.useEffect(() => {
@@ -32,7 +38,7 @@ export function Pass3D({ name, brand, step, of }: PassInfo) {
   const two = words.length > 1 ? `${words[0]}\n${words.slice(1).join(' ')}` : words[0]
   return (
     <Quiet>
-      <div className="absolute inset-0" aria-hidden="true">
+      <div className={`absolute inset-0 transition-opacity duration-500 ${printed ? 'opacity-100' : 'opacity-0'}`} aria-hidden="true">
         <EventPass name={two} role={print.brand ? `@${print.brand}` : 'Your brand'} season={String(new Date().getFullYear() + (new Date().getMonth() > 10 ? 1 : 0))}
           lanyardWord="FOLLOWING" label="Access" number={`${step} of ${of}`} stamp="FOLLOWING.AE" appearance="light" breeze={0.25} />
       </div>
