@@ -9,7 +9,8 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, ArrowRight, Check, Loader2, Smartphone } from 'lucide-react'
-import { Need } from '@/components/join/Need'
+import { Need, NeedPanel } from '@/components/join/Need'
+import { Walk } from '@/components/join/Walk'
 import { Line, Next, Shell, Title } from '@/components/join/Shell'
 import { useEnhancedAuth } from '@/contexts/EnhancedAuthContext'
 import { ssFont } from '@/components/ss/ui'
@@ -22,7 +23,7 @@ export const BOX = 'w-full rounded-[18px] border border-[var(--line)] bg-[var(--
 const BUDGETS = [['under_10', 'Under ⃃10,000'], ['10_30', '⃃10,000 to ⃃30,000'], ['30_100', '⃃30,000 to ⃃100,000'], ['over_100', 'Over ⃃100,000'], ['unsure', 'Not sure yet']] as const
 const APPS = [['App Store', 'https://apps.apple.com/app/id6784258123'], ['Google Play', 'https://play.google.com/store/apps/details?id=ae.following.creators']] as const
 
-type View = 'ask' | 'need' | 'campaign' | 'sent' | 'self' | 'run' | 'creator'
+type View = 'ask' | 'need' | 'tour' | 'plan' | 'campaign' | 'sent' | 'self' | 'run' | 'creator'
 export interface Picked { plan: string | null; interval: 'monthly' | 'annual' }
 const clean = (v: string) => v.trim().toLowerCase().replace(/^https?:\/\/(www\.)?instagram\.com\//, '').replace(/^@/, '').split(/[/?]/)[0]
 const valid = (h: string) => /^[a-z0-9._]{1,30}$/.test(h)
@@ -36,6 +37,7 @@ export function Start() {
   const [handle, setHandle] = React.useState('')
   const [err, setErr] = React.useState<string | null>(null)
   const [busy, setBusy] = React.useState<StartNeed | null>(null)
+  const [open, setOpen] = React.useState<StartNeed>('self')
   const [pick, setPick] = React.useState<Picked>({ plan: null, interval: 'monthly' })
 
   React.useEffect(() => {
@@ -47,9 +49,10 @@ export function Start() {
       // Sign-up already asked: their Instagram and what they need arrive in the address.
       const ig = clean(p.get('ig') || ''), need = p.get('need')
       if (valid(ig)) setHandle(ig)
-      if (need === 'campaign') setView('campaign')
+      if (need === 'campaign') { setOpen('campaign'); setView('plan') }
       else if (valid(ig) && (need === 'self' || p.get('plan'))) {
-        setView('self')
+        // A plan picked on the pricing page goes on to pay. Everybody else sees what they get first.
+        setView(p.get('plan') ? 'self' : 'tour')
         void ssApi.start.save({ need: 'self', instagram: ig }).then(() => qc.invalidateQueries({ queryKey: ['ss'] })).catch(() => setView('need'))
       } else if (valid(ig)) setView('need')
     }
@@ -66,10 +69,10 @@ export function Start() {
       await ssApi.start.save({ need, instagram: need === 'creator' ? undefined : h, ...extra })
       void qc.invalidateQueries({ queryKey: ['ss'] })
       setHandle(h)
-      setView(need === 'campaign' ? 'sent' : need)
+      setView(need === 'campaign' ? 'sent' : need === 'self' ? 'tour' : need)
     } catch (e) { setErr(say(e, 'That did not save. Please try again.')) } finally { setBusy(null) }
   }
-  const back = <button type="button" onClick={() => { setErr(null); setView('need') }} className="inline-flex w-fit items-center gap-2 text-[14px] font-semibold text-[var(--mute)] hover:text-[var(--ink)]"><ArrowLeft className="size-4" />Back</button>
+  const back = <button type="button" onClick={() => { setErr(null); setView(view === 'campaign' ? 'plan' : 'tour') }} className="inline-flex w-fit items-center gap-2 text-[14px] font-semibold text-[var(--mute)] hover:text-[var(--ink)]"><ArrowLeft className="size-4" />Back</button>
   const igField = (
     <label className="grid gap-2 text-[15px] font-semibold" htmlFor="ig">Your brand&apos;s Instagram
       <span className={cn(BOX, 'flex h-14 items-center', err && !valid(clean(handle)) && 'border-[#c23b2e]')}>
@@ -81,9 +84,14 @@ export function Start() {
   )
   const problem = err && <p role="alert" className="m-0 text-[14px] font-semibold text-[#c23b2e]">{err}</p>
 
+  const later = <Link href="/dashboard" onClick={() => sessionStorage.setItem('start-later', '1')} className="hover:text-[var(--ink)]">Look around first</Link>
+  if (view === 'tour' || view === 'plan') return (
+    <Walk key={view} route={view === 'tour' ? 'self' : 'campaign'} handle={clean(handle) || kept || ''} aside={later} onBack={() => setView('need')} onNext={() => setView(view === 'tour' ? 'self' : 'campaign')} />
+  )
+
   if (view === 'ask' || view === 'need') return (
-    <Shell view={view} step={view === 'ask' ? 1 : 2} of={3} pass={{ name: user?.full_name || '', brand: clean(handle) }} onBack={view === 'need' ? () => { setErr(null); setView('ask') } : undefined}
-      aside={<Link href="/dashboard" onClick={() => sessionStorage.setItem('start-later', '1')} className="hover:text-[var(--ink)]">Look around first</Link>}>
+    <Shell panel={view === 'need' ? <NeedPanel open={open} /> : undefined} view={view} step={view === 'ask' ? 1 : 2} of={3} pass={{ name: user?.full_name || '', brand: clean(handle) }} onBack={view === 'need' ? () => { setErr(null); setView('ask') } : undefined}
+      aside={later}>
       {view === 'ask' ? (
         <form noValidate onSubmit={(e) => { e.preventDefault(); const h = clean(handle); if (!valid(h)) return setErr('Use the name in your Instagram link, like yourbrand'); setHandle(h); setErr(null); setView('need') }}>
           <Title>What&apos;s your brand on Instagram?</Title>
@@ -92,7 +100,7 @@ export function Start() {
         </form>
       ) : <>
         <Title>What do you need?</Title>
-        <Need busy={busy} onPick={(n) => n === 'campaign' ? setView('campaign') : void choose(n)} />
+        <Need busy={busy} open={open} onOpen={setOpen} onPick={(n) => n === 'campaign' ? setView('plan') : void choose(n)} />
         {problem && <div className="mt-5">{problem}</div>}
       </>}
     </Shell>

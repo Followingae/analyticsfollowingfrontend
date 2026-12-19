@@ -8,7 +8,7 @@ import { ssFont } from '@/components/ss/ui'
 import { cn } from '@/lib/utils'
 import { Pass3D, type PassInfo } from './Pass3D'
 
-export function Shell({ pass, step, of, view, aside, onBack, children }: { pass: Pick<PassInfo, 'name' | 'brand'>; step: number; of: number; view: string; aside?: React.ReactNode; onBack?: () => void; children: React.ReactNode }) {
+export function Shell({ pass, step, of, view, aside, onBack, panel, children }: { pass: Pick<PassInfo, 'name' | 'brand'>; step: number; of: number; view: string; aside?: React.ReactNode; onBack?: () => void; panel?: React.ReactNode; children: React.ReactNode }) {
   const still = useReducedMotion()
   return (
     <div className={cn(ssFont.variable, 'ss grid min-h-[100dvh] overflow-x-clip !bg-[var(--bg)] lg:grid-cols-2')}>
@@ -35,7 +35,7 @@ export function Shell({ pass, step, of, view, aside, onBack, children }: { pass:
         </footer>
       </div>
       <aside className="relative hidden p-4 pl-0 lg:block">
-        <div className="sticky top-4 h-[calc(100dvh-2rem)] overflow-hidden rounded-[36px] bg-[#d7f25c]"><Pass3D {...pass} step={step} of={of} /></div>
+        <div className="sticky top-4 h-[calc(100dvh-2rem)] overflow-hidden rounded-[36px] bg-[#d7f25c]">{panel ?? <Pass3D {...pass} step={step} of={of} />}</div>
       </aside>
     </div>
   )

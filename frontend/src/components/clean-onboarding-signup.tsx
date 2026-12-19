@@ -11,7 +11,7 @@ import Link from 'next/link'
 import { Check, Eye, EyeOff, Loader2, Smartphone } from 'lucide-react'
 import { GoogleSignInButton, AuthDivider } from '@/components/google-sign-in-button'
 import { isGoogleSignInConfigured } from '@/lib/supabaseBrowserClient'
-import { Need } from '@/components/join/Need'
+import { Need, NeedPanel } from '@/components/join/Need'
 import { Line, Next, Shell, Title } from '@/components/join/Shell'
 import type { StartNeed } from '@/services/ssApi'
 import { cn } from '@/lib/utils'
@@ -104,6 +104,7 @@ function SignupForm() {
 
   const [step, setStep] = useState<Step>(steps[0])
   const [handle, setHandle] = useState('')
+  const [open, setOpen] = useState<StartNeed>('self')
   const [need, setNeed] = useState<StartNeed | null>(asked)
   const [email, setEmail] = useState('')
   const [name, setName] = useState('')
@@ -162,7 +163,7 @@ function SignupForm() {
   const link = problem?.actionHref && <Link href={problem.actionHref} className="mt-2 inline-block text-[15px] font-semibold underline underline-offset-4">{problem.actionLabel}</Link>
 
   return (
-    <Shell view={step} pass={{ name, brand: cleanHandle(handle) }} step={at + 1} of={steps.length}
+    <Shell panel={step === 'need' ? <NeedPanel open={open} /> : undefined} view={step} pass={{ name, brand: cleanHandle(handle) }} step={at + 1} of={steps.length}
       aside={<Link href="/auth/login" className="hover:text-[var(--ink)]">Sign in</Link>}
       onBack={step === 'creator' ? () => go('need') : at > 0 ? () => go(steps[at - 1]) : undefined}>
       {step === 'brand' && (
@@ -175,7 +176,7 @@ function SignupForm() {
 
       {step === 'need' && <>
         <Title>What do you need?</Title>
-        <Need onPick={(n) => { setNeed(n); if (n === 'creator') go('creator'); else forward() }} />
+        <Need open={open} onOpen={setOpen} onPick={(n) => { setNeed(n); if (n === 'creator') go('creator'); else forward() }} />
       </>}
 
       {step === 'email' && (

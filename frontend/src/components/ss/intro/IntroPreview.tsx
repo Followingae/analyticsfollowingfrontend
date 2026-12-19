@@ -158,7 +158,7 @@ function Account() {
           {BARS.map((h, i) => (
             <div key={i} className="flex flex-1 flex-col items-center gap-1">
               <div className={cn('w-full rounded-t-[6px] transition-[height] duration-700 ease-out motion-reduce:transition-none', i === BARS.length - 1 ? 'bg-[#d7f25c] ring-1 ring-inset ring-[#0d0f12]/10' : 'bg-[#e6edf5]')}
-                style={{ height: s > i ? `${h}%` : '4%' }} />
+                style={{ height: s > i ? `${h}px` : "4px" }} />
               <span className="text-[10px] font-semibold text-[#5b6068]">{['M', 'T', 'W', 'T', 'F', 'S', 'S'][(i + 4) % 7]}</span>
             </div>
           ))}
