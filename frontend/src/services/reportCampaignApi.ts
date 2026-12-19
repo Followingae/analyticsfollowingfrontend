@@ -36,7 +36,8 @@ export interface ReportPost {
   is_video: boolean
   /** Delivered free by us, outside the client's allocation. */
   complimentary?: boolean
-  likes: number
+  /** Null when the creator hides likes. */
+  likes: number | null
   comments: number
   engagement: number
   /** Video only. Null on an image — and null when the creator HIDES view counts, so the
@@ -69,7 +70,7 @@ export interface ReportCreator {
   avatar: string | null
   followers: number | null
   posts: number
-  likes: number
+  likes: number | null
   comments: number
   engagement: number
   plays: number

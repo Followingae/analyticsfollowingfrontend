@@ -240,7 +240,7 @@ export default function PublicCampaignReport() {
                         </div>
                       </td>
                       <td className="px-4 py-3 text-right tabular-nums">{c.posts}</td>
-                      <td className="px-4 py-3 text-right tabular-nums">{full(c.likes)}</td>
+                      <td className="px-4 py-3 text-right tabular-nums">{full(c.likes) ?? "—"}</td>
                       <td className="px-4 py-3 text-right tabular-nums">{full(c.comments)}</td>
                       <td className="px-4 py-3 text-right tabular-nums text-muted-foreground">
                         {c.plays ? full(c.plays) : "—"}
