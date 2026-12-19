@@ -13,7 +13,13 @@ export function CodeBox({ onCredits, done, back }: { onCredits?: () => void; don
   const [offer, setOffer] = React.useState<CheckoutOffer | null>(null)
   const [msg, setMsg] = React.useState<{ bad: boolean; text: string } | null>(null)
   const [busy, setBusy] = React.useState(false)
-  React.useEffect(() => setOffer(offerStore.get()), [])
+  React.useEffect(() => {
+    const kept = offerStore.get()
+    if (!kept) return
+    setOffer(kept)
+    // It may have been used or ended since it was typed.
+    ssApi.billing.offer(kept.code).then(setOffer).catch(() => { offerStore.set(null); setOffer(null) })
+  }, [])
 
   const use = async (e: React.FormEvent) => {
     e.preventDefault(); setBusy(true); setMsg(null)
