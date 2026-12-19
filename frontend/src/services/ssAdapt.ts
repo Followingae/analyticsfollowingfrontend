@@ -16,7 +16,7 @@ const lines = (s: unknown): string[] => String(s || '').split('\n').map((x) => x
 const num = (v: unknown): number | null => (v == null || v === '' || Number.isNaN(Number(v)) ? null : Number(v))
 
 /* Plan allowances (plan_pricing.PLAN_METADATA), used only to size the sidebar meter. */
-const PLAN_CREDITS: Record<string, number> = { free: 125, starter: 400, growth: 1200, pro: 3000, standard: 8750, premium: 25000, managed: 25000 }
+const PLAN_CREDITS: Record<string, number> = { free: 0, starter: 1000, growth: 2800, pro: 7000, managed: 0 }
 
 export function ssModule(m: A): SsModule {
   return {
@@ -33,6 +33,7 @@ export function overview(d: A): SsOverview {
     checklist: { instagram_connected: !!d.checklist?.connected, first_report: !!d.checklist?.first_report, module_tried: !!d.checklist?.tried_module },
     modules: (d.modules || []).map(ssModule),
     account: { handle: d.account?.handle ?? null, state: d.account?.state ?? null },
+    needs_plan: !!d.needs_plan,
     upsell: d.upsell ?? null,
     start: d.start ?? null,
   }
@@ -245,5 +246,6 @@ export function billing(s: A, ledger: A): SsBilling {
     payment_method: pm ? { brand: String(pm.brand || 'Card').replace(/^\w/, (c: string) => c.toUpperCase()), last4: pm.last4,
       exp: pm.exp_month ? `${String(pm.exp_month).padStart(2, '0')}/${String(pm.exp_year).slice(-2)}` : '' } : null,
     can_manage_card: !!s.has_stripe_customer,
+    needs_plan: !!s.needs_plan,
   }
 }

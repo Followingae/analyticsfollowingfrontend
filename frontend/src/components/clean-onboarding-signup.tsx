@@ -1,18 +1,19 @@
 'use client'
 
 /**
- * Sign up: Google, or three fields. The account starts with no credits and lands on /start,
- * which asks for the brand's Instagram and what they need. No limit or price is printed here.
+ * Sign up, one question at a time: the brand's Instagram, what they need, email (or Google), name, password.
+ * The answers print on the pass beside it and ride along to /start, so nothing is asked twice.
  */
 
-import { Suspense, useEffect, useMemo, useState } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { Suspense, useMemo, useState } from 'react'
+import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
-import { useTheme } from 'next-themes'
-import { AlertCircle, Check, Eye, EyeOff, Loader2 } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { AnimatedInput } from '@/components/ui/animated-input'
+import { Check, Eye, EyeOff, Loader2, Smartphone } from 'lucide-react'
 import { GoogleSignInButton, AuthDivider } from '@/components/google-sign-in-button'
+import { isGoogleSignInConfigured } from '@/lib/supabaseBrowserClient'
+import { Need } from '@/components/join/Need'
+import { Line, Next, Shell, Title } from '@/components/join/Shell'
+import type { StartNeed } from '@/services/ssApi'
 import { cn } from '@/lib/utils'
 import { ENDPOINTS, API_CONFIG } from '@/config/api'
 
@@ -89,286 +90,131 @@ function safeNext(raw: string | null): string | null {
   return raw
 }
 
+const APPS = [['App Store', 'https://apps.apple.com/app/id6784258123'], ['Google Play', 'https://play.google.com/store/apps/details?id=ae.following.creators']] as const
+const cleanHandle = (v: string) => v.trim().toLowerCase().replace(/^https?:\/\/(www\.)?instagram\.com\//, '').replace(/^@/, '').split(/[/?]/)[0]
+
+type Step = 'brand' | 'need' | 'email' | 'name' | 'password' | 'creator'
+
 function SignupForm() {
-  const router = useRouter()
-  const searchParams = useSearchParams()
-  const { resolvedTheme } = useTheme()
-  const [mounted, setMounted] = useState(false)
+  const params = useSearchParams()
+  const nextPath = safeNext(params.get('next'))
+  const asked = params.get('plan') ? 'self' : params.get('need') === 'campaign' ? 'campaign' : null
+  // An invite or a deep link already knows where it is going, so it only needs the account.
+  const steps = useMemo<Step[]>(() => nextPath ? ['email', 'name', 'password'] : asked ? ['brand', 'email', 'name', 'password'] : ['brand', 'need', 'email', 'name', 'password'], [nextPath, asked])
 
-  const [fullName, setFullName] = useState('')
+  const [step, setStep] = useState<Step>(steps[0])
+  const [handle, setHandle] = useState('')
+  const [need, setNeed] = useState<StartNeed | null>(asked)
   const [email, setEmail] = useState('')
+  const [name, setName] = useState('')
   const [password, setPassword] = useState('')
-  const [showPassword, setShowPassword] = useState(false)
-  const [passwordTouched, setPasswordTouched] = useState(false)
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
-  const [error, setError] = useState<AuthError | null>(null)
-  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [show, setShow] = useState(false)
+  const [problem, setProblem] = useState<AuthError | null>(null)
+  const [busy, setBusy] = useState(false)
 
-  useEffect(() => setMounted(true), [])
+  const at = Math.max(0, steps.indexOf(step))
+  const go = (s: Step) => { setProblem(null); setStep(s) }
+  const forward = () => go(steps[at + 1])
 
-  // What they picked on the price page rides along to /start.
-  const nextPath = safeNext(searchParams.get('next'))
   const destination = useMemo(() => {
     if (nextPath) return nextPath
     const keep = new URLSearchParams()
-    for (const k of ['plan', 'interval', 'topup', 'need']) { const v = searchParams.get(k); if (v) keep.set(k, v) }
+    for (const k of ['plan', 'interval']) { const v = params.get(k); if (v) keep.set(k, v) }
+    if (need) keep.set('need', need)
+    if (handle) keep.set('ig', cleanHandle(handle))
     const q = keep.toString()
     return q ? `/start?${q}` : '/start'
-  }, [nextPath, searchParams])
+  }, [nextPath, params, need, handle])
 
-  const passwordProblems = failedPasswordRules(password)
-
-  const validate = (): boolean => {
-    const next: Record<string, string> = {}
-    if (!fullName.trim()) next.fullName = 'Please tell us your name'
-    if (!email.trim()) next.email = 'Please enter your email'
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) next.email = 'That does not look like an email address'
-    if (!password) next.password = 'Please choose a password'
-    else if (passwordProblems.length > 0) next.password = passwordProblems[0].label
-    setFieldErrors(next)
-    return Object.keys(next).length === 0
+  const submit = (check: () => string | null, then: () => void) => (e: React.FormEvent) => {
+    e.preventDefault()
+    const bad = check()
+    if (bad) setProblem({ message: bad }); else then()
   }
 
-  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    setError(null)
-    if (!validate()) return
-
-    setIsSubmitting(true)
+  const create = async () => {
+    setProblem(null); setBusy(true)
     try {
-      const response = await fetch(
-        `${API_CONFIG.BASE_URL}${ENDPOINTS.billing.freeTierRegistration}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            email: email.trim(),
-            password,
-            full_name: fullName.trim(),
-            timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
-            language: 'en',
-          }),
-        }
-      )
-
+      const response = await fetch(`${API_CONFIG.BASE_URL}${ENDPOINTS.billing.freeTierRegistration}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.trim(), password, full_name: name.trim(), timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC', language: 'en' }),
+      })
       const data = await response.json().catch(() => ({}))
       if (!response.ok) throw new Error(data?.detail || data?.message || '')
 
-      // Sign in through the normal login path rather than hand-writing tokens.
-      // The registration response does not always carry a usable token (the
-      // endpoint falls back to a token-less payload when Supabase is slow), and
-      // a half-written session lands the person on a dashboard that bounces them
-      // straight back out. One extra request buys a session the whole app agrees
-      // exists.
+      // Sign in through the normal login path rather than hand-writing tokens: the registration
+      // response does not always carry a usable one, and a half-written session bounces people out.
       const { authService } = await import('@/services/authService')
       const signedIn = await authService.login({ email: email.trim(), password })
-
       if (!signedIn.success) {
-        // The registration endpoint answers 200 even when it could not finish
-        // (it catches its own errors), and the commonest reason is an email that
-        // already has an account. One sentence that is true either way, and a way
-        // out of both.
-        setError({
-          message:
-            'We could not sign you in. If you already have an account with that email, sign in with the password you set then.',
-          actionHref: '/auth/login',
-          actionLabel: 'Go to sign in',
-        })
-        setIsSubmitting(false)
+        setProblem({ message: 'We could not sign you in. If you already have an account with that email, sign in with the password you set then.', actionHref: '/auth/login', actionLabel: 'Go to sign in' })
+        setBusy(false)
         return
       }
-
-      // A hard navigation: the auth contexts read the stored session on mount, so
-      // a fresh document load is what puts the app in the signed-in state.
+      // A hard navigation: the auth contexts read the stored session on mount.
       window.location.assign(destination)
-    } catch (err) {
-      setError(readableSignupError(err))
-      setIsSubmitting(false)
-    }
+    } catch (err) { setProblem(readableSignupError(err)); setBusy(false) }
   }
 
-  const logoSrc =
-    mounted && resolvedTheme === 'dark' ? '/Following Logo Dark Mode.svg' : '/followinglogo.svg'
+  const clear = () => setProblem(null)
+  const missing = failedPasswordRules(password)
+  const link = problem?.actionHref && <Link href={problem.actionHref} className="mt-2 inline-block text-[15px] font-semibold underline underline-offset-4">{problem.actionLabel}</Link>
 
   return (
-    <div className="min-h-[100dvh] bg-background grid lg:grid-cols-[1fr_26rem]">
-      {/* ── The ask ─────────────────────────────────────────────────────── */}
-      <div className="flex flex-col px-6 py-10 sm:px-10 lg:px-16">
-        <img src={logoSrc} alt="Following" className="h-5 w-auto opacity-80" />
+    <Shell view={step} pass={{ name, brand: cleanHandle(handle) }} step={at + 1} of={steps.length}
+      aside={<Link href="/auth/login" className="hover:text-[var(--ink)]">Sign in</Link>}
+      onBack={step === 'creator' ? () => go('need') : at > 0 ? () => go(steps[at - 1]) : undefined}>
+      {step === 'brand' && (
+        <form method="post" noValidate onSubmit={submit(() => /^[a-z0-9._]{1,30}$/.test(cleanHandle(handle)) ? null : 'Use the name in your Instagram link, like yourbrand', () => { setHandle(cleanHandle(handle)); forward() })}>
+          <Title>What&apos;s your brand on Instagram?</Title>
+          <Line id="ig" label="Your brand's Instagram" prefix="@" autoFocus value={handle} onChange={(e) => { setHandle(e.target.value.replace(/^@/, '')); clear() }}
+            placeholder="yourbrand" autoCapitalize="off" autoCorrect="off" spellCheck={false} error={problem?.message} />
+          <Next />
+        </form>)}
 
-        <div className="flex flex-1 items-center justify-center py-12">
-          <div className="w-full max-w-sm">
-            <h1 className="text-3xl font-semibold tracking-tight">Create your account</h1>
-            <p className="mt-3 text-sm text-muted-foreground">
-              No card needed to open an account.
-            </p>
+      {step === 'need' && <>
+        <Title>What do you need?</Title>
+        <Need onPick={(n) => { setNeed(n); if (n === 'creator') go('creator'); else forward() }} />
+      </>}
 
-            <div className="mt-8">
-              <GoogleSignInButton
-                label="Sign up with Google"
-                next={destination}
-                disabled={isSubmitting}
-                onError={(message) => setError({ message })}
-                className="rounded-lg"
-              />
-            </div>
+      {step === 'email' && (
+        <form method="post" noValidate onSubmit={submit(() => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ? null : 'Check the email address', forward)}>
+          <Title>Where do we reach you?</Title>
+          <Line id="email" type="email" label="Work email" autoFocus value={email} onChange={(e) => { setEmail(e.target.value); clear() }} placeholder="you@company.com" autoComplete="email" error={problem?.message} />
+          <Next />
+          {isGoogleSignInConfigured() && <AuthDivider label="or" className="my-8 max-w-[360px]" />}
+          <GoogleSignInButton label="Continue with Google" next={destination} onError={(message) => setProblem({ message })} className="!h-14 max-w-[360px] !rounded-full !text-[15px]" />
+        </form>)}
 
-            <AuthDivider label="or" className="my-6" />
+      {step === 'name' && (
+        <form method="post" noValidate onSubmit={submit(() => name.trim() ? null : 'Tell us your name', forward)}>
+          <Title>And your name?</Title>
+          <Line id="fullName" label="Your name" autoFocus value={name} onChange={(e) => { setName(e.target.value); clear() }} placeholder="Jamie Rivera" autoComplete="name" error={problem?.message} />
+          <Next />
+        </form>)}
 
-            <form onSubmit={handleSubmit} noValidate className="space-y-5">
-              <AnimatedInput
-                id="fullName"
-                type="text"
-                label="Your name"
-                placeholder="Jamie Rivera"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                autoComplete="name"
-                error={fieldErrors.fullName}
-                disabled={isSubmitting}
-                required
-              />
-
-              <AnimatedInput
-                id="email"
-                type="email"
-                label="Work email"
-                placeholder="you@company.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                autoComplete="email"
-                error={fieldErrors.email}
-                disabled={isSubmitting}
-                required
-              />
-
-              <div>
-                <div className="relative">
-                  <AnimatedInput
-                    id="password"
-                    type={showPassword ? 'text' : 'password'}
-                    label="Password"
-                    placeholder="At least 8 characters"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    onFocus={() => setPasswordTouched(true)}
-                    autoComplete="new-password"
-                    error={fieldErrors.password}
-                    disabled={isSubmitting}
-                    className="pr-11"
-                    required
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((v) => !v)}
-                    className="absolute right-3 top-8 p-1 text-muted-foreground transition-colors duration-150 hover:text-foreground"
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  >
-                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </button>
-                </div>
-
-                {/* Only once they have started. A checklist of five red crosses
-                    on an empty field reads as a telling-off. */}
-                {passwordTouched && passwordProblems.length > 0 && (
-                  <ul className="mt-3 space-y-1">
-                    {PASSWORD_RULES.map((rule) => {
-                      const met = rule.test(password)
-                      return (
-                        <li
-                          key={rule.id}
-                          className={cn(
-                            'flex items-center gap-2 text-xs',
-                            met ? 'text-foreground' : 'text-muted-foreground'
-                          )}
-                        >
-                          <Check
-                            className={cn('h-3 w-3 shrink-0', met ? 'opacity-100' : 'opacity-25')}
-                          />
-                          {rule.label}
-                        </li>
-                      )
-                    })}
-                  </ul>
-                )}
-              </div>
-
-              {error && (
-                <div
-                  role="alert"
-                  className="flex items-start gap-2.5 rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm"
-                >
-                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
-                  <div className="space-y-1">
-                    <p className="text-foreground">{error.message}</p>
-                    {error.actionHref && (
-                      <Link
-                        href={error.actionHref}
-                        className="inline-block font-medium underline underline-offset-2"
-                      >
-                        {error.actionLabel}
-                      </Link>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              <Button type="submit" disabled={isSubmitting} className="min-h-[44px] w-full">
-                {isSubmitting ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Creating your account
-                  </>
-                ) : (
-                  'Create account'
-                )}
-              </Button>
-            </form>
-
-            <p className="mt-6 text-sm text-muted-foreground">
-              Already have an account?{' '}
-              <Link href="/auth/login" className="text-foreground underline underline-offset-2">
-                Sign in
-              </Link>
-            </p>
-
-            {/* No link here on purpose: there is no /terms or /privacy route in
-                this app yet, and a link to a 404 is worse than plain text. Turn
-                these into links the day those pages exist. */}
-            <p className="mt-8 text-xs leading-relaxed text-muted-foreground">
-              By creating an account you agree to our terms of service and privacy policy.
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* ── The value, beside the ask rather than behind it ──────────────── */}
-      <aside className="hidden border-l border-border bg-muted/20 px-12 py-16 lg:flex lg:flex-col lg:justify-center">
-        <div className="max-w-xs space-y-10">
-          <div>
-            <p className="text-2xl font-semibold leading-tight tracking-tight">
-              Two questions, then you start
-            </p>
-          </div>
-
-          <ul className="space-y-4 text-sm">
-            <ValueLine>Send a brief and our team runs the campaign</ValueLine>
-            <ValueLine>Or start with a report on your own Instagram</ValueLine>
-            <ValueLine>Find creators who fit, with their real numbers</ValueLine>
-            <ValueLine>Ask for prices when you have a shortlist</ValueLine>
+      {step === 'password' && (
+        <form method="post" noValidate onSubmit={submit(() => missing.length ? `Add ${missing[0].label.charAt(0).toLowerCase()}${missing[0].label.slice(1)}` : null, () => void create())}>
+          <Title>Choose a password</Title>
+          <input type="email" name="username" autoComplete="username" value={email} readOnly hidden />
+          <Line id="password" label="Password" type={show ? 'text' : 'password'} autoFocus value={password} onChange={(e) => { setPassword(e.target.value); clear() }} placeholder="Password" autoComplete="new-password" disabled={busy} error={problem?.message}
+            end={<button type="button" onClick={() => setShow((v) => !v)} aria-label={show ? 'Hide password' : 'Show password'} className="grid size-11 shrink-0 place-items-center rounded-full text-[var(--mute)] hover:text-[var(--ink)]">{show ? <EyeOff className="size-5" /> : <Eye className="size-5" />}</button>} />
+          {link}
+          <ul className="m-0 mt-6 flex list-none flex-wrap gap-2 p-0">
+            {PASSWORD_RULES.map((r) => { const met = r.test(password); return (
+              <li key={r.id} className={cn('inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-semibold transition-colors duration-200', met ? 'border-[#d7f25c] bg-[#d7f25c] text-[#111]' : 'border-[var(--line)] text-[var(--mute)]')}>{met && <Check className="size-3.5" strokeWidth={3} />}{r.label}</li>) })}
           </ul>
-        </div>
-      </aside>
-    </div>
-  )
-}
+          <Next busy={busy}>{busy ? 'Creating your account' : 'Create account'}</Next>
+          <p className="m-0 mt-6 text-[13px] text-[var(--mute)]">By continuing you agree to our terms and privacy policy.</p>
+        </form>)}
 
-function ValueLine({ children }: { children: React.ReactNode }) {
-  return (
-    <li className="flex items-start gap-3">
-      <Check className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-      <span>{children}</span>
-    </li>
+      {step === 'creator' && <>
+        <span className="mb-7 grid size-16 place-items-center rounded-full bg-[#d7f25c] text-[#111]"><Smartphone className="size-7" strokeWidth={1.8} /></span>
+        <Title>Your work is in the creator app</Title>
+        <div className="mt-9 flex flex-wrap gap-3">{APPS.map(([l, u]) => <a key={l} href={u} target="_blank" rel="noopener noreferrer" className="inline-flex h-14 items-center rounded-full bg-[var(--ink)] px-7 text-[16px] font-semibold text-[var(--bg)]">{l}</a>)}</div>
+      </>}
+    </Shell>
   )
 }
 

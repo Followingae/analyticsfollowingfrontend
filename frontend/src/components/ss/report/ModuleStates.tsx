@@ -72,7 +72,7 @@ export function CompetitorsReview({ state }: { state: string }) {
 
 export function MentionsReview({ state }: { state: string }) {
   switch (state) {
-    case 'no_mentions': return <EmptyState icon="heart" title="No mentions yet" line="We check every week for posts that tag you. The first ones show here, with what they would have cost." />
+    case 'no_mentions': return <EmptyState icon="heart" title="No mentions yet" line="We check Instagram for posts that tag you. The first ones show here, with what they would have cost." />
  case 'building': return <Building title="Reading posts that tag you" faces={FX_MENTIONS.fans.map((f) => f.avatar_url)} steps={['Reading tagged posts', 'Reading each creator', 'Estimating what each post was worth']} />
     case 'failed': return <ErrorState title="We could not read your mentions" error={new Error('Nothing was charged. Try again in a minute.')} onRetry={() => undefined} />
     case 'out_of_credits': return <CreditsShort error={credits()} />

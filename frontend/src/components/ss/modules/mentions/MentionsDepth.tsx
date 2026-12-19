@@ -36,7 +36,7 @@ export function MentionsDepth() {
   const [filter, setFilter] = React.useState<WallFilter>({})
   const ov = useQuery({ queryKey: ['ss', 'v2', 'mentions', 'overview', range], queryFn: () => mentionsApi.overview(range), staleTime: 60_000, placeholderData: (p) => p })
   if (ov.isError) return <ErrorState error={ov.error} onRetry={() => ov.refetch()} />
-  if (ov.data && ov.data.coverage.mentions === 0) return <EmptyState icon="heart" title="No mentions yet" line="We check every week for posts that tag you." />
+  if (ov.data && ov.data.coverage.mentions === 0) return <EmptyState icon="heart" title="No mentions yet" line="We check Instagram for posts that tag you." />
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
       <div className="flex flex-wrap items-center justify-end gap-2">

@@ -101,7 +101,7 @@ export const SignInPage: React.FC<SignInPageProps> = ({
 
             <AuthDivider label="or sign in with email" className="animate-element animate-delay-300" />
 
-            <form className="space-y-5" onSubmit={onSignIn}>
+            <form method="post" className="space-y-5" onSubmit={onSignIn}>
               <div className="animate-element animate-delay-300">
                 <label htmlFor="signin-email" className="text-sm font-medium text-muted-foreground mb-1.5 block">
                   Email Address <span className="text-red-500">*</span>

@@ -29,14 +29,14 @@ const COPY: Record<ModuleKey, Copy> = {
             'You get three plain findings, your best hour and day, and the format that works for you.'],
   },
   mentions: {
-    headline: 'See every creator who posted about you for free.',
-    lines: ['Each week we catch the posts that tag you, from creators you never paid.',
+    headline: 'See every creator who posted about you.',
+    lines: ['We catch the posts that tag you, from creators you never paid.',
             'You see what those posts would have cost, and can ask to reuse one or invite the creator back.'],
   },
   competitors: {
     headline: 'Know who is fighting for your audience.',
     lines: ['We suggest your rivals and you confirm three to eight.',
-            'Every week you see your share of voice, and which creators post for them and how often.'],
+            'You see your share of voice, and which creators post for them and how often.'],
   },
   planner: {
     headline: 'A month of posts, drafted from what works for you.',
@@ -46,7 +46,7 @@ const COPY: Record<ModuleKey, Copy> = {
   match: {
     headline: 'The right creators for your goal, with the reasons.',
     lines: ['Tell us the goal, the budget and where. We rank active creators in our database by fit.',
-            'Ask for prices and our team replies within a day, free.'],
+            'Ask for prices and our team replies within a day.'],
   },
   briefs: {
     headline: 'A campaign brief, written for you.',

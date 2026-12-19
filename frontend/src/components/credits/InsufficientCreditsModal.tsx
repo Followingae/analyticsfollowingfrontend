@@ -1,6 +1,6 @@
 "use client"
 
-/** Short of credits in the middle of a task: pick a top-up and pay, without leaving for Billing first. */
+/** Short of credits in the middle of a task: pick a top-up (or, without a plan, a plan) and pay, without leaving for Billing first. */
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
@@ -11,6 +11,8 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { formatCredits } from "@/utils/creditUtils"
 import { ssApi } from "@/services/ssApi"
 import { fetchPrices, money } from "@/services/pricesApi"
+import { PLANS_URL, useNeedsPlan } from "@/hooks/useNeedsPlan"
+import { PlanPicker } from "@/components/plans/PlanPicker"
 
 interface InsufficientCreditsModalProps {
   isOpen: boolean
@@ -26,6 +28,7 @@ export function InsufficientCreditsModal({
   isOpen, onClose, creditsRequired = 0, creditsAvailable = 0, creditsNeeded = 0, actionName = "this", message,
 }: InsufficientCreditsModalProps) {
   const router = useRouter()
+  const noPlan = useNeedsPlan()
   const prices = useQuery({ queryKey: ["prices"], queryFn: fetchPrices, staleTime: 300_000, enabled: isOpen })
   const [buying, setBuying] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -41,7 +44,7 @@ export function InsufficientCreditsModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className={noPlan ? "sm:max-w-4xl" : "sm:max-w-lg"}>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2.5">
             <Zap className="h-5 w-5 text-primary" />
@@ -52,7 +55,7 @@ export function InsufficientCreditsModal({
           </DialogDescription>
         </DialogHeader>
 
-        {prices.isError ? (
+        {noPlan ? <PlanPicker title={<p className="m-0 text-sm text-muted-foreground">Credits come with a plan.</p>} /> : prices.isError ? (
           <div className="rounded-xl border p-4 text-sm">The top-ups did not load.
             <Button className="mt-3 block" variant="outline" onClick={() => void prices.refetch()}>Try again</Button></div>
         ) : !prices.data ? (
@@ -74,7 +77,7 @@ export function InsufficientCreditsModal({
 
         <div className="flex justify-end gap-2 border-t pt-4">
           <Button variant="ghost" size="sm" onClick={onClose}>Not now</Button>
-          <Button variant="outline" size="sm" onClick={() => go("/billing")}>See plans</Button>
+          <Button variant="outline" size="sm" onClick={() => go(PLANS_URL)}>See plans</Button>
         </div>
       </DialogContent>
     </Dialog>

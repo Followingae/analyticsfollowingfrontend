@@ -18,7 +18,7 @@ import {
   type Deliverable, type PricingLine, type SelectedCreator, type SelectionSource, type Usage,
 } from '@/services/ssSelection'
 import { ActionButton, HoldToConfirm, PaperEnvelope, Segmented, ToggleSave, ssToast } from '../mf'
-import { Avatar, ssFont, useReadOnly } from '../ui'
+import { Avatar, ssFont, useOverview, useReadOnly } from '../ui'
 import { fmtNum } from '../depth/charts'
 
 const DELIVERABLES: { key: Deliverable; label: string }[] = [{ key: 'reel', label: 'Reels' }, { key: 'story', label: 'Stories' }, { key: 'post', label: 'Posts' }, { key: 'carousel', label: 'Carousels' }]
@@ -84,6 +84,7 @@ export function SelectionTray() {
 type Line = Required<Pick<PricingLine, 'profile_id' | 'deliverables'>> & { month: string; usage_rights: Usage; notes: string }
 
 function PricingSheet({ open, onClose, items }: { open: boolean; onClose: () => void; items: SelectedCreator[] }) {
+  const managed = useOverview().data?.plan.key === 'managed'
   const router = useRouter()
   const qc = useQueryClient()
   const [lines, setLines] = React.useState<Record<string, Line>>({})
@@ -114,7 +115,7 @@ function PricingSheet({ open, onClose, items }: { open: boolean; onClose: () => 
             <header className="flex items-start justify-between gap-3">
               <div className="grid gap-1">
                 <SheetTitle className="disp text-[26px] font-extrabold leading-tight">{sent ? 'Sent to Following' : `Get pricing for ${items.length || 'your'} creator${items.length === 1 ? '' : 's'}`}</SheetTitle>
-                <SheetDescription className="text-[14px] text-[var(--mute)]">{sent ? `Your quote by ${sent.by}. Free; no credits used.` : 'Tell us what you need from each. Our team checks availability and sends one quote.'}</SheetDescription>
+                <SheetDescription className="text-[14px] text-[var(--mute)]">{sent ? `Your quote by ${sent.by}.` : 'Tell us what you need from each. Our team checks availability and sends one quote.'}</SheetDescription>
               </div>
               <button type="button" aria-label="Close" onClick={close} className="grid size-9 shrink-0 place-items-center rounded-full bg-[var(--stage)]"><X className="size-4" /></button>
             </header>
@@ -177,7 +178,7 @@ function PricingSheet({ open, onClose, items }: { open: boolean; onClose: () => 
                   <textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} maxLength={2000} placeholder="Launch on 15 January; Arabic and English captions"
                     className="rounded-2xl border border-[var(--line)] bg-[var(--bg)] px-4 py-3 text-[14px] outline-none focus:border-[var(--ink)]" /></label>
                 <footer className="sticky bottom-0 -mx-5 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--line)] bg-[var(--bg)] px-5 py-4 sm:-mx-7 sm:px-7">
-                  <span className="text-[13px] text-[var(--mute)]"><b className="text-[var(--ink)]">{items.length} creators, {count} pieces of content.</b> Free; quote within 24 hours.</span>
+                  <span className="text-[13px] text-[var(--mute)]"><b className="text-[var(--ink)]">{items.length} creators, {count} pieces of content.</b> {managed ? '' : '10 credits. '}Quote within 24 hours.</span>
                   <HoldToConfirm label="Hold to send" doneLabel="Sent" undoSeconds={0} onConfirm={() => { send().catch(() => ssToast('Could not send. Try again.')) }} />
                 </footer>
               </>

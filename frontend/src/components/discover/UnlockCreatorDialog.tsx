@@ -127,7 +127,7 @@ export function UnlockCreatorDialog({
         message.includes("402")
       ) {
         toast.error("Not enough credits", {
-          description: `An unlock costs ${UNLOCK_COST} credits. Top up to continue.`,
+          description: `An unlock costs ${UNLOCK_COST} credits. Open Billing to add more.`,
         })
       } else {
         toast.error(`Could not unlock @${handle}`, {

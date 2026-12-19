@@ -114,7 +114,7 @@ export function AuthGuard({
       else if (requirePremium) {
         hasPermission = userRole === 'brand_premium' || userRole === 'brand_enterprise' || userRole === 'super_admin' || userRole === 'admin'
         if (!hasPermission) {
-          redirectPath = '/pricing'
+          redirectPath = '/billing?view=plans'
         }
       }
       // Check specific role requirement

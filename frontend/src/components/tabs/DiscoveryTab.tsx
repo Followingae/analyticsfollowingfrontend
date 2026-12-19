@@ -220,7 +220,7 @@ export default function DiscoveryTab() {
         router.push(`/creator-analytics/${profile.username}`)
       } else {
         if (result.error?.includes('credits') || result.error?.includes('insufficient')) {
-          toast.error('Insufficient credits. Please top up your account to unlock this profile.')
+          toast.error('You need more credits to unlock this profile. Open Billing to add them.')
         } else if (result.error?.includes('already unlocked')) {
           toast.error('Profile is already unlocked. Redirecting to analytics...')
           addProcessingToast(profile.username)

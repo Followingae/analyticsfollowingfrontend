@@ -16,7 +16,7 @@ import { ICON, PRICE } from '@/components/brand/HomeIntel'
 import { ssFont } from '@/components/ss/ui'
 import '@/components/ss/ss.css'
 
-const aed = (cents: number) => `⃃${Math.round(cents / 100).toLocaleString()}`
+const aed = (cents: number) => `⃃ ${Math.round(cents / 100).toLocaleString()}`
 const CARD = 'rounded-[28px] border border-[var(--line)] bg-[var(--bg)]'
 const KEYS: ModuleKey[] = ['account', 'mentions', 'competitors', 'planner', 'match', 'briefs']
 const SEATS: Record<string, number> = { starter: 2, growth: 5, pro: 10 }
@@ -35,9 +35,9 @@ export function SubscriptionsPage({ managed, backHref }: { managed: boolean; bac
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="disp m-0 text-[36px] font-bold tracking-[-.03em]">Plans</h1>
-          <p className="m-0 mt-1 text-[15px] text-[var(--mute)]">{!b ? ' ' : managed ? 'Credits every month, cheaper than top-ups.' : `You are on ${b.plan.label}${b.plan.interval ? `, billed ${b.plan.interval}` : ''}.`}</p>
+          <p className="m-0 mt-1 text-[15px] text-[var(--mute)]">{!b ? ' ' : managed ? 'Credits every month, cheaper than top-ups.' : b.needs_plan ? 'Credits come with a plan. Change or cancel any time.' : `You are on ${b.plan.label}${b.plan.interval ? `, billed ${b.plan.interval}` : ''}.`}</p>
         </div>
-        <div className="w-[260px]"><Segmented options={['Monthly', 'Annual']} value={iv} onChange={(v: string) => setIv(v as 'Monthly' | 'Annual')} /></div>
+        <Segmented options={['Monthly', 'Annual']} value={iv} onChange={(v: string) => setIv(v as 'Monthly' | 'Annual')} />
       </div>
 
       {!b ? <div className="grid gap-4 md:grid-cols-3">{[0, 1, 2].map((i) => <div key={i} className="h-[420px] animate-pulse rounded-[28px] bg-[var(--stage)]" />)}</div> : (
@@ -47,7 +47,7 @@ export function SubscriptionsPage({ managed, backHref }: { managed: boolean; bac
           </div>
           <Buys plans={b.plans} />
           <Compare b={b} annual={annual} />
-          <TopUps b={b} />
+          {!b.needs_plan && <TopUps b={b} />}
         </>
       )}
     </div>

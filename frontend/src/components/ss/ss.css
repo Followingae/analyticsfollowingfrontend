@@ -18,7 +18,7 @@
   --shadow: 0 0 0 1px var(--border);
 }
 .ss .chip.l, .ss [class*="bg-[var(--lime)]"], .ss .on-lime { color: #0d0f12; --ink: #0d0f12; --ink2: #3a3f47; --mute: #4f5a1f; }
-.ss h1, .ss h2, .ss h3, .ss .disp, .ss .rc b { font-family: var(--font-inter-tight), "Inter Tight", var(--font-inter), Inter, system-ui, sans-serif; letter-spacing: -0.03em; }
+.ss h1, .ss h2, .ss h3, .ss .disp, .ss .rc b { font-family: var(--font-inter-tight), "Inter Tight", var(--font-inter), Inter, "Dirham-Sans", system-ui, sans-serif; letter-spacing: -0.03em; }
 .ss svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .ss .card { background: var(--bg); border-radius: 28px; box-shadow: var(--shadow); }
 .ss .stage { background: var(--stage); border-radius: 32px; }

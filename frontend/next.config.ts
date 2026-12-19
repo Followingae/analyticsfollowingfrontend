@@ -160,8 +160,9 @@ const nextConfig: NextConfig = {
       ...platformRedirects(AREAS),
       // Retired screens go to their one home, never a 404. Temporary, so they can be undone.
       ...[
-        // One public price page; the old checkout and after-payment pages are gone.
-        ['/checkout', '/pricing'],
+        // Prices live on the website, and only there.
+        ['/pricing', 'https://www.following.ae/pricing'],
+        ['/checkout', 'https://www.following.ae/pricing'],
         ['/welcome', '/start'],
         ['/ops', '/work/campaigns'],
         ['/ops/campaigns', '/work/campaigns'],

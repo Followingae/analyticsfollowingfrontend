@@ -51,8 +51,8 @@ function Body({ b, refetch, onSeeInvoices }: { b: Billing; refetch: () => void; 
             <div className="text-[16px] font-semibold">Your credits will not cover the next monthly charge</div>
             <div className="text-[14px] text-[var(--ink2)]">{b.credits.next_charge} credits are due{b.credits.next_charge_at ? ` on ${new Date(b.credits.next_charge_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}` : ''}; you have {b.credits.balance}. Modules pause if it cannot be taken.</div>
           </div>
-          <Write><ActionButton label="Top up now" busyLabel="Opening" doneLabel="Opening" resetAfter={1}
-            onAction={() => document.getElementById('topup')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} /></Write>
+          <Write><ActionButton label={b.needs_plan ? 'Choose a plan' : 'Top up now'} busyLabel="Opening" doneLabel="Opening" resetAfter={1}
+            onAction={() => document.getElementById(b.needs_plan ? 'plans' : 'topup')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} /></Write>
         </div>
       )}
 
@@ -68,7 +68,7 @@ function Body({ b, refetch, onSeeInvoices }: { b: Billing; refetch: () => void; 
           </div>
           <div className="flex flex-wrap gap-2">
             <span className={cn('chip', b.plan.status === 'past_due' ? 'bg-[var(--warn-t)]' : 'l')}>
-              {({ active: 'Active', trialing: 'Free trial', past_due: 'Payment due', canceled: 'Cancelled', free: 'Free trial' } as const)[b.plan.status]}
+              {({ active: 'Active', trialing: 'Free trial', past_due: 'Payment due', canceled: 'Cancelled', free: 'No plan' } as const)[b.plan.status]}
             </span>
             {ends && <span className="chip">{b.plan.cancel_at_period_end ? `Ends ${ends}` : `Renews ${ends}`}</span>}
           </div>
@@ -144,7 +144,7 @@ function Body({ b, refetch, onSeeInvoices }: { b: Billing; refetch: () => void; 
         </div>
       </section>
 
-      <section id="topup" className="scroll-mt-24">
+      <section id="topup" hidden={b.needs_plan} className="scroll-mt-24">
         <SectionTitle title="Top up credits" sub="Paid by card through Stripe. Credits land as soon as it clears." />
         <div className="grid gap-3 md:grid-cols-2">
           {b.topups.map((t) => (

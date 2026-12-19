@@ -22,7 +22,7 @@ import '@/components/ss/ss.css'
 const KEYS: ModuleKey[] = ['account', 'mentions', 'competitors', 'planner', 'match', 'briefs']
 const MONTHLY = new Set<ModuleKey>(['account', 'mentions', 'competitors'])
 const TONES: Record<string, string> = { account: '#3e63dd', mentions: '#e0559c', competitors: '#12a594', planner: '#f76b15', match: '#8e4ec6', briefs: '#ffb224', other: '#a3a3a3' }
-const aed = (cents: number) => `⃃${Math.round(cents / 100).toLocaleString()}`
+const aed = (cents: number) => `⃃ ${Math.round(cents / 100).toLocaleString()}`
 const day = (iso?: string | null, y = true) => (iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(y ? { year: 'numeric' as const } : {}) }) : '')
 const CARD = 'rounded-[28px] border border-[var(--line)] bg-[var(--bg)]'
 
@@ -34,22 +34,23 @@ export function BillingHub({ managed, invoices = [], invoicesLoading, hideTitle 
   const [topup, setTopup] = React.useState(false)
   const [plans, setPlans] = React.useState(false)
   const b = q.data
+  const more = () => (b?.needs_plan ? setPlans(true) : setTopup(true))
   return (
     <div className={cn(ssFont, 'ss mx-auto grid w-full max-w-[1240px] gap-4 p-4 sm:p-6')}>
       {!hideTitle && <h1 className="disp m-0 mb-1 text-[32px] font-bold tracking-[-.03em]">Billing</h1>}
       {!b ? <Skeletons /> : (
         <>
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-            <Balance b={b} managed={managed} onTopup={() => setTopup(true)} onPlans={() => setPlans(true)} />
+            <Balance b={b} managed={managed} onTopup={more} onPlans={() => setPlans(true)} />
             <PlanCard b={b} managed={managed} />
           </div>
           {!managed && b.plans.length > 0 && <PlansRow b={b} />}
-          <Upsell b={b} modules={intel.ov?.modules || []} />
+          {!b.needs_plan && <Upsell b={b} modules={intel.ov?.modules || []} />}
           <div className="grid gap-4 md:grid-cols-2">
-            <Spent b={b} onTopup={() => setTopup(true)} />
+            <Spent b={b} onTopup={more} />
             <Invoices list={invoices} loading={invoicesLoading} />
           </div>
-          <Payment b={b} managed={managed} refetch={() => q.refetch()} onTopup={() => setTopup(true)} onPlans={() => setPlans(true)} />
+          <Payment b={b} managed={managed} refetch={() => q.refetch()} onTopup={more} onPlans={() => setPlans(true)} />
           <p className="m-0 px-1 text-[12.5px] text-[var(--mute)]">{!managed && 'Plan credits carry over for one month. '}Top-up credits last 12 months from the day you buy them.</p>
         </>
       )}
@@ -82,9 +83,9 @@ function Balance({ b, managed, onTopup, onPlans }: { b: SsBilling; managed: bool
       {!view_only && (
         <div className="flex flex-wrap items-center gap-2 pr-20">
           <button type="button" onClick={onTopup} style={{ background: '#1f3a0e', color: '#e9f9a6' }} className="inline-flex h-11 items-center gap-2 rounded-full px-5 text-[14px] font-semibold transition-transform hover:scale-[1.02]">
-            <Plus className="size-4" strokeWidth={2.2} />Top up
+            <Plus className="size-4" strokeWidth={2.2} />{b.needs_plan ? 'Choose a plan' : 'Top up'}
           </button>
-          {!managed && (
+          {!managed && !b.needs_plan && (
             <button type="button" onClick={onPlans} className="inline-flex h-11 items-center gap-2 rounded-full border border-[var(--ink)] px-5 text-[14px] font-semibold transition-colors hover:bg-[var(--stage)]">Change plan</button>
           )}
         </div>
@@ -92,7 +93,7 @@ function Balance({ b, managed, onTopup, onPlans }: { b: SsBilling; managed: bool
       {!view_only && (
         <div className="absolute bottom-6 right-6">
           <AuroraBorder strong className="rounded-full">
-            <button type="button" onClick={onTopup} aria-label="Top up" className="group grid size-16 place-items-center rounded-full bg-[var(--lime)] text-[#111]">
+            <button type="button" onClick={onTopup} aria-label={b.needs_plan ? 'Choose a plan' : 'Top up'} className="group grid size-16 place-items-center rounded-full bg-[var(--lime)] text-[#111]">
               <ArrowUpRight className="size-7 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" strokeWidth={1.75} />
             </button>
           </AuroraBorder>
@@ -114,8 +115,8 @@ function PlanCard({ b, managed }: { b: SsBilling; managed: boolean }) {
         </span>
         <div className="relative">
           <span className="text-[13px] font-medium text-[#1f3a0e]/70 dark:text-[var(--ink2)]">{managed ? (p.renews_at ? 'Agreement until' : 'Looked after by our team') : p.status === 'free' ? 'Plans from' : p.cancel_at_period_end ? 'Ends on' : 'Next payment'}</span>
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="disp text-[44px] font-semibold leading-none tracking-[-.04em] tabular-nums">{managed ? (p.renews_at ? day(p.renews_at) : '') : p.price_cents ? aed(p.price_cents) : b.plans[0] ? aed(b.plans[0].monthly_cents) : ''}</span>
+          <div className="mt-1.5 flex flex-wrap items-center gap-3">
+            <span className="disp text-[28px] font-semibold leading-none tracking-[-.03em] tabular-nums">{managed ? (p.renews_at ? day(p.renews_at) : '') : p.price_cents ? aed(p.price_cents) : b.plans[0] ? aed(b.plans[0].monthly_cents) : ''}</span>
             {!managed && p.renews_at && <span className="rounded-full bg-white/70 px-3 py-1 text-[12px] font-bold dark:bg-white/10">{day(p.renews_at, false)}</span>}
           </div>
         </div>
@@ -174,7 +175,7 @@ function Spent({ b, onTopup }: { b: SsBilling; onTopup: () => void }) {
           ))}
         </ul>
       ) : (
-        <button type="button" onClick={onTopup} className="mx-auto inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--line)] px-4 text-[13px] font-semibold hover:border-[var(--ink)]"><Plus className="size-3.5" strokeWidth={2.2} />Top up to start</button>
+        <button type="button" onClick={onTopup} className="mx-auto inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--line)] px-4 text-[13px] font-semibold hover:border-[var(--ink)]"><Plus className="size-3.5" strokeWidth={2.2} />{b.needs_plan ? 'Choose a plan' : 'Top up to start'}</button>
       )}
     </section>
   )
@@ -238,15 +239,13 @@ function Head({ icon, title, chip }: { icon: React.ReactNode; title: string; chi
 }
 
 function PlansPanel({ b, onClose }: { b: SsBilling; onClose: () => void }) {
-  const [iv, setIv] = React.useState<'Monthly' | 'Annual'>(b.plan.interval === 'annual' ? 'Annual' : 'Monthly')
-  const annual = iv === 'Annual'
   React.useEffect(() => { const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose(); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k) }, [onClose])
   return (
     <div className="fixed inset-0 z-[80] grid place-items-center p-4" role="dialog" aria-modal="true" aria-label="Plans">
       <button type="button" aria-label="Close" onClick={onClose} className="absolute inset-0 bg-black/45 backdrop-blur-[3px] animate-in fade-in" />
       <div className={cn(ssFont, 'ss relative w-full max-w-[880px] rounded-[30px] border border-[var(--line)] bg-[var(--bg)] p-5 shadow-[0_40px_120px_-40px_rgba(0,0,0,.6)] animate-in fade-in zoom-in-95 duration-300 sm:p-6')}>
-        <div className="mb-1 flex justify-end"><button type="button" onClick={onClose} aria-label="Close" className="grid size-9 place-items-center rounded-full text-[18px] text-[var(--mute)] transition-transform hover:rotate-90 hover:bg-[var(--stage)]">×</button></div>
-        <PlanGrid b={b} />
+        <div className="mb-3 flex justify-end"><button type="button" onClick={onClose} aria-label="Close" className="grid size-9 place-items-center rounded-full text-[18px] text-[var(--mute)] transition-transform hover:rotate-90 hover:bg-[var(--stage)]">×</button></div>
+        <PlanGrid b={b} title={<b className="disp text-[26px] tracking-[-.03em]">{b.needs_plan ? 'Choose a plan' : 'Change plan'}</b>} />
       </div>
     </div>
   )
@@ -257,19 +256,18 @@ const BARTER: Record<string, string> = { starter: 'Micro creators', growth: 'Up 
 function PlansRow({ b }: { b: SsBilling }) {
   return (
     <section className={cn(CARD, 'p-5 sm:p-6')}>
-      <Head icon={<Sparkles className="size-4" />} title="Plans" />
-      <PlanGrid b={b} />
+      <PlanGrid b={b} title={<Head icon={<Sparkles className="size-4" />} title="Plans" />} />
       <a href="?view=plans" className="mt-4 inline-flex items-center gap-2 text-[14px] font-semibold underline-offset-4 hover:underline">Compare every plan in full<ArrowRight className="size-4" /></a>
     </section>
   )
 }
 
-function PlanGrid({ b }: { b: SsBilling }) {
+function PlanGrid({ b, title }: { b: SsBilling; title: React.ReactNode }) {
   const [iv, setIv] = React.useState<'Monthly' | 'Annual'>(b.plan.interval === 'annual' ? 'Annual' : 'Monthly')
   const annual = iv === 'Annual'
   return (
     <div className="grid gap-4">
-      <div className="w-[230px]"><Segmented options={['Monthly', 'Annual']} value={iv} onChange={(v: string) => setIv(v as 'Monthly' | 'Annual')} /></div>
+      <div className="flex flex-wrap items-center justify-between gap-4">{title}<Segmented options={['Monthly', 'Annual']} value={iv} onChange={(v: string) => setIv(v as 'Monthly' | 'Annual')} /></div>
       <div className="grid gap-3 md:grid-cols-3">
         {b.plans.map((p) => {
           const cur = p.key === b.plan.key
@@ -277,7 +275,7 @@ function PlanGrid({ b }: { b: SsBilling }) {
           return (
             <div key={p.key} className={cn('grid content-between gap-5 rounded-[24px] p-5', cur ? 'bg-[var(--lime)] text-[#111]' : 'border border-[var(--line)]')}>
               <div className="flex items-center justify-between"><b className="text-[16px]">{p.label}</b>{cur ? <span className="inline-flex items-center gap-1 text-[12px] font-bold"><Check className="size-4" strokeWidth={2.6} />Current</span> : p.key === 'growth' ? <span className="rounded-full bg-[var(--stage)] px-2.5 py-1 text-[11px] font-bold">Popular</span> : null}</div>
-              <div><span className="disp text-[40px] font-semibold leading-none tracking-[-.04em] tabular-nums">{aed(price)}</span><span className={cn('text-[13px] font-semibold', cur ? 'text-[#111]/60' : 'text-[var(--mute)]')}> /mo</span></div>
+              <div><span className="disp text-[34px] font-semibold leading-none tracking-[-.035em] tabular-nums">{aed(price)}</span><span className={cn('text-[13px] font-semibold', cur ? 'text-[#111]/60' : 'text-[var(--mute)]')}> /mo</span></div>
               <ul className="m-0 grid list-none gap-2 p-0 text-[14px] font-semibold">
                 <li className="flex items-center gap-2"><Sparkles className="size-4 shrink-0" strokeWidth={2} />{p.credits_month.toLocaleString()} credits a month</li>
                 <li className="flex items-center gap-2"><Check className="size-4 shrink-0" strokeWidth={2.4} />Barter: {BARTER[p.key]}</li>

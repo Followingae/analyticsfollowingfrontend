@@ -172,7 +172,7 @@ function BriefForm({ brief, setBrief, slot, format, why, like, handles, onStarte
       )}
       <div className="flex flex-wrap items-center gap-3 border-t border-[var(--line)] pt-5">
         <Write><ActionButton label="Find creators, 10 credits" busyLabel="Starting" doneLabel="Started" icon="check" tone="lime" resetAfter={0} onAction={start} /></Write>
-        <span className="text-[13px] text-[var(--mute)]">Then select the ones you like and get their prices, free.</span>
+        <span className="text-[13px] text-[var(--mute)]">Then select the ones you like and get their prices.</span>
       </div>
       {short && <CreditsShort error={short} onDismiss={() => setShort(null)} />}
     </section>
@@ -390,7 +390,7 @@ function CompareSheet({ ids, open, onClose }: { ids: string[]; open: boolean; on
             )}
             {q.data && q.data.creators.some((c) => c.profile_id) && (
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--line)] pt-5">
-                <span className="text-[14px] text-[var(--mute)]">Ready to choose? We confirm availability and prices within one working day. Free to ask; nothing is booked.</span>
+                <span className="text-[14px] text-[var(--mute)]">Ready to choose? We confirm availability and prices within one working day. Nothing is booked.</span>
                 <ComparePricing ids={q.data.creators.map((c) => c.profile_id).filter((x): x is string => !!x)} onDone={onClose} />
               </div>
             )}

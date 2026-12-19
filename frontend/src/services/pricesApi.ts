@@ -14,7 +14,7 @@ export async function fetchPrices(): Promise<PriceList> {
   return res.json()
 }
 
-export const money = (aed: number) => `⃃${Math.round(aed).toLocaleString('en')}`
+export const money = (aed: number) => `⃃ ${Math.round(aed).toLocaleString('en')}`
 
 /** Who can be approached for barter on each plan. */
 export const BARTER: Record<string, string> = { starter: 'Micro creators', growth: 'Up to mid-tier', pro: 'Every creator size' }

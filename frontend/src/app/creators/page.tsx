@@ -253,7 +253,7 @@ export default function CreatorsPage() {
       if (error.message?.includes('team_limit_exceeded') || error.response?.data?.error === 'team_limit_exceeded') {
         toast.error('Monthly profile limit reached. Upgrade your plan for more unlocks.')
       } else if (error.message?.includes('Insufficient credits') || error.message?.includes('402')) {
-        toast.error('Insufficient credits. Please top up to unlock this creator.')
+        toast.error('You need more credits to unlock this creator. Open Billing to add them.')
       } else {
         toast.error(error.message || "Search failed. Please try again.")
       }
@@ -282,7 +282,7 @@ export default function CreatorsPage() {
       if (error.message?.includes('team_limit_exceeded')) {
         toast.error('Monthly profile limit reached. Upgrade your plan for more unlocks.')
       } else if (error.message?.includes('Insufficient credits') || error.message?.includes('402')) {
-        toast.error('Insufficient credits. Please top up to unlock this creator.')
+        toast.error('You need more credits to unlock this creator. Open Billing to add them.')
       } else {
         toast.error(error.message || 'Unlock failed. Please try again.')
       }

@@ -90,10 +90,10 @@ export function PlannerNew({ review }: { review?: { step: string; extra?: string
 
   if (jobId) return <Generating jobId={jobId} setup={s} forceFail={review?.extra === 'fail'} />
   if (q.get('state') === 'no-instagram') return <NotConnected />
-  const cost = defaults.data?.costs?.[s.period] ?? { month: 40, quarter: 100, year: 300 }[s.period]
+  const cost = defaults.data?.costs?.[s.period] ?? 150
   const last = step === STEPS.length - 1
   return (
-    <div className="grid w-full gap-5">
+    <div className="grid w-full grid-cols-[minmax(0,1fr)] gap-5">
       <Crumbs items={[{ label: 'Content Planner', href: '/planner' }, { label: 'New plan' }]} />
       {(why || q.get('slots') === 'best') && (
         <div className="flex flex-wrap items-center gap-2 rounded-[22px] bg-[var(--lime)] p-4 text-[#0d0f12]">
@@ -121,13 +121,13 @@ export function PlannerNew({ review }: { review?: { step: string; extra?: string
           </ol>
         </nav>
 
-        <div className="grid min-w-0 gap-5">
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5">
           <div className="flex items-center justify-between gap-3 lg:hidden">
             <span className="text-[13px] font-semibold text-[var(--mute)]">Step {step + 1} of {STEPS.length}: {STEPS[step]}</span>
             <CreditCost n={cost} size="sm" />
           </div>
           <div className="h-1.5 overflow-hidden rounded-full bg-[var(--line)] lg:hidden"><div className="h-full rounded-full bg-[var(--ink)] transition-all duration-500" style={{ width: `${((step + 1) / STEPS.length) * 100}%` }} /></div>
-          <section key={step} className="card grid min-h-[560px] content-start gap-6 p-5 sm:p-8 animate-in fade-in slide-in-from-right-3 duration-300 motion-reduce:animate-none">
+          <section key={step} className="card grid min-h-[560px] grid-cols-[minmax(0,1fr)] content-start gap-6 p-5 sm:p-8 animate-in fade-in slide-in-from-right-3 duration-300 motion-reduce:animate-none">
             {step === 0 && <StepPeriod s={s} setS={setS} cost={cost} end={defaults.data?.end} dates={defaults.data?.key_dates ?? []} />}
             {step === 1 && <StepRegions s={s} setS={setS} />}
             {step === 2 && <StepMoments s={s} setS={setS} end={defaults.data?.end} found={found} setFound={setFound} />}
@@ -283,7 +283,7 @@ function StepCreators({ s, setS }: StepProps) {
   const [mode, setMode] = React.useState(s.creator_ids.length ? 'From my shortlist' : 'Suggest creators for me')
   return (
     <>
-      <Head title="Any posts made with creators?" line="Collab posts lift your reach 41%. We mark these slots; you pick the creator later, or we suggest one." />
+      <Head title="Any posts made with creators?" line="We mark these slots; you pick the creator later, or we suggest one." />
       <div className="grid gap-2">
         <span className="text-[13px] font-semibold text-[var(--mute)]">Collab posts in this plan</span>
         <Segmented options={['None', '1', '2', '3', '4', '6']} value={s.collab_slots ? String(s.collab_slots) : 'None'} onChange={(v: string) => setS((x) => ({ ...x, collab_slots: v === 'None' ? 0 : Number(v) }))} />

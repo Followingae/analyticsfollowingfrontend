@@ -111,7 +111,7 @@ function Price({ d, handle }: { d: Deep; handle: string }) {
           )}
         </>
       ) : <b className="text-[20px]">{d.price_on_request ? 'On request' : 'Not in our database yet'}</b>}
-      <p className="text-[12px] opacity-70">Prices include creator fees and our management. Our team confirms dates and availability in one quote, within 24 hours, free.</p>
+      <p className="text-[12px] opacity-70">Prices include creator fees and our management. Our team confirms dates and availability in one quote, within 24 hours.</p>
       {!readOnly && d.profile_id && (
         <div className="grid gap-2">
           {!inTray ? <ActionButton label="Add and get pricing" busyLabel="Adding" doneLabel="Added" tone="lime" resetAfter={1}

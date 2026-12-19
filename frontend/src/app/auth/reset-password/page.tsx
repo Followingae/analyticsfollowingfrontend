@@ -155,7 +155,7 @@ function ResetPasswordContent() {
                 Choose a strong password for your account
               </p>
 
-              <form className="space-y-5" onSubmit={handleSubmit}>
+              <form method="post" className="space-y-5" onSubmit={handleSubmit}>
                 {/* New Password */}
                 <div className="animate-element animate-delay-300">
                   <label htmlFor="new-password" className="text-sm font-medium text-muted-foreground mb-1.5 block">

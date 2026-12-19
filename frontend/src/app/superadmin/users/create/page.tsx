@@ -327,7 +327,7 @@ export default function CreateBrandAccountPage() {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-ds-4 lg:grid-cols-2">
+        <form method="post" onSubmit={handleSubmit} className="grid grid-cols-1 gap-ds-4 lg:grid-cols-2">
 
         {/* Left Column */}
         <div className="space-y-ds-4">
@@ -484,7 +484,7 @@ export default function CreateBrandAccountPage() {
                 <SelectItem value="free">
                   <div className="flex flex-col">
                     <span className="font-medium">No plan</span>
-                    <span className="text-xs text-muted-foreground">0 credits • buys a top-up or a plan • 1 member</span>
+                    <span className="text-xs text-muted-foreground">0 credits • buys a plan first • 1 member</span>
                   </div>
                 </SelectItem>
                 <SelectItem value="managed">

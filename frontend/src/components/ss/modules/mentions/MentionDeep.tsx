@@ -87,7 +87,7 @@ function Numbers({ d }: { d: MentionDetail }) {
         ))}
       </div>
       {d.why && <p className="rounded-2xl bg-[var(--bg)] p-4 text-[14px]"><b>Why it landed. </b>{d.why}</p>}
-      <p className="text-[12px] text-[var(--mute)]">{d.metrics_over_time ? '' : 'One reading so far; we read it again each week, so its growth shows here next time.'}</p>
+      <p className="text-[12px] text-[var(--mute)]">{d.metrics_over_time ? '' : 'One reading so far; we read it again at the next check, so its growth shows here next time.'}</p>
     </section>
   )
 }
@@ -112,7 +112,7 @@ function Next({ d }: { d: MentionDetail }) {
             <Avatar src={c.avatar} name={c.username} size={52} />
             <span className="min-w-0"><b className="block truncate text-[16px]">@{c.username}</b><span className="text-[12px] text-[var(--mute)]">{fmtFollowers(c.followers, ', ')}{c.mentions} mention{c.mentions === 1 ? '' : 's'} of you</span></span>
           </Link>
-          <p className="text-[13px] text-[var(--mute)]">{c.in_our_db ? 'Bookable through Following. Invite them to a paid campaign: select and get their price, free.' : 'Not in our database yet. Ask us and we will price them anyway.'}</p>
+          <p className="text-[13px] text-[var(--mute)]">{c.in_our_db ? 'Bookable through Following. Invite them to a paid campaign: select and get their price.' : 'Not in our database yet. Ask us and we will price them anyway.'}</p>
           {!readOnly && c.profile_id && (inTray ? <span className="text-[13px] font-semibold">In your selection. Get pricing from the bar below.</span>
             : <ActionButton label="Invite to a paid campaign" busyLabel="Adding" doneLabel="Added" tone="lime" resetAfter={1}
               onAction={async () => { qc.setQueryData(TRAY_KEY, await selectionApi.add([c.profile_id!], 'mention')); ssToast(`@${c.username} is in your selection`) }} />)}

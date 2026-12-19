@@ -138,7 +138,7 @@ export function SetPassword({ token }: { token: string }) {
                 Your account is ready{link?.email ? ` for ${link.email}` : ''}. Choose a password and you are in.
               </p>
 
-              <form onSubmit={submit} noValidate className="mt-8 space-y-5">
+              <form method="post" onSubmit={submit} noValidate className="mt-8 space-y-5">
                 <div>
                   <div className="relative">
                     <AnimatedInput

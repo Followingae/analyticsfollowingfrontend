@@ -35,7 +35,7 @@ export function MentionsBodyV1() {
 
   if (!data.items.length) {
     return (
-      <EmptyState icon="heart" title="No mentions yet" line={`We check every week for posts that tag you.${data.last_pulled_at ? ` Last checked ${new Date(data.last_pulled_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}.` : ''} The first ones show here.`} />
+      <EmptyState icon="heart" title="No mentions yet" line={`We check Instagram for posts that tag you.${data.last_pulled_at ? ` Last checked ${new Date(data.last_pulled_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}.` : ''} The first ones show here.`} />
     )
   }
 
@@ -125,7 +125,7 @@ export function MentionsBodyV1() {
           payload={{ mention_ids: data.items.map((m) => m.id) }} />
         <div className="card grid content-start gap-3 p-6">
           <span className="flex items-center gap-2.5 text-[13px] font-semibold text-[var(--mute)]"><Icon name="refresh" className="!size-[18px]" />How this works</span>
-          <p className="text-[15px]">We check Instagram every week for posts that tag you, and link creators we already know. Values use each creator's normal rate.</p>
+          <p className="text-[15px]">We check Instagram for posts that tag you, and link creators we already know. Values use each creator's normal rate.</p>
           {data.last_pulled_at && <p className="text-[13px] text-[var(--mute)]">Last checked {new Date(data.last_pulled_at).toLocaleString('en-GB', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</p>}
         </div>
       </section>

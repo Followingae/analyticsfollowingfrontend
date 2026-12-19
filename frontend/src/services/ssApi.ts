@@ -48,6 +48,8 @@ export interface SsOverview {
   is_superadmin?: boolean
   account?: { handle?: string | null; state?: string | null }
   start?: StartState | null
+  /** No plan and no agreement: credits cannot be bought yet. */
+  needs_plan?: boolean
   /** The server's one card for this screen (upsell.pick), or null. */
   upsell?: { moment: string; eyebrow: string; title: string; line: string; cta: string } | null
 }
@@ -215,6 +217,7 @@ export interface SsBilling {
   topups: TopupPack[]
   payment_method?: { brand: string; last4: string; exp: string } | null
   can_manage_card?: boolean
+  needs_plan?: boolean
 }
 
 /* ── errors ────────────────────────────────────────────────────────────── */

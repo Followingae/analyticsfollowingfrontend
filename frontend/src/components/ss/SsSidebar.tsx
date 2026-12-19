@@ -11,6 +11,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { AtSign, BarChart3, CalendarDays, Coins, FileText, Send, Target, UserSearch } from 'lucide-react'
 import { NavMain } from '@/components/nav-main'
 import { SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar'
+import { PLANS_URL } from '@/hooks/useNeedsPlan'
 import { cn } from '@/lib/utils'
 import { ssApi } from '@/services/ssApi'
 import { brandReviewApi } from '@/services/brandReviewApi'
@@ -51,11 +52,11 @@ export function SsSidebarFooter() {
     <SidebarMenu>
       <SidebarMenuItem>
         <SidebarMenuButton asChild tooltip="Credits" className={cn(item, path === '/billing' && 'bg-sidebar-accent')}>
-          <Link href="/billing?tab=overview#topup">
+          <Link href={ov.data?.needs_plan ? PLANS_URL : '/billing?tab=overview#topup'}>
             <Coins className="size-4" />
             <span>Credits</span>
             <span className={cn('ml-auto text-[12px] tabular-nums', low ? 'font-semibold text-foreground' : 'text-muted-foreground')}>
-              {balance == null ? '–' : low ? `${balance.toLocaleString('en')} · Top up` : balance.toLocaleString('en')}
+              {balance == null ? '–' : ov.data?.needs_plan && !balance ? 'Choose a plan' : low ? `${balance.toLocaleString('en')} · Top up` : balance.toLocaleString('en')}
             </span>
           </Link>
         </SidebarMenuButton>

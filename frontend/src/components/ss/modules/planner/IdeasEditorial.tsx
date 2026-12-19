@@ -183,7 +183,7 @@ function Creators({ it }: { it: PlanItemV2 }) {
       {list.length > 0 && (
         <div className="flex flex-wrap items-center gap-3">
           <ActionButton label="Get pricing for creators" busyLabel="Opening" doneLabel="Open" icon="none" tone="light" resetAfter={0.4} onAction={() => setOpen(true)} />
-          <CreditCost n={0} state="free" size="sm" note="no credits to ask" />
+          <CreditCost n={10} size="sm" note="for a pricing request" />
         </div>
       )}
       <ShortlistSheet open={open} onOpenChange={setOpen} need={need} prefill={q.data ? { state: 'ready', creators: list, reason: q.data.reason } : undefined} />

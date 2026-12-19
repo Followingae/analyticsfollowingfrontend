@@ -35,7 +35,6 @@ const ROUTE_TITLES: Record<string, string> = {
   "/settings": "Settings",
   "/how": "Show me how",
   "/notifications": "Notifications",
-  "/pricing": "Pricing",
   "/checkout": "Checkout",
   "/teams": "Teams",
   // Creator Contracting (the brand's own name for it; "Mor" is only the URL).

@@ -5,6 +5,7 @@
  * Re-read, Disconnect) and the findings that open a creator shortlist.
  */
 import * as React from 'react'
+import { useNeedsPlan } from '@/hooks/useNeedsPlan'
 import { useQuery } from '@tanstack/react-query'
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
@@ -81,6 +82,7 @@ export function ConnectScreen({ status, onChanged, review }: { status: AccountSt
   const [handle, setHandle] = React.useState(reason && reason !== 'read_failed' ? status.username || '' : '')
   const [picked, setPicked] = React.useState<string | null>(reason === 'read_failed' ? status.username || null : null)
   const [err, setErr] = React.useState<string | null>(null)
+  const noPlan = useNeedsPlan()
   const [short, setShort] = React.useState<SsCreditsError | null>(review === 'out_of_credits' ? new SsCreditsError('Not enough credits', 80, 12) : null)
   const invalidate = useSsInvalidate()
   const matches = useHandleLookup(handle)
@@ -95,7 +97,7 @@ export function ConnectScreen({ status, onChanged, review }: { status: AccountSt
     onChanged(); invalidate()
   }
 
-  const notice = short ? { icon: 'coins', title: 'You are out of credits', line: `Reading an account needs ${short.required || 'more'} credits and you have ${short.balance}. Top up and it starts straight away.` }
+  const notice = short ? { icon: 'coins', title: 'You are out of credits', line: `Reading an account needs ${short.required || 'more'} credits and you have ${short.balance}. ${noPlan ? 'Choose a plan' : 'Top up'} and it starts straight away.` }
     : reason === 'not_found' ? { icon: 'alert', title: `We could not find @${status.username}`, line: 'Check the spelling. Handles use letters, numbers, dots and underscores, with no spaces.' }
       : reason === 'private' ? { icon: 'lock', title: `@${status.username} is private`, line: 'We read public posts only. Switch the account to public in Instagram, then read it again.' }
         : reason === 'personal_account' ? { icon: 'alert', title: 'That is a personal Instagram account', line: 'Instagram shares real numbers only with Business or Creator accounts. Switch it in Instagram, Settings, Account type, then connect again.' }

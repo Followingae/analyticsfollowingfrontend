@@ -48,7 +48,7 @@ const BRAND_NAV: CmdEntry[] = [
   { title: "Notifications", href: "/notifications", icon: Bell },
   { title: "Settings", href: "/settings", icon: Settings },
   { title: "How this works", href: "/guide", icon: FileText, keywords: "guide help walkthrough docs" },
-  { title: "Plans & Pricing", href: "/pricing", icon: CreditCard, keywords: "upgrade plan tiers compare" },
+  { title: "Plans & Pricing", href: "/billing?view=plans", icon: CreditCard, keywords: "upgrade plan tiers compare" },
 ]
 
 /**

@@ -20,6 +20,7 @@ import { ssApi, SsCreditsError, type ModuleKey, type SsModule, type SsOverview, 
 import { ICONS, TONE, moduleInfo, type ModuleInfo } from './catalogue'
 import { ActionButton, Toast, ssToast } from './mf'
 import { useViewOnly } from '@/lib/viewOnly'
+import { PLANS_URL, useNeedsPlan } from '@/hooks/useNeedsPlan'
 import { ModuleIntro, WhatIsThis, useModuleIntro } from './ModuleIntro'
 
 export const ssFont = Inter_Tight({ subsets: ['latin'], weight: ['600', '700', '800'], variable: '--font-inter-tight', display: 'swap' })
@@ -124,6 +125,7 @@ export function EmptyState({ icon, title, line, children }: { icon: string; titl
 /** Credits are short: never an error, always a way forward. */
 export function CreditsShort({ error, onDismiss }: { error: SsCreditsError; onDismiss?: () => void }) {
   const router = useRouter()
+  const noPlan = useNeedsPlan()
   return (
     <div className="flex flex-wrap items-center gap-4 rounded-[22px] bg-[var(--lime2)] p-5" role="status">
       <span className="grid size-11 place-items-center rounded-xl bg-[var(--lime)]"><Icon name="coins" /></span>
@@ -131,8 +133,8 @@ export function CreditsShort({ error, onDismiss }: { error: SsCreditsError; onDi
         <div className="text-[16px] font-semibold">You need {error.required || 'more'} credits for this</div>
         <div className="mt-1.5 flex flex-wrap items-center gap-2"><CreditCost n={error.required || 0} state="short" balance={error.balance} size="sm" /><span className="text-[13px] text-[var(--ink2)]">Nothing was charged.</span></div>
       </div>
-      <ActionButton label="Top up credits" busyLabel="Opening" doneLabel="Opening" icon="none" resetAfter={2}
-        onAction={() => router.push('/billing?tab=overview#topup')} />
+      <ActionButton label={noPlan ? 'Choose a plan' : 'Top up credits'} busyLabel="Opening" doneLabel="Opening" icon="none" resetAfter={2}
+        onAction={() => router.push(noPlan ? PLANS_URL : '/billing?tab=overview#topup')} />
       {onDismiss && <button type="button" className="text-[13px] font-semibold text-[var(--mute)] underline underline-offset-4" onClick={onDismiss}>Not now</button>}
     </div>
   )
@@ -234,14 +236,15 @@ export function ModuleGate({ moduleKey, children, alwaysOpen }: {
 
 function PausedBanner({ info, module }: { info: ModuleInfo; module: SsModule }) {
   const router = useRouter()
+  const noPlan = useNeedsPlan()
   return (
     <div className="mb-6 flex flex-wrap items-center gap-4 rounded-[22px] bg-[var(--lime2)] p-5" role="status">
       <span className="grid size-11 place-items-center rounded-xl bg-[var(--lime)]"><Icon name="coins" /></span>
       <div className="min-w-0 flex-1">
         <div className="text-[16px] font-semibold">{info.title} is paused</div>
-        <div className="text-[14px] text-[var(--ink2)]">The monthly {module.monthly_credits} credits could not be taken. Top up and it starts again.</div>
+        <div className="text-[14px] text-[var(--ink2)]">The monthly {module.monthly_credits} credits could not be taken. {noPlan ? 'Choose a plan' : 'Top up'} and it starts again.</div>
       </div>
-      <ActionButton label="Top up credits" busyLabel="Opening" doneLabel="Opening" resetAfter={2} onAction={() => router.push('/billing?tab=overview#topup')} />
+      <ActionButton label={noPlan ? 'Choose a plan' : 'Top up credits'} busyLabel="Opening" doneLabel="Opening" resetAfter={2} onAction={() => router.push(noPlan ? PLANS_URL : '/billing?tab=overview#topup')} />
     </div>
   )
 }

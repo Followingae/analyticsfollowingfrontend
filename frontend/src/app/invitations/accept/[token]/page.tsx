@@ -526,7 +526,7 @@ export default function AcceptInvitationPage() {
     return (
       <Frame>
         <InvitationHeader />
-        <form className="space-y-5" onSubmit={handleCreateAccount}>
+        <form method="post" className="space-y-5" onSubmit={handleCreateAccount}>
           <div className="animate-element animate-delay-300">
             <label htmlFor="full-name" className="text-sm font-medium text-muted-foreground mb-1.5 block">
               Your name
@@ -617,7 +617,7 @@ export default function AcceptInvitationPage() {
   return (
     <Frame>
       <InvitationHeader />
-      <form className="space-y-5" onSubmit={handleSignInAndJoin}>
+      <form method="post" className="space-y-5" onSubmit={handleSignInAndJoin}>
         <div className="animate-element animate-delay-300">
           <label htmlFor="invite-email" className="text-sm font-medium text-muted-foreground mb-1.5 block">
             Email

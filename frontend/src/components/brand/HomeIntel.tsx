@@ -25,6 +25,8 @@ import { cn } from '@/lib/utils'
 import { LIME } from '@/components/merchant/bits'
 import { ssApi, type ModuleKey, type PlanItem, type SsModule } from '@/services/ssApi'
 import { useViewOnly } from '@/lib/viewOnly'
+import { PLANS_URL } from '@/hooks/useNeedsPlan'
+import { PlanPicker } from '@/components/plans/PlanPicker'
 import { moduleInfo, TONE, ICONS } from '@/components/ss/catalogue'
 import { CardEffect } from '@/components/ss/mf/CardEffect'
 import { ActionButton } from '@/components/ss/mf'
@@ -185,7 +187,7 @@ function tiles(i: Intel): TileState[] {
     if (!t.off) continue
     t.urgency = -1
     if (NEEDS[t.key] && !linked) { t.value = 'Needs Account Intelligence'; t.action = 'Turn on Account first'; t.href = '/intelligence' }
-    else if (t.key !== 'account' && bal < (PRICE[t.key]?.first ?? 0)) { t.action = `Top up to turn on`; t.href = '/billing' }
+    else if (t.key !== 'account' && bal < (PRICE[t.key]?.first ?? 0)) { t.action = ov.needs_plan ? 'Choose a plan' : 'Top up to turn on'; t.href = ov.needs_plan ? PLANS_URL : '/billing' }
   }
   return out
 }
@@ -638,7 +640,7 @@ export function CreditsPill({ i }: { i: Intel }) {
           <Sparkles className="size-3.5" strokeWidth={2} />
         </span>
         <span className="tabular-nums">{bal.toLocaleString()}</span>
-        <span className="text-muted-foreground group-hover:text-foreground">{low ? 'Top up' : 'credits'}</span>
+        <span className="text-muted-foreground group-hover:text-foreground">{low ? (i.ov?.needs_plan ? 'Choose a plan' : 'Top up') : 'credits'}</span>
         {low && <span className="absolute -right-0.5 -top-0.5 size-2.5 animate-ping rounded-full bg-[#d7f25c]" />}
       </button>
       {open && <TopUpPanel i={i} onClose={() => setOpen(false)} />}
@@ -647,6 +649,24 @@ export function CreditsPill({ i }: { i: Intel }) {
 }
 
 export function TopUpPanel({ i, onClose }: { i: Intel; onClose: () => void }) {
+  return i.ov?.needs_plan ? <PlansFirst onClose={onClose} /> : <Packs i={i} onClose={onClose} />
+}
+
+/** No plan yet: credits come with one, so the panel offers the plans. */
+function PlansFirst({ onClose }: { onClose: () => void }) {
+  React.useEffect(() => { const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose(); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k) }, [onClose])
+  return (
+    <div className="fixed inset-0 z-[80] grid place-items-center overflow-y-auto p-4" role="dialog" aria-modal="true" aria-label="Choose a plan">
+      <button type="button" aria-label="Close" onClick={onClose} className="fixed inset-0 bg-black/45 backdrop-blur-[3px] animate-in fade-in" />
+      <div className="relative w-full max-w-[980px] rounded-[32px] border bg-card p-6 shadow-[0_40px_120px_-40px_rgba(0,0,0,.6)] animate-in fade-in zoom-in-95 duration-300 sm:p-8">
+        <div className="flex justify-end"><button type="button" onClick={onClose} aria-label="Close" className="-mr-2 -mt-2 grid size-9 place-items-center rounded-full text-[18px] text-muted-foreground transition-transform hover:rotate-90 hover:bg-muted">×</button></div>
+        <PlanPicker title={<h2 className="disp m-0 text-[30px] font-bold tracking-[-.03em]">Choose a plan to get credits</h2>} />
+      </div>
+    </div>
+  )
+}
+
+function Packs({ i, onClose }: { i: Intel; onClose: () => void }) {
   const { view_only } = useViewOnly()
   const bill = useQuery({ queryKey: ['ss', 'billing'], queryFn: ssApi.billing.get, staleTime: 300_000, retry: 0 })
   const packs = bill.data?.topups?.length ? bill.data.topups : PACKS

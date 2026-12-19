@@ -15,6 +15,7 @@ import * as React from 'react'
 import Link from 'next/link'
 import { Check, Coins, Loader2, RotateCcw, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { PLANS_URL, useNeedsPlan } from '@/hooks/useNeedsPlan'
 import { useOverview } from '../ui'
 
 export type CreditState = 'free' | 'cost' | 'short' | 'charging' | 'charged' | 'failed' | 'refunded'
@@ -44,6 +45,7 @@ export function useCreditBalance(): number | null {
 export function CreditCost({ n, state = 'cost', firstFree, balance, note, size = 'md', className }: CreditCostProps) {
   const live = useCreditBalance()
   const bal = balance !== undefined ? balance : live
+  const noPlan = useNeedsPlan()
   const s: CreditState = state === 'cost' && bal != null && bal < n ? 'short' : state
   const sm = size === 'sm'
   const base = cn('inline-flex max-w-full items-center gap-2 rounded-full font-semibold tabular-nums transition-colors duration-300',
@@ -64,7 +66,7 @@ export function CreditCost({ n, state = 'cost', firstFree, balance, note, size =
     tone = 'bg-[#fce9e8] text-[#8c1d18]'
     main = `Needs ${word(n)}`
     sub = bal != null ? `you have ${fmt(bal)}` : null
-    action = <Link href="/billing" className="ml-1 rounded-full bg-[#0d0f12] px-2.5 py-1 text-[12px] font-semibold text-white hover:bg-[#2a2e35]">Top up</Link>
+    action = <Link href={noPlan ? PLANS_URL : '/billing'} className="ml-1 rounded-full bg-[#0d0f12] px-2.5 py-1 text-[12px] font-semibold text-white hover:bg-[#2a2e35]">{noPlan ? 'Choose a plan' : 'Top up'}</Link>
   } else if (s === 'charging') {
     tone = 'bg-[var(--ink)] text-[var(--bg)]'
     ic = <Loader2 className={cn(icon, 'animate-spin motion-reduce:animate-none')} aria-hidden="true" />

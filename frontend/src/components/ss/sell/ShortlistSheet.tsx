@@ -142,7 +142,7 @@ function Problem({ error, onRetry }: { error: unknown; onRetry: () => void }) {
       <div className="grid justify-items-start gap-3 rounded-[22px] bg-[var(--stage)] p-6">
         <Icon name="coins" />
         <div className="text-[17px] font-semibold">You are out of credits</div>
-        <p className="text-[14px] text-[var(--ink2)]">Top up to see creators for this. Pricing requests stay free.</p>
+        <p className="text-[14px] text-[var(--ink2)]">Creators for this need more credits.</p>
         <CreditCost n={error.required} state="short" balance={error.balance} />
       </div>
     )
