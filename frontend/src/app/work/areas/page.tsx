@@ -8,7 +8,7 @@
  * have researched, each one either internal or cleared for the client to see.
  *
  * Two kinds, two tabs. A client area belongs to one brand and is opened by a founder
- * releasing it (that release is what tells the talent team to start). A sample pack belongs
+ * approving its round (that is what tells the talent team to start; RoundRequests). A sample pack belongs
  * to nobody, which is what lets business development answer "show me some fitness people"
  * on the spot instead of queuing a request.
  */
@@ -28,9 +28,6 @@ import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table"
 import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select"
-import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger,
 } from "@/components/ui/dialog"
 import {
@@ -43,13 +40,14 @@ import {
 import { JobsBoard } from "@/components/jobs/JobsBoard"
 import { Loader2, Plus, Trash2, ListChecks, Building2, Link2, Rocket, Lock, MoreHorizontal, ExternalLink } from "lucide-react"
 import { toast } from "sonner"
-import { imdListsApi, type ImdListSummary, type AreaBrief } from "@/services/imdListsApi"
-import { clientApi } from "@/services/clientManagementApi"
+import { imdListsApi, type ImdListSummary } from "@/services/imdListsApi"
+import type { SentRound } from "@/services/roundsApi"
 import { useAdminAccess } from "@/hooks/useAdminAccess"
 import { CreatorsHubHeader } from "@/components/console/CreatorsHubHeader"
 import { MiniBar, PageHead, ScoreDot } from "@/components/console/primitives"
 import { fullName } from "@/lib/destinations"
-import { BriefFields } from "@/components/console/BriefFields"
+import { StartRound } from "@/components/console/StartRound"
+import { RoundRequests } from "@/components/console/RoundRequests"
 // One brief, one sentence, built in one place. There were two copies of this function, one
 // here and one on the area screen, and both wrote a bare U+20C3 for the dirham into a plain
 // string, in a font that does not carry the glyph, so the money in every brief rendered as
@@ -98,10 +96,7 @@ function AreasPage() {
   // start sourcing (client area)
   // `?start=1` opens it on arrival, with or without a brand (Sales links here with none).
   const [openStart, setOpenStart] = useState(params?.get("start") === "1")
-  const [brands, setBrands] = useState<{ id: string; name: string }[]>([])
-  const [teamId, setTeamId] = useState(fromTeam)
-  const [due, setDue] = useState("")
-  const [brief, setBrief] = useState<AreaBrief>({})
+  const [sentCount, setSentCount] = useState(0)
   const [busy, setBusy] = useState(false)
 
   // sample pack
@@ -125,16 +120,6 @@ function AreasPage() {
   }
   useEffect(() => { load() }, [])
 
-  useEffect(() => {
-    if (!openStart) return
-    // Leads as well as clients. You source for a brand months before it signs anything,
-    // and this picker read the client book, so the brand you had just logged in order to
-    // source for it was the one brand you could not choose.
-    clientApi.list({ limit: 200, scope: 'all' })
-      .then((r: any) => setBrands(r?.data?.clients ?? r?.data ?? []))
-      .catch(() => setBrands([]))
-  }, [openStart])
-
   // A sample pack belongs to nobody, so the brand filter is a fact about client areas only.
   const clientAreas = useMemo(
     () => areas.filter(a => (a.kind ?? "client") === "client" && (!fromTeam || a.team_id === fromTeam)),
@@ -156,9 +141,8 @@ function AreasPage() {
   const fromBrandName = useMemo(() => {
     if (!fromTeam) return ""
     return areas.find(a => a.team_id === fromTeam)?.team_name
-        || brands.find(b => b.id === fromTeam)?.name
         || fromBrand
-  }, [areas, brands, fromTeam, fromBrand])
+  }, [areas, fromTeam, fromBrand])
 
   /** Changing tab is a place you can be sent back to, so it belongs in the URL. */
   const switchKind = (v: Kind) => {
@@ -174,26 +158,15 @@ function AreasPage() {
     router.replace(`/work/areas${qs ? `?${qs}` : ""}`, { scroll: false })
   }
 
-  const startSourcing = async () => {
-    if (!teamId) return toast.error("Pick the brand")
-    setBusy(true)
-    try {
-      const res = await imdListsApi.startSourcing({
-        team_id: teamId,
-        brief,
-        due_at: due || null,
-        target_count: brief.target_count ?? null,
-      })
-      toast.success(`${res.data.brand} released — ${res.data.name} is open`)
-      setOpenStart(false); setTeamId(""); setDue(""); setBrief({})
-      // The area you just released is where the work is. Reloading the grid and leaving you
-      // to find the card you just made is the same defect as the link that brought you here.
-      router.push(`/work/areas/${res.data.id}`)
-    } catch (e) {
-      toast.error((e as Error).message || "Could not start sourcing")
-    } finally {
-      setBusy(false)
+  const sent = (r: SentRound) => {
+    if (r.status === "approved") {
+      // The roster that just opened is where the work is.
+      toast.success(`${r.name} is open, and talent have the brief`)
+      router.push(`/work/areas/${r.id}`)
+      return
     }
+    toast.success("Sent for approval", { description: "Talent get it as soon as a founder approves." })
+    setSentCount(n => n + 1)
   }
 
   const createPack = async () => {
@@ -243,75 +216,24 @@ function AreasPage() {
             title={fullName('/work/areas')}
             sub="One roster per brand, plus the packs anyone can send a prospect."
             action={canOpenRound ? (
-        <Dialog open={openStart} onOpenChange={setOpenStart}>
-          <DialogTrigger asChild>
-            <Button data-tour="start-sourcing" className="gap-ds-2">
-              <Rocket className="h-4 w-4" />Start sourcing</Button>
-          </DialogTrigger>
-          <DialogContent className="max-w-2xl">
-            <DialogHeader>
-              <DialogTitle>Start sourcing for a brand</DialogTitle>
-              <DialogDescription>What we are looking for goes out with the alert to talent.</DialogDescription>
-            </DialogHeader>
-            <div className="flex max-h-[62vh] flex-col gap-ds-3 overflow-y-auto pr-1">
-              <div className="space-y-1.5">
-                <Label>Brand *</Label>
-                {fromTeam ? (
-                  /* You came here from this brand's record. Re-picking it from two
-                     hundred is not a choice, it is the question you already answered,
-                     and a dropdown here is a chance to release the wrong brand. */
-                  <div className="flex items-center gap-ds-2 rounded-ds-lg border px-3 py-2">
-                    <Building2 className="h-4 w-4 shrink-0 text-muted-foreground" />
-                    <span className="text-sm font-medium">{fromBrandName || "This brand"}</span>
-                    <button type="button"
-                            className="ml-auto text-xs text-muted-foreground hover:text-foreground hover:underline"
-                            onClick={() => {
-                              setTeamId("")
-                              router.replace("/work/areas", { scroll: false })
-                            }}>
-                      Different brand
-                    </button>
-                  </div>
-                ) : (
-                  <Select value={teamId} onValueChange={setTeamId}>
-                    <SelectTrigger><SelectValue placeholder="Pick the brand" /></SelectTrigger>
-                    <SelectContent>
-                      {brands.map(b => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                )}
-              </div>
-              {/* No owner picker. A release goes to the talent team, and at this
-                  moment there is no individual to name: the list offered every staff
-                  member, account managers and business development included, and
-                  asking for a name invented a decision nobody had made. Who logged
-                  the brand, who released it and who it went to are all recorded
-                  already, and the area shows them. Handing an area to one named
-                  person stays available on the area afterwards. */}
-              <div className="space-y-1.5">
-                <Label>Wanted by</Label>
-                <Input type="date" value={due} onChange={e => setDue(e.target.value)}
-                       className="max-w-[220px]" />
-              </div>
-
-              {/* The brief. It was a flat run of eight inputs with the budget sitting
-                  between the follower range and the deliverables, which is three
-                  different subjects in three adjacent rows. It is now three groups in
-                  the order the questions get asked, and the fields that do not apply
-                  are not on screen at all. Same component the area screen edits with,
-                  so a field added there arrives here too. */}
-              <BriefFields brief={brief} onChange={setBrief} />
-            </div>
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setOpenStart(false)} disabled={busy}>Cancel</Button>
-              <Button onClick={startSourcing} disabled={busy}>
-                {busy && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}Release to the team
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+              <Button data-tour="start-sourcing" className="gap-ds-2" onClick={() => setOpenStart(true)}>
+                <Rocket className="h-4 w-4" />Start sourcing</Button>
             ) : undefined}
           />
+
+          {canOpenRound && (
+            <StartRound open={openStart} onOpenChange={setOpenStart} founder={canDestroy}
+                        target={fromTeam ? { kind: "team", id: fromTeam, name: fromBrandName || "this brand" } : null}
+                        onDone={sent} />
+          )}
+          {canOpenRound && kind === "client" && (
+            <RoundRequests focus={params?.get("request")} reload={sentCount}
+                           onOpened={(id, name) => {
+                             toast.success(`${name} is open, and talent have the brief`, {
+                               action: { label: "Open the roster", onClick: () => router.push(`/work/areas/${id}`) } })
+                             load()
+                           }} />
+          )}
 
           <div className="flex flex-wrap items-center gap-ds-3">
             {/* A second tab row under the hub's own was two identical strips doing two
@@ -394,7 +316,7 @@ function AreasPage() {
                   ? "A pack lets anyone answer a prospect on the spot."
                   : canDestroy
                   ? "Start sourcing tells the talent team what to look for."
-                  : "A founder releases a brand, then it appears here."}
+                  : "A round appears here once a founder approves it."}
               </p>
             </div>
           ) : (

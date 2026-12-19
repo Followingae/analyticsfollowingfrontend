@@ -205,7 +205,7 @@ const SECTIONS: Section[] = [
       {
         title: 'Sales', href: '/work/sales', icon: Megaphone,
         what: 'Your board. Every brand we are talking to, grouped by what stage the conversation is at.',
-        why: 'This replaces the spreadsheet. It is one row per DEAL, grouped under the brand, because a client who has run eighteen campaigns cannot be described by a single stage: they are live on one and negotiating the next. The button that matters is Ask talent. A founder presses it the moment a deal looks real rather than when it closes, because sourcing takes days and the client expects names the moment they say yes. It raises a request and opens a roster with the brief on it. The brief itself comes from the brand: whoever receives it forwards it to the Founder & CEO, who sets it up. Opening a deal opens the brand record, where everything about that brand lives.',
+        why: 'This replaces the spreadsheet. It is one row per DEAL, grouped under the brand, because a client who has run eighteen campaigns cannot be described by a single stage: they are live on one and negotiating the next. The pencil on a card is where the contact, budget and next step go. The button that matters is Start sourcing. Press it the moment a deal looks real rather than when it closes, because sourcing takes days and the client expects names the moment they say yes. It opens the full brief. The Founder & CEO approves it, then talent get it by email and a roster opens for them. Opening a deal opens the brand record, where everything about that brand lives.',
         also: ['crm', 'deals', 'outreach', 'pipeline', 'prospects', 'spreadsheet'],
       },
       {

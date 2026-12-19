@@ -83,7 +83,8 @@ export type ServerNotificationType =
   | 'share_ready_to_send'
   | 'share_received'
   | 'share_revoked'
-  | 'sourcing_requested'
+  | 'round_approval_requested'
+  | 'round_request_decided'
   | 'sourcing_started'
   | 'subscription_cancelled'
   | 'system'
@@ -130,7 +131,8 @@ export const NOTIFICATION_CATEGORIES = {
     'round_overdue',
     'round_ready_for_review',
     'round_shareable',
-    'sourcing_requested',
+    'round_approval_requested',
+    'round_request_decided',
     'sourcing_started',
   ],
   approvals: [
@@ -305,7 +307,8 @@ export const EVENT_LABEL: Partial<Record<ServerNotificationType, string>> = {
   share_ready_to_send: "A client link is checked and ready to send",
   share_received: "Influencer list shared",
   share_revoked: "Share access revoked",
-  sourcing_requested: "Business development asked talent to start",
+  round_approval_requested: "A sourcing round is waiting for approval",
+  round_request_decided: "A sourcing round was approved or sent back",
   sourcing_started: "Sourcing released to the team",
   subscription_cancelled: "Subscription cancelled",
   system: "System notification",

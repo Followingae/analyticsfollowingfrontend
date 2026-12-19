@@ -114,6 +114,7 @@ export default function InboxPage() {
   const [unpriced, setUnpriced] = useState<any[]>([])
   const [areas, setAreas] = useState<any[]>([])
   const [toSource, setToSource] = useState<any[]>([])
+  const [rounds, setRounds] = useState<any[]>([])
   const [proposals, setProposals] = useState<any[]>([])
 
   // Which queues this person may open at all. Mirrors the endpoint guards:
@@ -170,6 +171,9 @@ export default function InboxPage() {
     setToSource(td.status === 'fulfilled' && td.value
       ? ((td.value as any)?.data?.waiting || []).filter((n: any) => n.kind === 'brief')
       : [])
+    setRounds(td.status === 'fulfilled' && td.value
+      ? ((td.value as any)?.data?.waiting || []).filter((n: any) => n.kind === 'round')
+      : [])
     setProposals([
       ...(pir.status === 'fulfilled' && pir.value ? (pir.value as any).proposals || [] : []),
       ...(pcr.status === 'fulfilled' && pcr.value ? (pcr.value as any).proposals || [] : []),
@@ -188,6 +192,21 @@ export default function InboxPage() {
   // ── the queues, in one shape ───────────────────────────────────────────────────────
   const groups: InboxGroup[] = useMemo(() => {
     const g: InboxGroup[] = []
+
+    // First: talent cannot start on these until they are answered.
+    if (rounds.length) g.push({
+      key: 'rounds',
+      label: 'Sourcing rounds to approve',
+      description: 'Business development sent the brief. Talent start once you approve it.',
+      href: '/work/areas',
+      items: rounds.map((n: any) => ({
+        id: n.href,
+        title: n.where || n.title,
+        waitingFor: n.reason,
+        since: new Date(Date.now() - (Number(n.age_days) || 0) * DAY).toISOString(),
+        href: n.href,
+      })),
+    })
 
     // A brand somebody logged that has no sourcing brief yet. It is the first link in the
     // chain and it was invisible: the alert was the only place it ever existed, and nobody
@@ -332,7 +351,7 @@ export default function InboxPage() {
     }
     return g
   }, [mayFa, mayMoney, mayCreators, mayProposals, order,
-      deliverables, receipts, withdrawals, newMembers, unpriced, areas, proposals])
+      rounds, toSource, deliverables, receipts, withdrawals, newMembers, unpriced, areas, proposals])
 
   const all = useMemo(() => groups.flatMap(g => g.items), [groups])
   const total = all.length

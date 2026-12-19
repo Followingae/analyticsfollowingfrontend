@@ -50,7 +50,7 @@ const LIVE = ['active']
 export default function BrandBrowsePage() {
   const { teamId } = useParams<{ teamId: string }>()
   const router = useRouter()
-  const { canDestroy, can } = useAdminAccess()
+  const { canDestroy, can, staffRole } = useAdminAccess()
   const canSource = can('influencers')
   const canCampaigns = can('campaigns')
   const [data, setData] = useState<any>(null)
@@ -209,10 +209,8 @@ export default function BrandBrowsePage() {
                     bounced straight back off it. Sourcing rounds are retired anyway; the
                     roster (Areas) is where this now happens, and Areas is opened by the
                     clients module as well, so nobody is thrown out of it.
-                    Releasing a brand to the talent team is still a founder's call, which is
-                    what the dialog on Areas is gated on, so the button that promises it is
-                    only shown to a founder. Everyone else gets the roster itself, which is
-                    a real destination rather than a promise the screen cannot keep. */}
+                    Business development can send a round too; a founder approves it before
+                    talent hear. Everyone else gets the roster itself. */}
                 {openArea ? (
                   /* One area per brand: the server refuses a second one. Offering "Start
                      sourcing" here was offering a 409 — the brand is already released and
@@ -220,7 +218,7 @@ export default function BrandBrowsePage() {
                   <Button variant="outline" onClick={() => router.push(`/work/areas/${openArea.id}`)}>
                     <Layers className="mr-1.5 h-4 w-4" />Open the sourcing area
                   </Button>
-                ) : canDestroy ? (
+                ) : (canDestroy || staffRole === 'business_development') ? (
                   <Button variant="outline" onClick={() => router.push(areasHref('&start=1'))}>
                     <Layers className="mr-1.5 h-4 w-4" />Start sourcing
                   </Button>

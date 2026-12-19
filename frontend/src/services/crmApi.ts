@@ -1,9 +1,7 @@
 /**
  * The pipeline, and the queue of things people are waiting on.
  *
- * Both live here because they meet at one button: asking talent to start creates a request
- * and a roster, and that is the whole reason the pipeline is in the product rather than in
- * a spreadsheet.
+ * Starting a sourcing round from a deal lives in roundsApi, the one door for rounds.
  */
 import { API_CONFIG } from '@/config/api'
 import { fetchWithAuth } from '@/utils/apiInterceptor'
@@ -26,6 +24,13 @@ export const STAGE_LABEL: Record<Stage, string> = {
 
 export type Model = 'paid' | 'barter' | 'ugc' | 'cashback'
 
+export interface DealRound {
+  id: string
+  status: 'pending' | 'approved'
+  list_id: string | null
+  mode: 'cash' | 'barter' | 'both'
+}
+
 export interface Deal {
   id: string
   title: string
@@ -44,7 +49,12 @@ export interface Deal {
   brand_id: string
   brand: string
   contact_name: string | null
+  contact_email: string | null
+  contact_phone: string | null
+  website: string | null
   industry: string | null
+  /** Sourcing rounds on this deal: waiting for a founder, or open with talent. */
+  rounds: DealRound[]
   team_id: string | null
   owner_email: string | null
   open_requests: number
@@ -54,7 +64,7 @@ export interface Board {
   stages: { key: Stage; label: string; deals: Deal[] }[]
   totals: { open: number; value_aed: number | null; without_a_budget: number }
   can_edit: boolean
-  /** Founders only: asking talent opens a roster and sends the team to work. */
+  /** Founders, and business development (whose round waits for a founder). */
   can_ask_talent?: boolean
 }
 
@@ -103,6 +113,10 @@ export const crmApi = {
   createDeal: (body: Record<string, unknown>) =>
     call<{ id: string }>('/api/v1/admin/crm/deals', send('POST', body)),
 
+  /** Who we speak to at the brand, shared by every deal with them. */
+  updateBrand: (id: string, body: Record<string, unknown>) =>
+    call<{ id: string }>(`/api/v1/admin/crm/brands/${id}`, send('PATCH', body)),
+
   updateDeal: (id: string, body: Record<string, unknown>) =>
     call<{ id: string; stage: Stage }>(`/api/v1/admin/crm/deals/${id}`, send('PATCH', body)),
 
@@ -110,12 +124,6 @@ export const crmApi = {
   makeClient: (brandId: string) =>
     call<{ team_id: string; name: string; already: boolean; linked?: boolean }>(
       `/api/v1/admin/crm/brands/${brandId}/client`, send('POST')),
-
-  /** The button that closes the lapse: raises a request AND opens a roster. */
-  askTalent: (dealId: string, brief: string, ownerId?: string, dueOn?: string) =>
-    call<{ request_id: string; roster_id: string }>(
-      `/api/v1/admin/crm/deals/${dealId}/sourcing`,
-      send('POST', { brief, owner_id: ownerId ?? null, due_on: dueOn ?? null })),
 }
 
 export const requestsApi = {

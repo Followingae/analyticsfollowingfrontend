@@ -394,19 +394,6 @@ export const imdListsApi = {
     due_at?: string | null; target_count?: number | null; archived?: boolean
   }) => jfetch(`${BASE}/imd-lists/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
 
-  /**
-   * Release a brand to the talent team with the brief. Founders only — this is the gate
-   * between business development logging interest and anyone researching creators.
-   *
-   * No owner. It is released to the talent team, and the release grants them the client;
-   * handing the area to one named person is a later action on the area (`update`).
-   */
-  startSourcing: (payload: {
-    team_id: string; name?: string; brief?: AreaBrief
-    due_at?: string | null; target_count?: number | null
-  }): Promise<{ data: { id: string; name: string; brand: string } }> =>
-    jfetch(`${BASE}/imd-lists/start-sourcing`, { method: 'POST', body: JSON.stringify(payload) }),
-
   /** Clear creators to be shown to the client. Founders only; refuses anyone unpriced. */
   clear: (id: string, influencer_ids: string[]): Promise<{ data: { cleared: number } }> =>
     jfetch(`${BASE}/imd-lists/${id}/clear`, {

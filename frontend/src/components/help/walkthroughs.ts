@@ -359,7 +359,7 @@ export const WALKTHROUGHS: Walkthrough[] = [
     blurb: 'The decision that starts everyone else.',
     steps: [
       { goto: '/work/areas', title: 'Interest is logged all week',
-        body: 'Business development records brands who showed interest. Nothing starts until you release one.' },
+        body: 'Business development records brands and sends rounds. Nothing starts until you approve one, at the top of this screen.' },
       { target: '[data-tour="start-sourcing"]', place: 'left', title: 'Start sourcing',
         body: 'Pick the brand and write what we are looking for. You are not asked who does it.' },
       { title: 'The brief is the whole point',

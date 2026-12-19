@@ -411,7 +411,7 @@ export const PLAYBOOKS: Playbook[] = [
         steps: [
           'The brand writes the brief. Business development or the account manager receives it and forwards it to you.',
           'Set it up on the platform: market, category, budget per creator, deliverables, paid or barter, dates and content rules. Anything missing goes back to whoever forwarded it, to chase the brand.',
-          'Press Ask talent with the brief on it. Talent see it on their Today with the roster open.',
+          'Press Start sourcing on the deal and fill in the brief. Business development can send one too, and it waits for your approval. Talent get the full brief by email and on their Today.',
           'Send every proposal, quote, sample pack and share link to the client yourself. Nobody else sends one, from the platform or from their own inbox.',
           'If a client gives their choice to somebody else, use Confirm for the client.',
         ],
