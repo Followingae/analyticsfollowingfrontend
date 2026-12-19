@@ -46,6 +46,11 @@ export function SsSidebarFooter() {
   const { view_only } = useViewOnly()
   const [opening, setOpening] = React.useState(false)
   const balance = ov.data?.credits.balance
+  // The header keeps its own copy for a few minutes; tell it when a purchase or a charge moved the number.
+  React.useEffect(() => {
+    const shown = sessionStorage.getItem('credits_balance')
+    if (balance != null && shown != null && Number(shown) !== balance) window.dispatchEvent(new Event('credit-balance-changed'))
+  }, [balance])
   const low = !!ov.data && ov.data.credits.balance < ov.data.credits.next_charge
   const item = 'rounded-xl transition-colors duration-150'
   return (
