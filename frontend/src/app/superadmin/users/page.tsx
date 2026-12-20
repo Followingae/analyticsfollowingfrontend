@@ -1,5 +1,6 @@
 "use client"
 
+import { planTierLabel } from '@/lib/plan-tier'
 import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 
@@ -78,6 +79,13 @@ export default function SuperadminUsersPage() {
 
   const router = useRouter()
 
+  // The plan belongs to the team, not the person; staff with no team have none.
+  const planOf = (u: UserManagement) => planTierLabel(u.teams?.[0]?.plan)
+
+  // What the person is, never an old plan name: older accounts still hold roles like "premium".
+  const roleName = (r: string) => r === 'super_admin' ? 'Superadmin' : r === 'admin' ? 'Admin'
+    : /^(brand_|free$|standard$|premium$|enterprise$)/.test(r) ? 'Brand' : r.replace(/_/g, ' ')
+
   const loadUsers = async () => {
     try {
       setLoading(true)
@@ -86,6 +94,7 @@ export default function SuperadminUsersPage() {
       const filters: any = {}
       if (statusFilter !== "all") filters.status_filter = statusFilter
       if (typeFilter !== "all") filters.role_filter = typeFilter
+      if (planFilter !== "all") filters.plan_filter = planFilter
       if (searchQuery.trim()) filters.search = searchQuery.trim()
       
       const result = await superadminApiService.getUsers({ ...filters, limit: 100 })
@@ -303,9 +312,8 @@ export default function SuperadminUsersPage() {
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="all">All Types</SelectItem>
-                      <SelectItem value="regular">Regular</SelectItem>
                       <SelectItem value="admin">Admin</SelectItem>
-                      <SelectItem value="superadmin">Superadmin</SelectItem>
+                      <SelectItem value="super_admin">Superadmin</SelectItem>
                     </SelectContent>
                   </Select>
 
@@ -315,9 +323,7 @@ export default function SuperadminUsersPage() {
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="all">All Plans</SelectItem>
-                      <SelectItem value="free">Free</SelectItem>
-                      <SelectItem value="premium">Premium</SelectItem>
-                      <SelectItem value="enterprise">Enterprise</SelectItem>
+                      {['starter', 'growth', 'pro', 'managed', 'free'].map((p) => <SelectItem key={p} value={p}>{planTierLabel(p)}</SelectItem>)}
                     </SelectContent>
                   </Select>
                 </div>
@@ -349,6 +355,7 @@ export default function SuperadminUsersPage() {
                         <TableHead className="min-w-[200px]">User</TableHead>
                         <TableHead>Role</TableHead>
                         <TableHead>Team</TableHead>
+                        <TableHead>Plan</TableHead>
                         <TableHead>Status</TableHead>
                         <TableHead className="text-right">Credits</TableHead>
                         <TableHead>Last Updated</TableHead>
@@ -366,8 +373,8 @@ export default function SuperadminUsersPage() {
                             </div>
                           </TableCell>
                           <TableCell>
-                            <Badge variant="outline" className="capitalize text-xs">
-                              {user.role}
+                            <Badge variant="outline" className="text-xs">
+                              {roleName(user.role)}
                             </Badge>
                           </TableCell>
                           <TableCell>
@@ -375,6 +382,7 @@ export default function SuperadminUsersPage() {
                               {user.teams?.[0]?.name || 'Individual'}
                             </span>
                           </TableCell>
+                          <TableCell className="text-sm">{planOf(user) ?? '—'}</TableCell>
                           <TableCell>
                             <StatusChip tone={statusTone(user.status)}>{user.status}</StatusChip>
                           </TableCell>

@@ -519,10 +519,8 @@ export function UserManagementDashboard() {
                 <SelectItem value="all">All roles</SelectItem>
                 <SelectItem value="super_admin">Super Admin</SelectItem>
                 <SelectItem value="admin">Admin</SelectItem>
-                <SelectItem value="brand_enterprise">Enterprise</SelectItem>
-                <SelectItem value="brand_premium">Premium</SelectItem>
-                <SelectItem value="brand_standard">Standard</SelectItem>
-                <SelectItem value="brand_free">Free</SelectItem>
+                <SelectItem value="brand_premium">Client</SelectItem>
+                <SelectItem value="free">Signed up</SelectItem>
               </SelectContent>
             </Select>
             <Select value={statusFilter} onValueChange={setStatusFilter}>
@@ -778,10 +776,8 @@ export function UserManagementDashboard() {
                     <SelectValue placeholder="Select role" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="brand_free">Free User</SelectItem>
-                    <SelectItem value="brand_standard">Standard User</SelectItem>
-                    <SelectItem value="brand_premium">Premium User</SelectItem>
-                    <SelectItem value="brand_enterprise">Enterprise User</SelectItem>
+                    <SelectItem value="brand_premium">Client</SelectItem>
+                    <SelectItem value="free">Signed up, no plan</SelectItem>
                     <SelectItem value="admin">Admin</SelectItem>
                   </SelectContent>
                 </Select>

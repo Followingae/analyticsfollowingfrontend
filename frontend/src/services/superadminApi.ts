@@ -91,7 +91,7 @@ export interface UserManagement {
   full_name: string
   role: 'user' | 'admin' | 'super_admin' | 'team_member'
   status: 'active' | 'inactive' | 'suspended' | 'pending'
-  teams: Array<{ name: string; role: string }>
+  teams: Array<{ name: string; role: string; plan?: string | null }>
   credits: { balance: number; spent: number }
   recent_activity: number
   created_at: string
@@ -264,6 +264,7 @@ export class SuperadminApiService {
     offset?: number
     role_filter?: string
     status_filter?: string
+    plan_filter?: string
     search?: string
   }): Promise<ApiResponse<{
     users: UserManagement[]

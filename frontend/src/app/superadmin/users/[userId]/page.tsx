@@ -516,10 +516,12 @@ export default function UserEditPage() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="brand_free">Brand Free</SelectItem>
-                      <SelectItem value="brand_standard">Brand Standard</SelectItem>
-                      <SelectItem value="brand_premium">Brand Premium</SelectItem>
-                      <SelectItem value="brand_enterprise">Brand Enterprise</SelectItem>
+                      <SelectItem value="free">Signed up</SelectItem>
+                      <SelectItem value="brand_premium">Client</SelectItem>
+                      {/* Roles from before the current plans keep their value until somebody changes them. */}
+                      {accountControl.role && !['free', 'brand_premium', 'admin', 'super_admin'].includes(accountControl.role) && (
+                        <SelectItem value={accountControl.role}>{/free|user/.test(accountControl.role) ? 'Signed up (older account)' : 'Client (older account)'}</SelectItem>
+                      )}
                       <SelectItem value="admin">Admin</SelectItem>
                       <SelectItem value="super_admin">Super Admin</SelectItem>
                     </SelectContent>
@@ -549,13 +551,13 @@ export default function UserEditPage() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="free">Free</SelectItem>
+                      <SelectItem value="free">No plan</SelectItem>
                       <SelectItem value="managed">Managed</SelectItem>
                       <SelectItem value="starter">Starter</SelectItem>
                       <SelectItem value="growth">Growth</SelectItem>
                       <SelectItem value="pro">Pro</SelectItem>
                       {['standard', 'premium'].includes(accountControl.subscription_tier) && (
-                        <SelectItem value={accountControl.subscription_tier}>{accountControl.subscription_tier === 'standard' ? 'Standard (retired)' : 'Premium (retired)'}</SelectItem>
+                        <SelectItem value={accountControl.subscription_tier}>Managed (older account)</SelectItem>
                       )}
                     </SelectContent>
                   </Select>
