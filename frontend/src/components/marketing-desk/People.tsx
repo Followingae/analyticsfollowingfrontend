@@ -98,7 +98,7 @@ function One({ p, busy, say, match, industry }: { p: Person; busy: boolean; indu
   )
 }
 
-/** New marketing people from Lusha, inside the monthly limit. Everyone waits for a Yes. */
+/** New marketing people from Lusha, inside the monthly limit. They are marked Yes unless something about them is unclear. */
 function Find({ done }: { done: () => void }) {
   const { data: d, setData } = useLoad(api.lusha)
   const [kind, setKind] = React.useState('food')
@@ -112,7 +112,7 @@ function Find({ done }: { done: () => void }) {
     const r = await act('find', () => api.findPeople(kind, count))
     if (!r) return
     setData({ ...d, used: r.used })
-    setTold(`${many(r.added, 'new person', 'new people')} to approve. ${many(r.spent, 'credit', 'credits')} used.${r.known ? ` ${r.known} we already had.` : ''}${r.note ? ` ${r.note}.` : ''}${r.end ? ' That was the end of this list.' : ''}`)
+    setTold(`${many(r.added, 'new person', 'new people')} added to your list. ${many(r.spent, 'credit', 'credits')} used.${r.known ? ` ${r.known} we already had.` : ''}${r.note ? ` ${r.note}.` : ''}${r.end ? ' That was the end of this list.' : ''}`)
     done()
   }
   return (
@@ -123,7 +123,7 @@ function Find({ done }: { done: () => void }) {
         <select aria-label="How many" className={`${SELECT} w-auto`} value={count} onChange={(e) => setCount(Number(e.target.value))}>{[10, 25, 50].map((x) => <option key={x} value={x}>{x} people</option>)}</select>
         <Act busy={busy === 'find'} disabled={!left} onClick={go} className="h-10">Find people</Act>
       </div>
-      <p className="text-sm text-muted-foreground">{left ? 'About one credit a person. Only one person per company, and only work emails.' : 'This month is used up. It starts again on the 1st.'}</p>
+      <p className="text-sm text-muted-foreground">{left ? 'About one credit a person. Only one person per company, and only work emails. They are marked Yes for you.' : 'This month is used up. It starts again on the 1st.'}</p>
       {told && <p role="status" className="text-sm font-medium">{told}</p>}
     </div>
   )

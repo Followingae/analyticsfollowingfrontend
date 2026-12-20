@@ -178,7 +178,9 @@ function Editor({ kit, c, setC, meta, setMeta, go }: { kit: Kit; c: Content; set
             <IconBtn label={`Remove ${kit.sections[s]}`} onClick={() => change({ sec: c.sec.filter((x) => x !== s) })}><X /></IconBtn></li>)}</ul>
           <div className="flex flex-wrap gap-1.5">{free.map((s) => <Button key={s} size="sm" variant="ghost" className="h-8 px-2 text-[13px]" onClick={() => change({ sec: [...c.sec, s], ...(s === 'quote' && !c.quote ? { quote: 'Add the quote here' } : {}) })}><Plus className="size-3.5" />{kit.sections[s]}</Button>)}</div>
         </Part>
-        <Part title="Button link"><select className={SELECT} aria-label="Button goes to" value={c.url} onChange={(e) => change({ url: e.target.value })}>{!kit.links.some((l) => l.url === c.url) && <option value={c.url}>{c.url}</option>}{kit.links.map((l) => <option key={l.label} value={l.url}>{l.label}</option>)}</select></Part>
+        <Part title="Button link"><select className={SELECT} aria-label="Button goes to" value={c.url} onChange={(e) => change({ url: e.target.value })}>{!kit.links.some((l) => l.url === c.url) && <option value={c.url}>{c.url}</option>}{kit.links.map((l) => <option key={l.label} value={l.url}>{l.label}</option>)}</select>
+          <select className={cn(SELECT, 'mt-2')} aria-label="Second link under the button" value={c.alt?.[1] || ''} onChange={(e) => { const l = kit.links.find((x) => x.url === e.target.value); change({ alt: l ? [c.alt?.[0] || l.label, l.url] : [] }) }}><option value="">No second link</option>{!!c.alt?.[1] && !kit.links.some((l) => l.url === c.alt[1]) && <option value={c.alt[1]}>{c.alt[1]}</option>}{kit.links.map((l) => <option key={l.label} value={l.url}>{l.label}</option>)}</select>
+          {!!c.alt?.length && <Input className="mt-2" aria-label="Words of the second link" maxLength={70} value={c.alt[0]} onChange={(e) => change({ alt: [e.target.value, c.alt[1]] })} />}</Part>
         <Part title="Use the same idea elsewhere"><Also c={c} ai={kit.ai} /></Part>
       </div>
 

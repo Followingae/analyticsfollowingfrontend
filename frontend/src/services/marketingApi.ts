@@ -25,7 +25,7 @@ export type Content = {
   lead: string; cover: string; headline: string; intro: string; text: string; quote: string; button: string
   note: string; preview: string; url: string; sign: string; offer_code: string; offer_line: string
   dates: string[][]; soon: string[]; reads: string[][]; lang: 'en' | 'ar'
-  layout: string; cards: string[][]; cards_title: string; cards_as: string; shot: string[]; prices: string[][]
+  layout: string; alt: string[]; cards: string[][]; cards_title: string; cards_as: string; shot: string[]; prices: string[][]
   charts: { title: string; line: string; bars: [string, number, string][] }[]
   /** What each industry reads instead. Anything missing comes from the general email. */
   by: Record<string, Partial<Content>>
