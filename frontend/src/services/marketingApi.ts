@@ -25,12 +25,13 @@ export type Content = {
   lead: string; cover: string; headline: string; intro: string; text: string; quote: string; button: string
   note: string; preview: string; url: string; sign: string; offer_code: string; offer_line: string
   dates: string[][]; soon: string[]; reads: string[][]; lang: 'en' | 'ar'
-  tone: string; layout: string; cards: string[][]; cards_title: string; cards_as: string; shot: string[]; prices: string[][]
+  layout: string; cards: string[][]; cards_title: string; cards_as: string; shot: string[]; prices: string[][]
   charts: { title: string; line: string; bars: [string, number, string][] }[]
   /** What each industry reads instead. Anything missing comes from the general email. */
   by: Record<string, Partial<Content>>
 }
-export type Article = { id: string; about: string; title: string; excerpt: string; pic: string; body: string; status: 'draft' | 'live'; url: string; minutes: number }
+export type Article = { id: string; about: string; title: string; excerpt: string; pic: string; parts: ArticleParts; status: 'draft' | 'live'; url: string }
+export type ArticleParts = { lead: string; steps: string[][]; copy_title: string; copy: string }
 export type Industry = { key: string; label: string; yes: number; pending: number }
 export type Check = { ok: boolean; text: string }
 export type Drawn = { content: Content; html: string; subject: string; preview: string; checks: Check[]; articles: Record<string, Article> }
@@ -67,7 +68,7 @@ export type Studio = {
   templates: { key: string; name: string; line: string; img: string; sec: string[]; content: Content }[]
   pictures: { key: string; label: string; url: string }[]; sections: Record<string, string>; icons: string[]
   links: { label: string; url: string }[]; groups: { key: string; label: string; n: number; by: Record<string, number> }[]; offers: Offer[]; ai: boolean
-  tones: Record<string, string>; layouts: Record<string, string>; industries: { key: string; label: string }[]; all_industries: Industry[]; stories: string[][]
+  layouts: Record<string, string>; industries: { key: string; label: string }[]; all_industries: Industry[]; stories: string[][]
 }
 export type Creator = { username: string; name: string; followers: string; avatar: string; why: string }
 export type Funnel = {
@@ -111,7 +112,7 @@ export const marketingApi = {
   versions: (content: Content, industries: string[]) => call<{ content: Content; flags: string[] }>(`${BASE}/versions`, send({ content, industries })),
   writeArticle: (content: Content, email_id?: string, story?: number) => call<{ flags: string[]; article: Article }>(`${BASE}/articles`, send({ content, email_id, story })),
   article: (id: string) => call<Article>(`${BASE}/articles/${id}`),
-  saveArticle: (id: string, v: { title: string; excerpt: string; body: string; pic: string }) => call<Article>(`${BASE}/articles/${id}`, send(v, 'PUT')),
+  saveArticle: (id: string, v: { title: string; excerpt: string; parts: ArticleParts; pic: string }) => call<Article>(`${BASE}/articles/${id}`, send(v, 'PUT')),
   publishArticle: (id: string, live: boolean) => call<Article>(`${BASE}/articles/${id}/publish`, send({ live })),
   write: (request: string, signal?: AbortSignal) => call<{ content: Content; flags: string[] }>(`${BASE}/write`, send({ request }, 'POST', signal)),
   rewrite: (content: Content, how: string, signal?: AbortSignal) => call<{ content: Content; flags: string[] }>(`${BASE}/write`, send({ content, how }, 'POST', signal)),

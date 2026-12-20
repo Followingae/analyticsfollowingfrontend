@@ -43,6 +43,7 @@ function Write({ label, hint, off, a, write, refresh, kit }: { label: string; hi
   const [open, setOpen] = React.useState<Article | null>(null)
   const [flags, setFlags] = React.useState<string[]>([])
   const { busy, act } = useAct()
+  const part = (x: Partial<Article['parts']>) => setOpen((o) => o && { ...o, parts: { ...o.parts, ...x } })
   const go = async () => {
     const r = await act('w', write)
     if (!r) return
@@ -65,7 +66,14 @@ function Write({ label, hint, off, a, write, refresh, kit }: { label: string; hi
         <Field label="Title"><Input value={open.title} maxLength={120} onChange={(e) => setOpen({ ...open, title: e.target.value })} /></Field>
         <Field label="One line under it"><Textarea value={open.excerpt} maxLength={300} rows={2} onChange={(e) => setOpen({ ...open, excerpt: e.target.value })} /></Field>
         <Field label="Picture"><select className={SELECT} value={open.pic} onChange={(e) => setOpen({ ...open, pic: e.target.value })}>{kit.pictures.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}</select></Field>
-        <Field label="Article" hint="Start a line with ## for a heading, or - for a list."><Textarea value={open.body} rows={16} onChange={(e) => setOpen({ ...open, body: e.target.value })} /></Field>
+        <Field label="What happened"><Textarea value={open.parts.lead} maxLength={320} rows={2} onChange={(e) => part({ lead: e.target.value })} /></Field>
+        {open.parts.steps.map((s, i) => { const set = (k: number, v: string) => part({ steps: open.parts.steps.map((x, j) => j === i ? x.map((y, z) => z === k ? v : y) : x) }); return (
+          <fieldset key={i} className="grid gap-2 border-t pt-3"><legend className="text-sm font-medium">Step {i + 1}</legend>
+            <div className="flex items-center gap-2"><img src={sky(s[2])} alt="" className="h-10 w-14 shrink-0 rounded-md object-cover" /><select className={SELECT} aria-label={`Picture for step ${i + 1}`} value={s[2]} onChange={(e) => set(2, e.target.value)}>{kit.pictures.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}</select></div>
+            <Input aria-label={`Step ${i + 1}`} value={s[0]} maxLength={60} onChange={(e) => set(0, e.target.value)} />
+            <Textarea aria-label={`Example for step ${i + 1}`} value={s[1]} maxLength={170} rows={2} onChange={(e) => set(1, e.target.value)} />
+          </fieldset>) })}
+        <Field label="Message to copy"><Textarea value={open.parts.copy} maxLength={320} rows={3} onChange={(e) => part({ copy: e.target.value })} /></Field>
         <div><Act type="submit" size="sm" busy={busy === 's'}>Save</Act></div>
       </form>}
     </div>
