@@ -34,6 +34,7 @@ export function BrandEmail() {
   const [to, setTo] = React.useState({ email: '', name: '' })
   const [pics, setPics] = React.useState<string[]>([])
   const [made, setMade] = React.useState<string[]>([])
+  const [cc, setCc] = React.useState('zain@following.ae')
   const [follow, setFollow] = React.useState(true)
   const [news, setNews] = React.useState(true)
   const [busy, setBusy] = React.useState<'' | 'write' | 'code' | 'send' | 'test'>('')
@@ -104,7 +105,7 @@ export function BrandEmail() {
     if (!await confirm({ kind: 'routine', title: `Send this to ${m.brand}?`, body: `It goes to ${to.email} now.${n ? ` ${n} follow-ups go out by themselves unless they reply or buy.` : ''}`, confirmLabel: 'Send it' })) return
     setErr(''); setBusy('send')
     try {
-      const x = await api.brandSend({ email: to.email.trim(), name: to.name.trim(), brand: m.brand, website: m.website, info: v.info, barter: m.barter, content: m.content, follow: follow ? m.follow : [], newsletter: news })
+      const x = await api.brandSend({ email: to.email.trim(), name: to.name.trim(), brand: m.brand, website: m.website, info: v.info, barter: m.barter, content: m.content, follow: follow ? m.follow : [], cc: cc.split(/[\s,;]+/).filter(Boolean), newsletter: news })
       toast.success(`Sent to ${x.to}`); x.missed.forEach((t) => toast.error(t))
       stop.current?.abort(); setPainting(''); setM(null); setV({ url: '', info: '', brand: '', offer_code: '', to_email: '', promised: true })
       void sent.reload()
@@ -147,6 +148,7 @@ export function BrandEmail() {
               <Field label="Send to"><Input type="email" value={to.email} spellCheck={false} placeholder="name@brand.com" onChange={(e) => setTo({ ...to, email: e.target.value })} /></Field>
               <Field label="Their name"><Input value={to.name} onChange={(e) => setTo({ ...to, name: e.target.value })} /></Field>
             </div>
+            <Field label="CC" hint="On this email only, not on the follow-ups. Put a comma between addresses."><Input value={cc} spellCheck={false} onChange={(e) => setCc(e.target.value)} /></Field>
             <Subject c={m.content} brand={m.brand} change={change} />
             <div className="grid gap-2 text-sm">
               <label className="flex items-start gap-2.5"><input type="checkbox" className={TICK} checked={follow} onChange={(e) => setFollow(e.target.checked)} />Follow up {m.follow.length} times if they do not answer</label>

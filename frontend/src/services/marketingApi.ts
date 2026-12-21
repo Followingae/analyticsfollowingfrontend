@@ -147,7 +147,7 @@ export const marketingApi = {
   brandEmail: (v: { url: string; info: string; brand: string; offer_code: string; to_email: string; promised: boolean }, signal?: AbortSignal) => call<BrandEmail>(`${BASE}/brand-email`, send(v, 'POST', signal)),
   brandPicture: (v: { brand: string; about: string; photos: string[] }, signal?: AbortSignal) => call<{ urls: string[] }>(`${BASE}/brand-email/picture`, send(v, 'POST', signal)),
   brandPhoto: (url: string) => call<{ url: string }>(`${BASE}/brand-email/photo`, send({ url })),
-  brandSend: (v: { email: string; name: string; brand: string; website: string; info: string; barter: boolean; content: Content; follow: Content[]; newsletter: boolean }) =>
+  brandSend: (v: { email: string; name: string; brand: string; website: string; info: string; barter: boolean; content: Content; follow: Content[]; cc: string[]; newsletter: boolean }) =>
     call<{ to: string; follow: number; missed: string[] }>(`${BASE}/brand-email/send`, send(v)),
   brandSent: () => call<BrandSent[]>(`${BASE}/brand-email/sent`),
   brandReplied: (run: string) => call(`${BASE}/brand-email/${run}/replied`, send({})),
