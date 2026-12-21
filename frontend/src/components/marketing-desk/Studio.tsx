@@ -20,8 +20,9 @@ import { cn } from '@/lib/utils'
 import { useConfirm } from '@/components/console/confirm'
 import { Articles } from './Articles'
 import { canGet, OneOff } from './OneOff'
+import { asTiles, Tiles } from './Tiles'
 import { INDUSTRY, Versions } from './Versions'
-import { Act, changeIn, Checks, EmailFrame, forIndustry, Field, fromBox, many, n, SELECT, sky, toBox, useAct, useFit, useLoad, type Go } from './kit'
+import { Act, changeIn, Checks, EmailFrame, forIndustry, Field, fromBox, IconBtn, many, n, SELECT, sky, toBox, useAct, useFit, useLoad, type Go } from './kit'
 
 const TONES = [['shorter', 'Shorter'], ['warmer', 'Warmer'], ['bolder', 'Bolder'], ['formal', 'More formal'], ['simpler', 'Simpler words'], ['clearer', 'Check it is clear'], ['arabic', 'Arabic']] as const
 const ALSO = [['linkedin', 'LinkedIn post'], ['caption', 'Instagram caption'], ['whatsapp', 'WhatsApp message'], ['blog', 'Blog article plan'], ['followups', '3 follow-up emails']] as const
@@ -178,6 +179,7 @@ function Editor({ kit, c, setC, meta, setMeta, people, go }: { kit: Kit; people:
         <Part title="Stories and articles" open={c.sec.includes('reads')}><Articles kit={kit} c={c} drawn={d} emailId={meta.id} change={change} refresh={() => setTurn((x) => x + 1)} /></Part>
         <Part title="Main picture"><Pictures kit={kit} c={shown} change={change} /></Part>
         {c.sec.includes('cards') && <Part title="Pictures inside"><div className="grid gap-2">{shown.cards.map((x, i) => <label key={i} className="flex items-center gap-3 text-sm"><img src={sky(x[0])} alt="" className="h-10 w-14 shrink-0 rounded-md object-cover" /><select className={SELECT} aria-label={`Picture for ${x[1]}`} value={x[0]} onChange={(e) => change({ cards: shown.cards.map((q, j) => j === i ? [e.target.value, ...q.slice(1)] : q) })}>{kit.pictures.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}</select></label>)}</div></Part>}
+        {c.sec.includes('tiles') && <Part title="Tiles and graphs" open><Tiles kit={kit} c={shown} change={change} /></Part>}
         <Part title="Look"><div className="grid gap-3"><Field label="Top of the email"><select className={SELECT} value={c.layout} onChange={(e) => change({ layout: e.target.value })}>{Object.entries(kit.layouts).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field></div></Part>
         {c.sec.includes('creators') && <Part title="Creators" open><Creators use={(points) => change({ points })} /></Part>}
         {c.sec.includes('offer') && <Part title="Offer" open>
@@ -189,7 +191,7 @@ function Editor({ kit, c, setC, meta, setMeta, people, go }: { kit: Kit; people:
           <ul className="grid gap-1.5">{c.sec.map((s, i) => <li key={s} className="flex items-center gap-1 rounded-xl bg-muted/60 py-1 pl-3 pr-1 text-sm"><span className="flex-1">{kit.sections[s]}</span>
             <IconBtn label={`Move ${kit.sections[s]} up`} disabled={!i} onClick={() => move(i, -1)}><ArrowUp /></IconBtn><IconBtn label={`Move ${kit.sections[s]} down`} disabled={i === c.sec.length - 1} onClick={() => move(i, 1)}><ArrowDown /></IconBtn>
             <IconBtn label={`Remove ${kit.sections[s]}`} onClick={() => change({ sec: c.sec.filter((x) => x !== s) })}><X /></IconBtn></li>)}</ul>
-          <div className="flex flex-wrap gap-1.5">{free.map((s) => <Button key={s} size="sm" variant="ghost" className="h-8 px-2 text-[13px]" onClick={() => change({ sec: [...c.sec, s], ...(s === 'quote' && !c.quote ? { quote: 'Add the quote here' } : {}) })}><Plus className="size-3.5" />{kit.sections[s]}</Button>)}</div>
+          <div className="flex flex-wrap gap-1.5">{free.map((s) => <Button key={s} size="sm" variant="ghost" className="h-8 px-2 text-[13px]" onClick={() => change({ sec: [...c.sec, s], ...(s === 'quote' && !c.quote ? { quote: 'Add the quote here' } : {}), ...(s === 'tiles' ? asTiles(c) : {}) })}><Plus className="size-3.5" />{kit.sections[s]}</Button>)}</div>
         </Part>
         <Part title="Button link"><select className={SELECT} aria-label="Button goes to" value={c.url} onChange={(e) => change({ url: e.target.value })}>{!kit.links.some((l) => l.url === c.url) && <option value={c.url}>{c.url}</option>}{kit.links.map((l) => <option key={l.label} value={l.url}>{l.label}</option>)}</select>
           <select className={cn(SELECT, 'mt-2')} aria-label="Second link under the button" value={c.alt?.[1] || ''} onChange={(e) => { const l = kit.links.find((x) => x.url === e.target.value); change({ alt: l ? [c.alt?.[0] || l.label, l.url] : [] }) }}><option value="">No second link</option>{!!c.alt?.[1] && !kit.links.some((l) => l.url === c.alt[1]) && <option value={c.alt[1]}>{c.alt[1]}</option>}{kit.links.map((l) => <option key={l.label} value={l.url}>{l.label}</option>)}</select>
@@ -240,9 +242,7 @@ function Editor({ kit, c, setC, meta, setMeta, people, go }: { kit: Kit; people:
 function Part({ title, open, children }: { title: string; open?: boolean; children: React.ReactNode }) {
   return <details open={open} className="border-t py-1 first:border-0"><summary className="flex min-h-11 cursor-pointer items-center text-[15px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{title}</summary><div className="grid gap-3 pb-4 pt-1">{children}</div></details>
 }
-function IconBtn({ label, children, ...p }: React.ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) {
-  return <button type="button" aria-label={label} {...p} className="grid size-9 place-items-center rounded-lg hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-30 [&_svg]:size-4">{children}</button>
-}
+
 
 function Pictures({ kit, c, change }: { kit: Kit; c: Content; change: (x: Partial<Content>) => void }) {
   const [more, setMore] = React.useState<Kit['pictures']>([])

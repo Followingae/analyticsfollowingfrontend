@@ -20,6 +20,7 @@ const send = (v: unknown, method = 'POST', signal?: AbortSignal): RequestInit =>
 const file = (f: File): RequestInit => { const b = new FormData(); b.append('file', f); return { method: 'POST', body: b } }
 
 export type Point = [string, string, string, (string | null)?]
+export type Tile = { show: string; title: string; line: string; big: string; img: string; icon: string; bars: [string, number, string][]; tone: string }
 export type Content = {
   template: string; img: string; sec: string[]; points: Point[]; subjects: string[]; subject_i: number
   lead: string; cover: string; headline: string; intro: string; text: string; quote: string; button: string
@@ -27,6 +28,7 @@ export type Content = {
   dates: string[][]; soon: string[]; reads: string[][]; lang: 'en' | 'ar'
   layout: string; alt: string[]; cards: string[][]; cards_title: string; cards_as: string; shot: string[]; prices: string[][]
   charts: { title: string; line: string; bars: [string, number, string][] }[]
+  tiles: Tile[]; tiles_mix: number
   /** What each industry reads instead. Anything missing comes from the general email. */
   by: Record<string, Partial<Content>>
 }
@@ -77,7 +79,7 @@ export type Studio = {
   templates: { key: string; name: string; line: string; img: string; sec: string[]; content: Content }[]
   pictures: { key: string; label: string; url: string }[]; sections: Record<string, string>; icons: string[]
   links: { label: string; url: string }[]; groups: { key: string; label: string; n: number; by: Record<string, number> }[]; offers: Offer[]; ai: boolean
-  layouts: Record<string, string>; industries: { key: string; label: string }[]; all_industries: Industry[]; stories: string[][]
+  layouts: Record<string, string>; tiles: Record<string, string>; industries: { key: string; label: string }[]; all_industries: Industry[]; stories: string[][]
 }
 export type Creator = { username: string; name: string; followers: string; avatar: string; why: string }
 export type Funnel = {

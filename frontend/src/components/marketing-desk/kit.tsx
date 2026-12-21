@@ -83,7 +83,7 @@ const setPath = (c: Content, path: string, v: string): Content => {
 
 /** The email one industry reads: the general one with that industry's own words and pictures on top. */
 export const forIndustry = (c: Content, seg: string): Content => seg && c.by?.[seg] ? { ...c, ...c.by[seg] } : c
-const OWN: (keyof Content)[] = ['img', 'headline', 'intro', 'points', 'cards', 'cards_title', 'charts', 'shot', 'text', 'subjects', 'preview', 'note']
+const OWN: (keyof Content)[] = ['img', 'headline', 'intro', 'points', 'tiles', 'cards', 'cards_title', 'charts', 'shot', 'text', 'subjects', 'preview', 'note']
 /** Save a change where it was made: in the industry's version when one is open, otherwise in the general email. */
 export const changeIn = (c: Content, seg: string, x: Partial<Content>): Content => {
   if (!seg || !c.by?.[seg]) return { ...c, ...x }
@@ -154,3 +154,7 @@ export function Field({ label, children, hint }: { label: string; children: Reac
   return <label className="grid gap-1.5 text-sm font-medium">{label}{children}{hint && <span className="text-xs font-normal text-muted-foreground">{hint}</span>}</label>
 }
 export const SELECT = 'h-10 w-full rounded-md border border-input bg-background px-3 text-sm font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+
+export function IconBtn({ label, children, ...p }: React.ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) {
+  return <button type="button" aria-label={label} {...p} className="grid size-9 place-items-center rounded-lg hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-30 [&_svg]:size-4">{children}</button>
+}
