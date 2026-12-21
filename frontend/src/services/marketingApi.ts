@@ -145,7 +145,7 @@ export const marketingApi = {
   makeOffer: (v: Record<string, unknown>) => call<Offer>(`${BASE}/offers`, send(v)),
   stopOffer: (id: string) => call(`${BASE}/offers/${id}/stop`, send({})),
   brandEmail: (v: { url: string; info: string; brand: string; offer_code: string; to_email: string; promised: boolean }, signal?: AbortSignal) => call<BrandEmail>(`${BASE}/brand-email`, send(v, 'POST', signal)),
-  brandPicture: (v: { brand: string; about: string; photos: string[] }, signal?: AbortSignal) => call<{ url: string }>(`${BASE}/brand-email/picture`, send(v, 'POST', signal)),
+  brandPicture: (v: { brand: string; about: string; photos: string[] }, signal?: AbortSignal) => call<{ urls: string[] }>(`${BASE}/brand-email/picture`, send(v, 'POST', signal)),
   brandPhoto: (url: string) => call<{ url: string }>(`${BASE}/brand-email/photo`, send({ url })),
   brandSend: (v: { email: string; name: string; brand: string; website: string; info: string; barter: boolean; content: Content; follow: Content[]; newsletter: boolean }) =>
     call<{ to: string; follow: number; missed: string[] }>(`${BASE}/brand-email/send`, send(v)),

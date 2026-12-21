@@ -33,6 +33,7 @@ export function BrandEmail() {
   const [m, setM] = React.useState<Made | null>(null)
   const [to, setTo] = React.useState({ email: '', name: '' })
   const [pics, setPics] = React.useState<string[]>([])
+  const [made, setMade] = React.useState<string[]>([])
   const [follow, setFollow] = React.useState(true)
   const [news, setNews] = React.useState(true)
   const [busy, setBusy] = React.useState<'' | 'write' | 'code' | 'send' | 'test'>('')
@@ -72,10 +73,10 @@ export function BrandEmail() {
   const paint = async (d: Made, signal: AbortSignal | undefined, use: boolean) => {
     setPicErr(''); setPainting('new'); if (use) chosen.current = false
     try {
-      const { url } = await api.brandPicture({ brand: d.brand, about: d.about, photos: d.photos }, signal)
+      const { urls } = await api.brandPicture({ brand: d.brand, about: d.about, photos: d.photos }, signal)
       if (signal?.aborted) return
-      setPics((p) => [url, ...p]); if (!chosen.current) head(url)
-    } catch (e) { if (!signal?.aborted) setPicErr(e instanceof ApiError ? e.message : 'The picture did not arrive. Pick another one, or press Make a picture again.') } finally { if (!signal?.aborted) setPainting('') }
+      setMade((p) => [...urls, ...p]); if (!chosen.current) head(urls[0])
+    } catch (e) { if (!signal?.aborted) setPicErr(e instanceof ApiError ? e.message : 'The picture did not arrive. Pick another one, or press Make 3 new ones.') } finally { if (!signal?.aborted) setPainting('') }
   }
   const pick = async (u: string) => {
     chosen.current = true; setPicErr('')
@@ -88,7 +89,7 @@ export function BrandEmail() {
     setErr(''); setPicErr(''); setPainting(''); setBusy('write'); stop.current?.abort(); stop.current = new AbortController()
     try {
       const d = await api.brandEmail(v, stop.current.signal)
-      setM(d); setPics(d.photos); setTo({ email: d.to_email, name: d.to_name }); chosen.current = false
+      setM(d); setPics(d.photos); setMade([]); setTo({ email: d.to_email, name: d.to_name }); chosen.current = false
       if (d.picture) void paint(d, stop.current.signal, true)
     } catch (e) { if (!(e instanceof DOMException)) setErr(e instanceof ApiError ? e.message : 'That did not work. Try again.') } finally { setBusy('') }
   }
@@ -155,21 +156,19 @@ export function BrandEmail() {
             <div className="flex flex-wrap items-center gap-2">
               <Act busy={busy === 'send'} disabled={!!busy || painting !== '' || !/^\S+@\S+\.\S+$/.test(to.email.trim())} onClick={() => void sendIt()}><Send className="size-4" />Send to {m.brand}</Act>
               <Act variant="outline" busy={busy === 'test'} disabled={!!busy} onClick={() => void test()}>Send me a test</Act>
-              {painting && <span className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" />Making the picture, about a minute</span>}
+              {painting && <span className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" />Making 3 pictures, about a minute</span>}
             </div>
           </div>
           {m.flags.length > 0 && <ul className="space-y-1 rounded-ds-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">{m.flags.map((f) => <li key={f}>{f}</li>)}</ul>}
           <div className="rounded-ds-2xl border bg-card p-5">
-            <div className="flex items-center gap-3"><p className="flex-1 text-sm font-medium">Header picture</p>
-              {m.picture && <Button variant="outline" size="sm" disabled={!!painting} onClick={() => void paint(m, stop.current?.signal, true)}>{painting === 'new' ? <Loader2 className="size-4 animate-spin" /> : <ImagePlus className="size-4" />}Make a picture</Button>}</div>
-            <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
-              {pics.map((u) => <button key={u} type="button" aria-label="Use this picture" aria-pressed={m.content.img === u} disabled={!!painting && painting !== 'new'} onClick={() => void pick(u)}
-                className={cn('relative h-20 w-28 shrink-0 overflow-hidden rounded-lg border bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', m.content.img === u && 'ring-2 ring-foreground ring-offset-2 ring-offset-card')}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={u} alt="" className="size-full object-cover object-top" onError={(e) => { e.currentTarget.parentElement!.style.display = 'none' }} />
-                {painting === u && <span className="absolute inset-0 grid place-items-center bg-background/70"><Loader2 className="size-5 animate-spin" /></span>}</button>)}
-              {!pics.length && <p className="text-sm text-muted-foreground">We found no pictures on their website.</p>}
-            </div>
+            <div className="flex items-center gap-3"><p className="flex-1 text-sm font-medium">Choose the header picture</p>
+              {m.picture && <Button variant="outline" size="sm" disabled={!!painting} onClick={() => void paint(m, stop.current?.signal, true)}>{painting === 'new' ? <Loader2 className="size-4 animate-spin" /> : <ImagePlus className="size-4" />}Make 3 new ones</Button>}</div>
+            {(painting === 'new' || made.length > 0) && <div className="mt-3 grid grid-cols-3 gap-3">
+              {painting === 'new' && [0, 1, 2].map((i) => <div key={i} className="grid aspect-[30/19] place-items-center rounded-lg bg-muted"><Loader2 className="size-5 animate-spin text-muted-foreground" /></div>)}
+              {made.map((u) => <Pic key={u} u={u} on={m.content.img === u} className="aspect-[30/19] w-full" pick={() => void pick(u)} />)}
+            </div>}
+            {pics.length > 0 && <><p className="mb-2 mt-4 text-sm text-muted-foreground">Or one from their website</p>
+              <div className="-m-1 flex gap-3 overflow-x-auto p-1 pb-2">{pics.map((u) => <Pic key={u} u={u} on={m.content.img === u} busy={painting === u} off={!!painting && painting !== 'new'} className="h-20 w-28 shrink-0" pick={() => void pick(u)} />)}</div></>}
             {picErr && <p role="status" className="mt-3 text-sm">{picErr}</p>}
           </div>
           <p className="text-sm text-muted-foreground">Click any words in the email to change them.</p>
@@ -194,6 +193,17 @@ export function BrandEmail() {
 }
 
 const state = (x: BrandSent) => !x.run_id ? 'No follow-ups' : x.state === 'active' && x.next_at ? `Follow-up ${x.step} goes out ${day(x.next_at)}` : x.state === 'held' ? `Held. ${x.reason ?? ''}` : x.reason || 'All follow-ups sent'
+
+function Pic({ u, on, busy, off, className, pick }: { u: string; on: boolean; busy?: boolean; off?: boolean; className: string; pick: () => void }) {
+  return (
+    <button type="button" aria-label="Use this picture" aria-pressed={on} disabled={off} onClick={pick}
+      className={cn('relative overflow-hidden rounded-lg border bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', on && 'ring-2 ring-foreground ring-offset-2 ring-offset-card', className)}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={u} alt="" className="size-full object-cover object-top" onError={(e) => { e.currentTarget.parentElement!.style.display = 'none' }} />
+      {busy && <span className="absolute inset-0 grid place-items-center bg-background/70"><Loader2 className="size-5 animate-spin" /></span>}
+    </button>
+  )
+}
 
 /** The real email, drawn by the server, with every word open to typing. */
 function Editable({ c, brand, change }: { c: Content; brand: string; change: (c: Content) => void }) {
