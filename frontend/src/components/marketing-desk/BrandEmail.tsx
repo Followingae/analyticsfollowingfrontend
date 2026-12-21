@@ -6,7 +6,7 @@
  */
 
 import * as React from 'react'
-import { Check as Tick, Copy, Mail, Plus } from 'lucide-react'
+import { Check as Tick, Copy, ImagePlus, Loader2, Mail, Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -47,6 +47,8 @@ export function BrandEmail() {
   const [out, setOut] = React.useState<Drawn | null>(null)
   const [busy, setBusy] = React.useState<'' | 'write' | 'code'>('')
   const [err, setErr] = React.useState('')
+  const [painting, setPainting] = React.useState(false)
+  const [picErr, setPicErr] = React.useState('')
   const [copied, setCopied] = React.useState('')
   const stop = React.useRef<AbortController | null>(null)
   const fit = useFit(600)
@@ -74,9 +76,21 @@ export function BrandEmail() {
       } else setErr(e instanceof Error ? e.message : 'That did not work. Try again.')
     } finally { setBusy('') }
   }
+  // The email is ready first, with one of our photographs. A picture made for this brand replaces it.
+  const paint = async (d: Drawn, signal?: AbortSignal) => {
+    setPicErr(''); setPainting(true)
+    try {
+      const p = await api.brandPicture({ content: d.content, brand: d.brand, about: d.about }, signal)
+      if (!signal?.aborted) setOut({ ...d, ...p })
+    } catch (e) { if (!signal?.aborted) setPicErr(e instanceof Error ? e.message : 'The picture did not come out. The email keeps our photograph.') } finally { if (!signal?.aborted) setPainting(false) }
+  }
   const write = async () => {
-    setErr(''); setBusy('write'); stop.current?.abort(); stop.current = new AbortController()
-    try { setOut(await api.brandEmail(v, stop.current.signal)) } catch (e) { if (!(e instanceof DOMException)) setErr(e instanceof Error ? e.message : 'That did not work. Try again.') } finally { setBusy('') }
+    setErr(''); setPicErr(''); setPainting(false); setBusy('write'); stop.current?.abort(); stop.current = new AbortController()
+    try {
+      const d = await api.brandEmail(v, stop.current.signal)
+      setOut(d)
+      if (d.picture) void paint(d, stop.current.signal)
+    } catch (e) { if (!(e instanceof DOMException)) setErr(e instanceof Error ? e.message : 'That did not work. Try again.') } finally { setBusy('') }
   }
   const copy = async (what: 'email' | 'subject') => {
     if (!out) return
@@ -120,8 +134,10 @@ export function BrandEmail() {
           <div className="flex flex-wrap items-center gap-3 rounded-ds-2xl border bg-card p-4">
             <div className="min-w-0 flex-1"><p className="text-xs text-muted-foreground">Subject</p><p className="truncate font-semibold">{out.subject}</p></div>
             <Button variant="outline" size="sm" onClick={() => void copy('subject')}>{copied === 'subject' ? <Tick className="size-4" /> : <Copy className="size-4" />}Copy subject</Button>
-            <Button size="sm" onClick={() => void copy('email')}>{copied === 'email' ? <Tick className="size-4" /> : <Copy className="size-4" />}Copy for Gmail</Button>
+            {out.picture && <Button variant="outline" size="sm" disabled={painting} onClick={() => void paint(out, stop.current?.signal)}>{painting ? <Loader2 className="size-4 animate-spin" /> : <ImagePlus className="size-4" />}{painting ? 'Making the picture' : 'New picture'}</Button>}
+            <Button size="sm" disabled={painting} onClick={() => void copy('email')}>{copied === 'email' ? <Tick className="size-4" /> : <Copy className="size-4" />}Copy for Gmail</Button>
           </div>
+          {picErr && <p role="status" className="rounded-ds-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">{picErr}</p>}
           {out.flags.length > 0 && <ul className="space-y-1 rounded-ds-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">{out.flags.map((f) => <li key={f}>{f}</li>)}</ul>}
           <div className="overflow-hidden rounded-ds-2xl border"><EmailFrame html={out.html} scale={fit.scale} title={`Email for ${out.brand}`} /></div>
         </> : (

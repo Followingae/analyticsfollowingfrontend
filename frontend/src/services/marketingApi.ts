@@ -39,7 +39,7 @@ export type Domain = { name: string; status: string; error?: string; records: { 
 export type Plan = 'starter' | 'growth' | 'pro'
 export type BrandEmail = {
   brand: string; site: { url: string; title: string; description: string } | null; barter: boolean; subject: string; subjects: string[]; preview: string
-  html: string; paste: string; text: string; hero: string; img: string; flags: string[]
+  html: string; paste: string; text: string; hero: string; img: string; flags: string[]; content: unknown; about: string; picture: boolean
 }
 export type Offer = {
   id: string; name: string; code: string; kind: 'percent' | 'amount' | 'bonus' | 'pack'; value: number; price_aed: number | null
@@ -141,6 +141,7 @@ export const marketingApi = {
   makeOffer: (v: Record<string, unknown>) => call<Offer>(`${BASE}/offers`, send(v)),
   stopOffer: (id: string) => call(`${BASE}/offers/${id}/stop`, send({})),
   brandEmail: (v: { url: string; info: string; brand: string; offer_code: string }, signal?: AbortSignal) => call<BrandEmail>(`${BASE}/brand-email`, send(v, 'POST', signal)),
+  brandPicture: (v: { content: unknown; brand: string; about: string }, signal?: AbortSignal) => call<Partial<BrandEmail>>(`${BASE}/brand-email/picture`, send(v, 'POST', signal)),
 
   funnels: () => call<{ funnels: Funnel[]; held: Held[]; tomorrow: Tomorrow[] }>(`${BASE}/funnels`),
   switchFunnel: (key: string, state: 'on' | 'paused' | 'practice') => call(`${BASE}/funnels/${key}`, send({ state })),
