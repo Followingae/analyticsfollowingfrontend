@@ -38,8 +38,12 @@ export type Drawn = { content: Content; html: string; subject: string; preview: 
 export type Domain = { name: string; status: string; error?: string; records: { type: string; name: string; value: string; priority?: number | null; status?: string }[] }
 export type Plan = 'starter' | 'growth' | 'pro'
 export type BrandEmail = {
-  brand: string; site: { url: string; title: string; description: string } | null; barter: boolean; subject: string; subjects: string[]; preview: string
-  html: string; paste: string; text: string; hero: string; img: string; flags: string[]; content: unknown; about: string; picture: boolean
+  brand: string; website: string; barter: boolean; to_email: string; to_name: string; content: Content; follow: Content[]
+  photos: string[]; flags: string[]; about: string; picture: boolean
+}
+export type BrandSent = {
+  id: string; brand: string | null; email: string; subject: string; sent_at: string; opened_at: string | null; clicked_at: string | null; bounced_at: string | null
+  run_id: string | null; state: 'active' | 'held' | 'done' | 'stopped' | null; reason: string | null; step: number | null; next_at: string | null
 }
 export type Offer = {
   id: string; name: string; code: string; kind: 'percent' | 'amount' | 'bonus' | 'pack'; value: number; price_aed: number | null
@@ -140,8 +144,13 @@ export const marketingApi = {
   offers: () => call<Offer[]>(`${BASE}/offers`),
   makeOffer: (v: Record<string, unknown>) => call<Offer>(`${BASE}/offers`, send(v)),
   stopOffer: (id: string) => call(`${BASE}/offers/${id}/stop`, send({})),
-  brandEmail: (v: { url: string; info: string; brand: string; offer_code: string }, signal?: AbortSignal) => call<BrandEmail>(`${BASE}/brand-email`, send(v, 'POST', signal)),
-  brandPicture: (v: { content: unknown; brand: string; about: string }, signal?: AbortSignal) => call<Partial<BrandEmail>>(`${BASE}/brand-email/picture`, send(v, 'POST', signal)),
+  brandEmail: (v: { url: string; info: string; brand: string; offer_code: string; to_email: string; promised: boolean }, signal?: AbortSignal) => call<BrandEmail>(`${BASE}/brand-email`, send(v, 'POST', signal)),
+  brandPicture: (v: { brand: string; about: string; photos: string[] }, signal?: AbortSignal) => call<{ url: string }>(`${BASE}/brand-email/picture`, send(v, 'POST', signal)),
+  brandPhoto: (url: string) => call<{ url: string }>(`${BASE}/brand-email/photo`, send({ url })),
+  brandSend: (v: { email: string; name: string; brand: string; website: string; info: string; barter: boolean; content: Content; follow: Content[]; newsletter: boolean }) =>
+    call<{ to: string; follow: number; missed: string[] }>(`${BASE}/brand-email/send`, send(v)),
+  brandSent: () => call<BrandSent[]>(`${BASE}/brand-email/sent`),
+  brandReplied: (run: string) => call(`${BASE}/brand-email/${run}/replied`, send({})),
 
   funnels: () => call<{ funnels: Funnel[]; held: Held[]; tomorrow: Tomorrow[] }>(`${BASE}/funnels`),
   switchFunnel: (key: string, state: 'on' | 'paused' | 'practice') => call(`${BASE}/funnels/${key}`, send({ state })),
