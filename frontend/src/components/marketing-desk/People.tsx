@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils'
 import { INDUSTRY } from './Versions'
 import { Act, Chip, many, n, SELECT, useAct, useLoad } from './kit'
 
-const VIEWS = [['pending', 'To approve'], ['yes', 'On the list'], ['no', 'No'], ['unsubscribed', 'Stopped']] as const
+const VIEWS = [['pending', 'To approve'], ['yes', 'On the list'], ['once', 'One-off only'], ['no', 'No'], ['unsubscribed', 'Stopped']] as const
 const REL = { client: 'Managed client', deal: 'Biz dev is talking to', unsure: 'May be the same as', account: '' }
 
 export function People() {

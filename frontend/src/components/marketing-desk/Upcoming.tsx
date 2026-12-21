@@ -90,7 +90,7 @@ function Detail({ id, reload, go, close }: { id: string; reload: () => Promise<v
               {who && fact('Goes to', who.count ? `${many(who.count, 'person', 'people')}. ${who.sample.slice(0, 3).map((x) => x.company || x.name || x.email).join(', ')}` : who.waiting_setup ? `${many(who.waiting_setup, 'person', 'people')}, once the sending address is ready` : 'Nobody yet. Say Yes to people first')}
               {who && who.held.length > 0 && fact('Left out', <ul className="grid gap-1 text-sm">{who.held.slice(0, 5).map((h) => <li key={h.why}>{h.n} {h.why.charAt(0).toLowerCase() + h.why.slice(1)}</li>)}</ul>)}
               {who && who.industries.length > 1 && fact('Industries', <ul className="grid gap-1 text-sm">{who.industries.map((x) => <li key={x.key} className="flex justify-between gap-4"><span>{x.label}</span><span className="tabular-nums text-muted-foreground">{x.n}</span></li>)}</ul>)}
-              {fact('From', e.kind === 'client' ? 'hello@following.ae' : 'team@hello.following.ae')}
+              {fact('From', e.audience === 'people' ? 'partners@following.ae' : e.kind === 'client' ? 'hello@following.ae' : 'team@hello.following.ae')}
               {fact('Inbox shows', <><b className="block font-semibold">{e.subject}</b><span className="text-sm text-muted-foreground">{e.preview}</span></>)}
             </dl>
             {e.checks.some((c) => !c.ok) && <Checks rows={e.checks.filter((c) => !c.ok)} />}

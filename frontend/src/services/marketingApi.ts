@@ -62,7 +62,7 @@ export type TodayData = {
 export type View = 'pending' | 'list' | 'clients' | 'deals' | 'no' | 'stopped' | string
 export type Person = {
   id: string; email: string; name: string | null; title: string | null; company: string | null; website: string | null; industry: string | null
-  city: string | null; source: string; source_label: string; note: string | null; state: 'pending' | 'yes' | 'no'
+  city: string | null; source: string; source_label: string; note: string | null; state: 'pending' | 'yes' | 'no' | 'once'
   relation: 'client' | 'deal' | 'account' | 'unsure' | null; relation_name: string | null; override: 'allow' | 'out' | null
   created_at: string; unsubscribed_at: string | null; unsubscribed_why: string | null; sent: number; clicked: number; lane: 'warm' | 'cold'; segment: string | null
 }
@@ -96,7 +96,11 @@ export type Results = {
   industries: { key: string; label: string; sent: number; opened: number; clicked: number; bought: number }[]
 }
 export type News = { id: string; who: string; title: string; line: string; source: string; url: string; published_on: string; hidden: boolean }
-export type SaveBody = { content: Content; audience: string; send_at: string | null; ab: boolean }
+export type SaveBody = { content: Content; audience: string; send_at: string | null; ab: boolean; people?: Pick1[] }
+/** One person picked for a one-off email. `stop` says why they cannot get it. */
+export type Pick1 = { email: string; name: string | null; company: string | null; marketing: boolean; badge: string; client: boolean; stop: string | null; last_sent: string | null; known: boolean }
+export type OneOffSent = { id: string; title: string; status: 'approved' | 'sending' | 'sent' | 'stopped'; at: string | null; people: number; sent: number; opened: number; clicked: number; trouble: string[] | null }
+export type OneOff = { groups: { key: string; label: string; n: number }[]; lists: { name: string; emails: string[] }[]; sent: OneOffSent[] }
 
 export const marketingApi = {
   today: () => call<TodayData>(`${BASE}/today`),
@@ -140,6 +144,12 @@ export const marketingApi = {
 
   news: () => call<News[]>(`${BASE}/news`),
   hideNews: (id: string) => call(`${BASE}/news/${id}/hide`, send({})),
+
+  oneOff: () => call<OneOff>(`${BASE}/one-off`),
+  oneOffFind: (q: string, group = '') => call<Pick1[]>(`${BASE}/one-off/find?${new URLSearchParams({ q, group })}`),
+  oneOffCheck: (text: string) => call<{ people: Pick1[]; ours: number; more: number }>(`${BASE}/one-off/check`, send({ text })),
+  oneOffPeople: (id: string) => call<Pick1[]>(`${BASE}/one-off/${id}/people`),
+  oneOffList: (name: string, emails: string[]) => call<OneOff['lists']>(`${BASE}/one-off/lists`, send({ name, emails }, 'PUT')),
 
   offers: () => call<Offer[]>(`${BASE}/offers`),
   makeOffer: (v: Record<string, unknown>) => call<Offer>(`${BASE}/offers`, send(v)),

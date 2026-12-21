@@ -15,11 +15,13 @@ import { Textarea } from '@/components/ui/textarea'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Checkbox } from '@/components/ui/checkbox'
 import { ReadState } from '@/components/console/surfaces'
-import { marketingApi as api, type Content, type Creator, type Drawn, type Studio as Kit } from '@/services/marketingApi'
+import { marketingApi as api, type Content, type Creator, type Drawn, type Pick1, type Studio as Kit } from '@/services/marketingApi'
 import { cn } from '@/lib/utils'
+import { useConfirm } from '@/components/console/confirm'
 import { Articles } from './Articles'
+import { canGet, OneOff } from './OneOff'
 import { INDUSTRY, Versions } from './Versions'
-import { Act, changeIn, Checks, EmailFrame, forIndustry, Field, fromBox, n, SELECT, sky, toBox, useAct, useFit, useLoad, type Go } from './kit'
+import { Act, changeIn, Checks, EmailFrame, forIndustry, Field, fromBox, many, n, SELECT, sky, toBox, useAct, useFit, useLoad, type Go } from './kit'
 
 const TONES = [['shorter', 'Shorter'], ['warmer', 'Warmer'], ['bolder', 'Bolder'], ['formal', 'More formal'], ['simpler', 'Simpler words'], ['clearer', 'Check it is clear'], ['arabic', 'Arabic']] as const
 const ALSO = [['linkedin', 'LinkedIn post'], ['caption', 'Instagram caption'], ['whatsapp', 'WhatsApp message'], ['blog', 'Blog article plan'], ['followups', '3 follow-up emails']] as const
@@ -29,12 +31,14 @@ export function Studio({ go, emailId, offerCode }: { go: Go; emailId?: string; o
   const { data: kit, failed, reload } = useLoad(api.studio)
   const [c, setC] = React.useState<Content | null>(null)
   const [meta, setMeta] = React.useState<{ id?: string; kind?: string; audience: string; send_at: string; ab: boolean }>({ audience: 'yes', send_at: '', ab: false })
+  const [people, setPeople] = React.useState<Pick1[]>([])
+  const once = meta.audience === 'people'
   const { busy, act } = useAct()
   const top = React.useRef<HTMLDivElement>(null)
 
   React.useEffect(() => {
     if (!emailId) return
-    void act('open', () => api.email(emailId)).then((e) => { if (e) { setC(e.content); setMeta({ id: e.id, kind: e.kind, audience: e.audience, send_at: toBox(e.send_at), ab: !!e.ab?.on }) } })
+    void act('open', () => api.email(emailId)).then((e) => { if (e) { setC(e.content); setMeta({ id: e.id, kind: e.kind, audience: e.audience, send_at: e.audience === 'people' && e.send_at && new Date(e.send_at) < new Date() ? '' : toBox(e.send_at), ab: !!e.ab?.on }); if (e.audience === 'people') void act('who', () => api.oneOffPeople(emailId)).then((p) => p && setPeople(p)) } })
   }, [emailId, act])
   React.useEffect(() => {
     if (!offerCode || !kit || emailId) return
@@ -46,6 +50,11 @@ export function Studio({ go, emailId, offerCode }: { go: Go; emailId?: string; o
   return (
     <ReadState failed={failed} loading={(!kit && !failed) || busy === 'open'} empty={false} what="the email studio" onRetry={reload} skeleton={<Skeleton className="h-96 w-full rounded-ds-xl" />}>
       {kit && <div className="space-y-ds-5">
+        {(!meta.id || once) && <div role="radiogroup" aria-label="Who is this email for" className="grid gap-3 sm:grid-cols-2">
+          {([['yes', 'Marketing email', 'Goes to the people you marked Yes, by group and industry.'], ['people', 'One-off email', 'Goes only to people you pick: a client, a contact, or addresses you type.']] as const).map(([k, l, s]) => { const on = k === 'people' ? once : !once
+            return <button key={k} type="button" role="radio" aria-checked={on} onClick={() => { if (!on) setMeta({ ...meta, audience: k, ab: false }) }} className={cn('rounded-ds-2xl border bg-card p-5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', on ? 'border-foreground ring-1 ring-foreground' : 'hover:bg-muted/40')}><b className="block text-[15px] font-semibold">{l}</b><span className="mt-0.5 block text-sm text-muted-foreground">{s}</span></button> })}
+        </div>}
+        {once && <OneOff people={people} setPeople={setPeople} />}
         {!meta.id && <>
           <Ask ai={kit.ai} use={start} />
           <section className="grid gap-3"><h2 className="text-base font-semibold">Or start from a design</h2>
@@ -61,7 +70,7 @@ export function Studio({ go, emailId, offerCode }: { go: Go; emailId?: string; o
             </div>
           </section>
         </>}
-        <div ref={top} className="scroll-mt-24">{c && <Editor key={meta.id || 'new'} kit={kit} c={c} setC={setC} meta={meta} setMeta={setMeta} go={go} />}</div>
+        <div ref={top} className="scroll-mt-24">{c && <Editor key={meta.id || 'new'} kit={kit} c={c} setC={setC} meta={meta} setMeta={setMeta} people={people} go={go} />}</div>
       </div>}
     </ReadState>
   )
@@ -95,7 +104,7 @@ function Ask({ ai, use }: { ai: boolean; use: (c: Content) => void }) {
 }
 
 type Meta = { id?: string; kind?: string; audience: string; send_at: string; ab: boolean }
-function Editor({ kit, c, setC, meta, setMeta, go }: { kit: Kit; c: Content; setC: (c: Content) => void; meta: Meta; setMeta: (m: Meta) => void; go: Go }) {
+function Editor({ kit, c, setC, meta, setMeta, people, go }: { kit: Kit; people: Pick1[]; c: Content; setC: (c: Content) => void; meta: Meta; setMeta: (m: Meta) => void; go: Go }) {
   const [view, setView] = React.useState<'computer' | 'phone' | 'inbox'>('computer')
   const [brand, setBrand] = React.useState(BRANDS[0])
   const [d, setD] = React.useState<Drawn | null>(null)
@@ -105,6 +114,8 @@ function Editor({ kit, c, setC, meta, setMeta, go }: { kit: Kit; c: Content; set
   const [turn, setTurn] = React.useState(0)
   const [past, setPast] = React.useState<Content[]>([])
   const { busy, act } = useAct()
+  const confirm = useConfirm()
+  const once = meta.audience === 'people', get = canGet(people)
   const wide = view === 'phone' ? 390 : 600
   const { ref, scale } = useFit(wide)
   const shown = forIndustry(c, seg)
@@ -123,12 +134,14 @@ function Editor({ kit, c, setC, meta, setMeta, go }: { kit: Kit; c: Content; set
     if (r) { setPast((p) => [...p.slice(-19), c]); setC(r.content); if (!r.content.by[seg]) setSeg(''); r.flags.forEach((f) => toast.message(f)); setOwn('') }
   }
   const save = () => {
-    const body = { content: c, audience: meta.audience, send_at: fromBox(meta.send_at), ab: meta.ab }
+    const body = { content: c, audience: meta.audience, send_at: fromBox(meta.send_at), ab: meta.ab, ...(once ? { people: get } : {}) }
     return meta.id ? api.save(meta.id, body) : api.create(body)
   }
   const keep = async (approve: boolean) => {
+    if (once && !get.length) { toast.error('Pick at least one person at the top first'); return }
+    if (once && approve && !(await confirm({ kind: 'routine', title: `Send to ${many(get.length, 'person', 'people')}${meta.send_at ? '' : ' now'}?`, body: get.slice(0, 6).map((x) => x.company || x.name || x.email).join(', ') + (get.length > 6 ? ` and ${n(get.length - 6)} more` : ''), confirmLabel: meta.send_at ? 'Approve it' : 'Send it' }))) return
     const r = await act(approve ? 'send' : 'save', async () => { const x = await save(); setMeta({ ...meta, id: x.id }); if (approve) await api.act(x.id, 'approve'); return x },
-      approve ? 'Approved' : 'Saved as a draft')
+      approve ? (once && !meta.send_at ? 'On its way' : 'Approved') : 'Saved as a draft')
     if (r) go(meta.kind === 'funnel' ? 'funnels' : 'upcoming', { email: r.id })
   }
   const move = (i: number, by: number) => { const s = [...c.sec]; [s[i], s[i + by]] = [s[i + by], s[i]]; change({ sec: s }) }
@@ -201,7 +214,10 @@ function Editor({ kit, c, setC, meta, setMeta, go }: { kit: Kit; c: Content; set
         <section className="mt-ds-4 grid gap-6 rounded-ds-2xl border bg-card p-5 md:p-7">
           <h2 className="text-lg font-semibold">Check and send</h2>
           {d && <Checks rows={d.checks} />}
-          {meta.kind === 'funnel' || meta.kind === 'client' ? null : <div className="grid gap-4 sm:grid-cols-2">
+          {meta.kind === 'funnel' || meta.kind === 'client' ? null : once ? <div className="grid gap-4 sm:grid-cols-2">
+            <div className="text-sm"><b className="block font-medium">Goes to</b><span className="mt-1.5 block text-muted-foreground">{get.length ? `${many(get.length, 'person', 'people')}: ${get.slice(0, 3).map((x) => x.company || x.name || x.email).join(', ')}${get.length > 3 ? ` and ${n(get.length - 3)} more` : ''}` : 'Nobody yet. Pick people at the top'}</span></div>
+            <Field label="When" hint="Leave empty to send now. Dubai time"><Input type="datetime-local" value={meta.send_at} onChange={(e) => setMeta({ ...meta, send_at: e.target.value })} /></Field>
+          </div> : <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Send to" hint={chosen ? `${n(reach)} marked Yes` : undefined}><select className={SELECT} value={group} onChange={(e) => aim(e.target.value, segs)}>{!chosen && <option value={group}>Opened the last one, did not click</option>}{kit.groups.map((g) => <option key={g.key} value={g.key}>{g.label} ({n(g.n)})</option>)}</select></Field>
             <Field label="When" hint="Dubai time"><Input type="datetime-local" value={meta.send_at} onChange={(e) => setMeta({ ...meta, send_at: e.target.value })} /></Field>
             {chosen && <fieldset className="grid gap-2 sm:col-span-2"><legend className="mb-2 text-sm font-medium">Industries</legend>
@@ -210,11 +226,11 @@ function Editor({ kit, c, setC, meta, setMeta, go }: { kit: Kit; c: Content; set
             <label className="flex items-start gap-3 text-sm sm:col-span-2"><Checkbox checked={meta.ab} disabled={c.subjects.length < 2} onCheckedChange={(v: boolean | "indeterminate") => setMeta({ ...meta, ab: v === true })} className="mt-0.5" /><span><b className="font-medium">Test two subject lines</b><span className="block text-muted-foreground">20 people get each one. Everyone else gets the better one, four hours later.</span></span></label>
           </div>}
           <div className="flex flex-wrap gap-2">
-            <Act busy={busy === 'send'} disabled={!!busy} onClick={() => keep(true)}>{meta.kind === 'funnel' ? 'Approve' : 'Approve and send'}</Act>
+            <Act busy={busy === 'send'} disabled={!!busy || (once && !get.length)} onClick={() => keep(true)}>{once && !meta.send_at ? (get.length ? `Send to ${many(get.length, 'person', 'people')}` : 'Send') : meta.kind === 'funnel' ? 'Approve' : 'Approve and send'}</Act>
             <Act variant="outline" busy={busy === 'save'} disabled={!!busy} onClick={() => keep(false)}>Save for later</Act>
             <Act variant="outline" busy={busy === 'test'} disabled={!!busy} onClick={async () => { const r = await act('test', () => api.test(c, brand, seg)); if (r) toast.success(`Test sent to ${r.to}`) }}>Send me a test</Act>
           </div>
-          <p className="text-sm text-muted-foreground">{meta.kind === 'funnel' ? 'It goes only when its funnel is on.' : 'You can take it back until it starts. With no time chosen, it waits until 10:00 tomorrow.'}</p>
+          <p className="text-sm text-muted-foreground">{meta.kind === 'funnel' ? 'It goes only when its funnel is on.' : once ? 'It comes from partners@following.ae, where their answers arrive. You get a copy.' : 'You can take it back until it starts. With no time chosen, it waits until 10:00 tomorrow.'}</p>
         </section>
       </div>
     </div>
