@@ -11,11 +11,14 @@ import { ReadState } from '@/components/console/surfaces'
 import { useConfirm } from '@/components/console/confirm'
 import { marketingApi as api, type QueueRow } from '@/services/marketingApi'
 import { cn } from '@/lib/utils'
+import { progressLabel, SendProgress } from './Progress'
 import { Versions } from './Versions'
 import { Act, Checks, Chip, day, EmailFrame, many, sky, time, useAct, useFit, useLoad, type Go } from './kit'
 
 const KIND = { campaign: 'Email', newsletter: 'Newsletter', client: 'Client email', funnel: 'Answer to a brief' }
-const weekOf = (v: string | null) => {
+const gone = (s: QueueRow['status']) => s === 'sending' || s === 'sent' || s === 'stopped'
+const weekOf = (v: string | null, status?: QueueRow['status']) => {
+  if (status && gone(status)) return 'Sending and just sent'
   if (!v) return 'Waiting for you'
   const d = new Date(v), gap = Math.floor((d.getTime() - Date.now()) / 6048e5)
   if (gap < 0) return 'Due now'
@@ -26,11 +29,14 @@ const weekOf = (v: string | null) => {
 export function Upcoming({ go, openId }: { go: Go; openId?: string }) {
   const { data: d, failed, reload } = useLoad(api.queue)
   const [open, setOpen] = React.useState(openId || '')
+  const moving = !!d?.emails.some((e) => e.progress?.next)
+  React.useEffect(() => { if (!moving) return; const t = setInterval(() => { if (!document.hidden) void reload() }, 10000); return () => clearInterval(t) }, [moving, reload])
   React.useEffect(() => { if (openId) setOpen(openId) }, [openId])
   const weeks = React.useMemo(() => {
     const m = new Map<string, QueueRow[]>()
-    d?.emails.forEach((e) => m.set(weekOf(e.send_at), [...(m.get(weekOf(e.send_at)) || []), e]))
-    return [...m]
+    const late = (e: QueueRow) => gone(e.status) ? -new Date(e.send_at || 0).getTime() : 0
+    ;[...(d?.emails || [])].sort((a, b) => late(a) - late(b)).forEach((e) => { const w = weekOf(e.send_at, e.status); m.set(w, [...(m.get(w) || []), e]) })
+    return [...m].sort((a, b) => Number(b[0] === 'Sending and just sent') - Number(a[0] === 'Sending and just sent'))
   }, [d])
   return (
     <ReadState failed={failed} loading={!d && !failed} empty={false} what="the upcoming emails" onRetry={reload} skeleton={<Skeleton className="h-72 w-full rounded-ds-xl" />}>
@@ -54,13 +60,14 @@ export function Upcoming({ go, openId }: { go: Go; openId?: string }) {
 }
 
 function Item({ e, open, toggle, reload, go }: { e: QueueRow; open: boolean; toggle: () => void; reload: () => Promise<void>; go: Go }) {
+  const chip = <>{e.status === 'approved' && <Chip tone="good">Approved</Chip>}{gone(e.status) && <Chip tone={e.progress?.paused || e.status === 'stopped' ? 'warn' : 'good'}>{e.status === 'stopped' ? 'Stopped, ' : ''}{progressLabel(e.progress)}</Chip>}</>
   return (
     <article className={cn('overflow-hidden rounded-ds-2xl border bg-card', open && 'shadow-[0_12px_28px_-16px_rgba(16,20,12,0.25)]')}>
       <button type="button" onClick={toggle} aria-expanded={open} className="flex w-full items-center gap-4 p-4 text-left hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
-        {e.img && <img src={sky(e.img)} alt="" className="h-14 w-20 shrink-0 rounded-xl object-cover" />}
+        {e.img && <img src={sky(e.img)} alt="" className="hidden h-14 w-20 shrink-0 rounded-xl object-cover sm:block" />}
         <span className="min-w-0 flex-1"><b className="block truncate text-[15px] font-semibold">{e.subject.replace('{brand}', e.contact_id ? e.to : 'your brand')}</b>
-          <span className="block truncate text-sm text-muted-foreground">{e.send_at ? `${day(e.send_at)}, ${time(e.send_at)}. ` : ''}{KIND[e.kind]} to {e.to}</span></span>
-        {e.status === 'approved' && <Chip tone="good">Approved</Chip>}{e.status === 'sending' && <Chip tone="good">Sending</Chip>}
+          <span className="block truncate text-sm text-muted-foreground">{e.send_at ? `${day(e.send_at)}, ${time(e.send_at)}. ` : ''}{KIND[e.kind]} to {e.to}</span><span className="mt-1.5 block sm:hidden">{chip}</span></span>
+        <span className="hidden sm:block">{chip}</span>
         <ChevronDown className={cn('size-5 shrink-0 transition-transform', open && 'rotate-180')} />
       </button>
       {open && <Detail id={e.id} reload={reload} go={go} close={toggle} />}
@@ -83,13 +90,14 @@ function Detail({ id, reload, go, close }: { id: string; reload: () => Promise<v
   return (
     <div className="border-t p-5 md:p-7">
       <ReadState failed={failed} loading={!e && !failed} empty={false} what="this email" onRetry={again} skeleton={<Skeleton className="h-96 w-full rounded-ds-xl" />}>
+        {e && gone(e.status) && <div className="mb-8 border-b pb-8"><SendProgress id={id} /></div>}
         {e && <div className="grid gap-8 lg:grid-cols-[minmax(0,300px)_minmax(0,1fr)]">
           <div className="grid content-start gap-6">
             <dl className="grid gap-4">
               {e.reason && fact('Why now', e.reason)}
-              {who && fact('Goes to', who.count ? `${many(who.count, 'person', 'people')}. ${who.sample.slice(0, 3).map((x) => x.company || x.name || x.email).join(', ')}` : who.waiting_setup ? `${many(who.waiting_setup, 'person', 'people')}, once the sending address is ready` : 'Nobody yet. Say Yes to people first')}
-              {who && who.held.length > 0 && fact('Left out', <ul className="grid gap-1 text-sm">{who.held.slice(0, 5).map((h) => <li key={h.why}>{h.n} {h.why.charAt(0).toLowerCase() + h.why.slice(1)}</li>)}</ul>)}
-              {who && who.industries.length > 1 && fact('Industries', <ul className="grid gap-1 text-sm">{who.industries.map((x) => <li key={x.key} className="flex justify-between gap-4"><span>{x.label}</span><span className="tabular-nums text-muted-foreground">{x.n}</span></li>)}</ul>)}
+              {who && !gone(e.status) && fact('Goes to', who.count ? `${many(who.count, 'person', 'people')}. ${who.sample.slice(0, 3).map((x) => x.company || x.name || x.email).join(', ')}` : who.waiting_setup ? `${many(who.waiting_setup, 'person', 'people')}, once the sending address is ready` : 'Nobody yet. Say Yes to people first')}
+              {who && !gone(e.status) && who.held.length > 0 && fact('Left out', <ul className="grid gap-1 text-sm">{who.held.slice(0, 5).map((h) => <li key={h.why}>{h.n} {h.why.charAt(0).toLowerCase() + h.why.slice(1)}</li>)}</ul>)}
+              {who && !gone(e.status) && who.industries.length > 1 && fact('Industries', <ul className="grid gap-1 text-sm">{who.industries.map((x) => <li key={x.key} className="flex justify-between gap-4"><span>{x.label}</span><span className="tabular-nums text-muted-foreground">{x.n}</span></li>)}</ul>)}
               {fact('From', e.audience === 'people' ? 'partners@following.ae' : e.kind === 'client' ? 'hello@following.ae' : 'team@hello.following.ae')}
               {fact('Inbox shows', <><b className="block font-semibold">{e.subject}</b><span className="text-sm text-muted-foreground">{e.preview}</span></>)}
             </dl>

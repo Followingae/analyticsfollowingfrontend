@@ -69,9 +69,15 @@ export type Person = {
   created_at: string; unsubscribed_at: string | null; unsubscribed_why: string | null; sent: number; clicked: number; lane: 'warm' | 'cold'; segment: string | null
 }
 export type People = { people: Person[]; total: number; counts: Record<string, number>; sources: { key: string; label: string; n: number }[]; industries: Industry[] }
+export type PersonState = 'sent' | 'opened' | 'clicked' | 'bounced' | 'spam' | 'failed' | 'next' | 'waiting' | 'left'
+export type Progress = {
+  total: number; sent: number; opened: number; clicked: number; bounced: number; failed: number; next: number; waiting: number; left: number
+  first_at: string | null; last_at: string | null; next_at: string | null; closes_at: string | null; paused: string | null; testing: boolean
+}
+export type SentPerson = { email: string; company: string | null; name: string | null; state: PersonState; why: string | null; at: string | null }
 export type QueueRow = {
   id: string; kind: 'campaign' | 'newsletter' | 'client' | 'funnel'; title: string; subject: string; to: string; reason: string | null
-  status: 'draft' | 'approved' | 'sending'; send_at: string | null; img: string; audience: string; contact_id: string | null; sent: number; made_by: string; versions: number
+  status: 'draft' | 'approved' | 'sending' | 'sent' | 'stopped'; send_at: string | null; img: string; audience: string; contact_id: string | null; sent: number; made_by: string; versions: number; progress?: Progress | null
 }
 export type AudiencePreview = { count: number; sample: { email: string; company: string | null; name: string | null }[]; waiting_setup: number; industries: { key: string; label: string; n: number }[]; held: { why: string; n: number }[] }
 export type Email = QueueRow & Drawn & { audience_preview: AudiencePreview | null; ab: { on?: boolean } | null; funnel: string | null }
@@ -140,6 +146,7 @@ export const marketingApi = {
 
   queue: () => call<{ emails: QueueRow[]; coming: { on: string; title: string }[] }>(`${BASE}/queue`),
   email: (id: string, segment = '') => call<Email>(`${BASE}/emails/${id}?segment=${segment}`),
+  progress: (id: string) => call<Progress & { people: SentPerson[] }>(`${BASE}/emails/${id}/progress`),
   create: (v: SaveBody) => call<{ id: string }>(`${BASE}/emails`, send(v)),
   save: (id: string, v: SaveBody) => call<{ id: string }>(`${BASE}/emails/${id}`, send(v, 'PUT')),
   act: (id: string, act: 'approve' | 'skip' | 'later' | 'back' | 'stop', send_at?: string) => call<{ status: string }>(`${BASE}/emails/${id}`, send({ act, send_at })),
