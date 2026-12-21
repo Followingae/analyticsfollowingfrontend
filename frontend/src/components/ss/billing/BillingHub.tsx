@@ -7,6 +7,7 @@
  * Row 2: credits spent (ring), modules (on, or their price), invoices (a short list).
  * Top up opens the shared top-up panel; Change plan opens the plans panel. Managed: no plan switching.
  */
+import { BARTER_COUNT, PAID_FEE } from '@/services/pricesApi'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowRight, ArrowUpRight, Check, CreditCard, ExternalLink, Lock, Pause, Play, Receipt, Download, Eye, EyeOff, FileText, Plus, Sparkles } from 'lucide-react'
@@ -280,7 +281,8 @@ function PlanGrid({ b, title }: { b: SsBilling; title: React.ReactNode }) {
               <div><span className="disp text-[34px] font-semibold leading-none tracking-[-.035em] tabular-nums">{aed(price)}</span><span className={cn('text-[13px] font-semibold', cur ? 'text-[#111]/60' : 'text-[var(--mute)]')}> /mo</span></div>
               <ul className="m-0 grid list-none gap-2 p-0 text-[14px] font-semibold">
                 <li className="flex items-center gap-2"><Sparkles className="size-4 shrink-0" strokeWidth={2} />{p.credits_month.toLocaleString()} credits a month</li>
-                <li className="flex items-center gap-2"><Check className="size-4 shrink-0" strokeWidth={2.4} />Barter: {BARTER[p.key]}</li>
+                <li className="flex items-center gap-2"><Check className="size-4 shrink-0" strokeWidth={2.4} />Up to {BARTER_COUNT[p.key]} barter creators a month: {BARTER[p.key].toLowerCase()}</li>
+                <li className="flex items-center gap-2"><Check className="size-4 shrink-0" strokeWidth={2.4} />{PAID_FEE[p.key]} fee on paid creators</li>
                 <li className="flex items-center gap-2"><Check className="size-4 shrink-0" strokeWidth={2.4} />Paid: any creator</li>
               </ul>
               {cur ? <span className="h-10" /> : (

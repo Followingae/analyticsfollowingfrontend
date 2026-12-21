@@ -18,3 +18,6 @@ export const money = (aed: number) => `⃃ ${Math.round(aed).toLocaleString('e
 
 /** Who can be approached for barter on each plan. */
 export const BARTER: Record<string, string> = { starter: 'Micro creators', growth: 'Up to mid-tier', pro: 'Every creator size' }
+/** Barter creators a month and our fee on paid creators, per plan (founder, 21 Dec 2026). Same numbers as following.ae/pricing. */
+export const BARTER_COUNT: Record<string, number> = { starter: 10, growth: 25, pro: 100 }
+export const PAID_FEE: Record<string, string> = { starter: '15%', growth: '12.5%', pro: '10%' }

@@ -5,6 +5,7 @@
  * buy in real module terms, the full comparison table, top-ups, and short answers.
  * Numbers come from /ss/billing (plans, topups) and the module credit prices in HomeIntel.
  */
+import { BARTER_COUNT, PAID_FEE } from '@/services/pricesApi'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowLeft, ArrowUpRight, Check, Minus, Sparkles, Users, Zap } from 'lucide-react'
@@ -85,8 +86,9 @@ function PlanTile({ p, b, annual }: { p: PlanOption; b: SsBilling; annual: boole
         <ul className="m-0 grid list-none gap-2.5 p-0 text-[14px] font-semibold">
           <Li icon={<Sparkles className="size-4" />}>{p.credits_month.toLocaleString()} credits every month</Li>
           <Li icon={<Users className="size-4" />}>{SEATS[p.key]} team seats</Li>
-          <Li>Barter: {BARTER[p.key]}</Li>
-          <Li>Paid campaigns: any creator</Li>
+          <Li>Up to {BARTER_COUNT[p.key]} barter creators a month</Li>
+          <Li>Barter sizes: {BARTER[p.key].toLowerCase()}</Li>
+          <Li>{PAID_FEE[p.key]} fee on paid creators</Li>
         </ul>
       </div>
       {cur ? <div className="grid h-11 place-items-center rounded-full border border-current/20 text-[14px] font-semibold opacity-70">Your plan</div>
@@ -139,7 +141,9 @@ function Compare({ b, annual }: { b: SsBilling; annual: boolean }) {
     ] },
     { group: 'Team', items: [['Seats', (p) => SEATS[p.key]]] },
     { group: 'Creators', items: [
-      ['Barter campaigns', (p) => BARTER[p.key]],
+      ['Barter creators a month', (p) => `Up to ${BARTER_COUNT[p.key]}`],
+      ['Barter creator sizes', (p) => BARTER[p.key]],
+      ['Our fee on paid creators', (p) => PAID_FEE[p.key]],
       ['Paid campaigns', () => 'Any creator'],
       ['Creator unlock', () => '25 credits'],
     ] },
@@ -186,7 +190,7 @@ function TopUps({ b }: { b: SsBilling }) {
 
 const QA: [string, string][] = [
   ['What is a credit?', 'One currency for every module. Each module shows its price in credits before you turn it on.'],
-  ['Barter or paid?', 'Paid campaigns can book any creator. Barter campaigns open creator sizes by plan: Starter micro, Growth up to mid-tier, Pro every size.'],
+  ['Barter or paid?', 'Paid campaigns can book any creator. Barter campaigns open creator sizes by plan: Starter micro, Growth up to mid-tier, Pro every size. Each month includes up to 10, 25 or 100 barter creators, and our fee on paid creators is 15%, 12.5% or 10%.'],
   ['Can I change plan?', 'Yes, from this page at any time. Checkout confirms the new price before anything changes.'],
   ['Can I cancel?', 'Yes. Your plan runs to the end of the period you paid for, then stops.'],
 ]
