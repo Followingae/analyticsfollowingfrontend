@@ -36,9 +36,14 @@ export type Industry = { key: string; label: string; yes: number; pending: numbe
 export type Check = { ok: boolean; text: string }
 export type Drawn = { content: Content; html: string; subject: string; preview: string; checks: Check[]; articles: Record<string, Article> }
 export type Domain = { name: string; status: string; error?: string; records: { type: string; name: string; value: string; priority?: number | null; status?: string }[] }
+export type Plan = 'starter' | 'growth' | 'pro'
+export type BrandEmail = {
+  brand: string; site: { url: string; title: string; description: string } | null; barter: boolean; subject: string; subjects: string[]; preview: string
+  html: string; paste: string; text: string; hero: string; img: string; flags: string[]
+}
 export type Offer = {
   id: string; name: string; code: string; kind: 'percent' | 'amount' | 'bonus' | 'pack'; value: number; price_aed: number | null
-  applies: 'plan' | 'topup' | 'both'; cap: number; ends_on: string | null; private_to: string | null; note: string | null
+  applies: 'plan' | 'topup' | 'both'; cap: number; ends_on: string | null; starts_on: string | null; plans: Plan[] | null; period: 'monthly' | 'annual' | null; soon: boolean; private_to: string | null; note: string | null
   used: number; sales_aed: number; credits_given: number; live: boolean; line: string; closed_at: string | null
 }
 export type Enquiry = {
@@ -135,6 +140,7 @@ export const marketingApi = {
   offers: () => call<Offer[]>(`${BASE}/offers`),
   makeOffer: (v: Record<string, unknown>) => call<Offer>(`${BASE}/offers`, send(v)),
   stopOffer: (id: string) => call(`${BASE}/offers/${id}/stop`, send({})),
+  brandEmail: (v: { url: string; info: string; brand: string; offer_code: string }, signal?: AbortSignal) => call<BrandEmail>(`${BASE}/brand-email`, send(v, 'POST', signal)),
 
   funnels: () => call<{ funnels: Funnel[]; held: Held[]; tomorrow: Tomorrow[] }>(`${BASE}/funnels`),
   switchFunnel: (key: string, state: 'on' | 'paused' | 'practice') => call(`${BASE}/funnels/${key}`, send({ state })),

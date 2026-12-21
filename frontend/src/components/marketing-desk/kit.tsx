@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import type { Check, Content } from '@/services/marketingApi'
 
-export type Tab = 'today' | 'upcoming' | 'people' | 'email' | 'offers' | 'funnels' | 'results'
+export type Tab = 'today' | 'upcoming' | 'people' | 'email' | 'offers' | 'brand' | 'funnels' | 'results'
 export type Go = (tab: Tab, extra?: { email?: string; offer?: string }) => void
 
 export function useLoad<T>(fn: () => Promise<T>, deps: React.DependencyList = []) {

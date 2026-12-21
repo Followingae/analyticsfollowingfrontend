@@ -16,10 +16,11 @@ import { Upcoming } from '@/components/marketing-desk/Upcoming'
 import { People } from '@/components/marketing-desk/People'
 import { Studio } from '@/components/marketing-desk/Studio'
 import { Offers } from '@/components/marketing-desk/Offers'
+import { BrandEmail } from '@/components/marketing-desk/BrandEmail'
 import { Funnels } from '@/components/marketing-desk/Funnels'
 import { Results } from '@/components/marketing-desk/Results'
 
-const TABS: [Tab, string][] = [['today', 'Today'], ['upcoming', 'Upcoming'], ['people', 'People'], ['email', 'New email'], ['offers', 'Offers'], ['funnels', 'Funnels'], ['results', 'Results']]
+const TABS: [Tab, string][] = [['today', 'Today'], ['upcoming', 'Upcoming'], ['people', 'People'], ['email', 'New email'], ['offers', 'Offers'], ['brand', 'Email for a brand'], ['funnels', 'Funnels'], ['results', 'Results']]
 
 export default function MarketingPage() {
   return <AuthGuard requireAuth><SuperadminLayout><React.Suspense fallback={null}><Marketing /></React.Suspense></SuperadminLayout></AuthGuard>
@@ -57,6 +58,7 @@ function Marketing() {
         {tab === 'people' && <People />}
         {tab === 'email' && <Studio key={email || offer || 'new'} go={go} emailId={email} offerCode={offer} />}
         {tab === 'offers' && <Offers go={go} />}
+        {tab === 'brand' && <BrandEmail />}
         {tab === 'funnels' && <Funnels go={go} />}
         {tab === 'results' && <Results />}
       </div>
