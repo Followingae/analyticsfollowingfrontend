@@ -21,7 +21,7 @@
 
 import { useCallback, useEffect, useState } from "react"
 import { useParams, useRouter } from "next/navigation"
-import { ArrowLeft, Loader2, RefreshCw } from "lucide-react"
+import { ArrowLeft, Instagram, Loader2, RefreshCw } from "lucide-react"
 import { AuthGuard } from "@/components/AuthGuard"
 import { BrandUserInterface } from "@/components/brand/BrandUserInterface"
 import { Button } from "@/components/ui/button"
@@ -30,6 +30,9 @@ import {
 } from "@/components/campaigns/performance/PerformanceGrid"
 import { campaignPerformanceApi, type PerfPost, type PerfReport } from "@/services/campaignPerformanceApi"
 import { PostDetail } from "@/components/campaigns/performance/PostDetail"
+import { TikTokReport } from "@/components/campaigns/performance/TikTokReport"
+import { TikTokGlyph } from "@/components/icons/PlatformIcon"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
 function Results({ campaignId }: { campaignId: string }) {
   const router = useRouter()
@@ -52,6 +55,15 @@ function Results({ campaignId }: { campaignId: string }) {
   useEffect(() => { void load() }, [load])
 
   const posts = data?.posts || []
+  const tiktok = data?.tiktok?.posts.length ? data.tiktok : null
+  const instagram = (
+    <div className="space-y-8">
+      {data && <PerformanceTotals totals={data.totals} />}
+      <PostGrid>
+        {posts.map((p) => <PostTile key={p.link_id} post={p} side="brand" onOpen={() => setDetail(p)} />)}
+      </PostGrid>
+    </div>
+  )
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
@@ -85,16 +97,24 @@ function Results({ campaignId }: { campaignId: string }) {
             <RefreshCw className="mr-1.5 h-4 w-4" /> Try again
           </Button>
         </div>
-      ) : posts.length === 0 ? (
+      ) : posts.length === 0 && !tiktok ? (
         <NoPostsYet side="brand" />
-      ) : (
-        <div className="space-y-8">
-          {data && <PerformanceTotals totals={data.totals} />}
-          <PostGrid>
-            {posts.map((p) => <PostTile key={p.link_id} post={p} side="brand" onOpen={() => setDetail(p)} />)}
-          </PostGrid>
-        </div>
-      )}
+      ) : tiktok ? (
+        <Tabs defaultValue={posts.length ? "instagram" : "tiktok"} className="gap-8">
+          <TabsList className="h-11">
+            <TabsTrigger value="instagram" className="px-4">
+              <Instagram className="h-4 w-4" /> Instagram
+              <span className="text-muted-foreground tabular-nums">{posts.length}</span>
+            </TabsTrigger>
+            <TabsTrigger value="tiktok" className="px-4">
+              <TikTokGlyph className="h-4 w-4" /> TikTok
+              <span className="text-muted-foreground tabular-nums">{tiktok.posts.length}</span>
+            </TabsTrigger>
+          </TabsList>
+          <TabsContent value="instagram">{instagram}</TabsContent>
+          <TabsContent value="tiktok"><TikTokReport tiktok={tiktok} /></TabsContent>
+        </Tabs>
+      ) : instagram}
 
       <PostDetail post={detail} open={!!detail}
                   onOpenChange={(o) => { if (!o) setDetail(null) }} />

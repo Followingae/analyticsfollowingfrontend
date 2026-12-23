@@ -81,7 +81,56 @@ export interface PerfTotals {
   unmeasured: { likes: number; comments: number; plays: number }
 }
 
+/** One TikTok video on a campaign. Counts are TikTok's public ones; null is unknown, not zero. */
+export interface TikTokPost {
+  id: string
+  url: string
+  video_id: string
+  /** The Instagram handle the campaign knows them by. */
+  creator_username: string | null
+  tiktok_username: string | null
+  display_name: string | null
+  followers_count: number | null
+  avatar_url: string | null
+  cover_url: string | null
+  caption: string | null
+  hashtags: string[]
+  views: number | null
+  likes: number | null
+  comments: number | null
+  shares: number | null
+  saves: number | null
+  engagement: number | null
+  /** Likes + comments + shares, over views. */
+  engagement_rate: number | null
+  duration_seconds: number | null
+  complimentary: boolean
+  /** Absent on the brand's copy, which only ever holds released videos. */
+  released?: boolean
+  posted_at: string | null
+  measured_at: string | null
+}
+
+export interface TikTokResults {
+  posts: TikTokPost[]
+  totals: {
+    posts: number
+    creators: number
+    complimentary: number
+    views: number | null
+    likes: number | null
+    comments: number | null
+    shares: number | null
+    saves: number | null
+    engagement: number | null
+    engagement_rate_by_views: number | null
+    combined_followers: number | null
+  }
+}
+
 export interface PerfReport {
+  /** Null when the campaign has no TikTok videos. */
+  tiktok?: TikTokResults | null
   posts: PerfPost[]
   totals: PerfTotals
   pending?: number

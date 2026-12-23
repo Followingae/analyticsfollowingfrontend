@@ -13,10 +13,13 @@ import { useEffect, useState } from "react"
 import { useParams } from "next/navigation"
 import { reportCampaignApi, type CampaignReport } from "@/services/reportCampaignApi"
 import { StoriesReport } from "@/components/campaigns/stories/StoriesReport"
+import { TikTokReport } from "@/components/campaigns/performance/TikTokReport"
+import { TikTokGlyph } from "@/components/icons/PlatformIcon"
 import { Card, CardContent } from "@/components/ui/card"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
-import { Heart, MessageCircle, Play, Users, FileImage, Loader2, ExternalLink, Info } from "lucide-react"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Heart, Instagram, MessageCircle, Play, Users, FileImage, Loader2, ExternalLink, Info } from "lucide-react"
 
 const compact = (n: number | null | undefined) =>
   n == null ? null : new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(n)
@@ -93,33 +96,12 @@ export default function PublicCampaignReport() {
   const erByFollowers = totals.engagement_rate_by_followers
   const erByViews = totals.engagement_rate_by_views
 
-  return (
-    <div className="min-h-screen bg-background">
-      <header className="border-b">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-4">
-          <Logo />
-          <span className="text-xs text-muted-foreground">Campaign report</span>
-        </div>
-      </header>
+  const tiktok = data.tiktok?.totals.posts ? data.tiktok : null
+  // A link ending in #tiktok opens on that tab.
+  const tab = tiktok && (window.location.hash === "#tiktok" || !totals.posts) ? "tiktok" : "instagram"
 
-      <main className="mx-auto max-w-6xl space-y-10 px-6 py-10">
-        <section>
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-3xl font-semibold tracking-tight">{campaign.name}</h1>
-            <Badge variant="secondary" className="font-normal">{campaign.brand_name}</Badge>
-          </div>
-          {campaign.description && (
-            <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-              {campaign.description}
-            </p>
-          )}
-        </section>
-
-        {(data.stories?.length ?? 0) > 0 && (
-          <StoriesReport stories={data.stories!} totals={data.story_totals ?? null}
-                         play={(id) => reportCampaignApi.publicStoryMedia(String(token), id).then((r) => r.data)} />
-        )}
-
+  const instagram = (
+    <>
         {totals.posts > 0 && (
         <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Stat label="Posts" value={full(totals.posts)} icon={<FileImage className="h-3.5 w-3.5" />}
@@ -314,6 +296,52 @@ export default function PublicCampaignReport() {
             </div>
           </section>
         )}
+    </>
+  )
+
+  return (
+    <div className="min-h-screen bg-background">
+      <header className="border-b">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-4">
+          <Logo />
+          <span className="text-xs text-muted-foreground">Campaign report</span>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-6xl space-y-10 px-6 py-10">
+        <section>
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-3xl font-semibold tracking-tight">{campaign.name}</h1>
+            <Badge variant="secondary" className="font-normal">{campaign.brand_name}</Badge>
+          </div>
+          {campaign.description && (
+            <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+              {campaign.description}
+            </p>
+          )}
+        </section>
+
+        {(data.stories?.length ?? 0) > 0 && (
+          <StoriesReport stories={data.stories!} totals={data.story_totals ?? null}
+                         play={(id) => reportCampaignApi.publicStoryMedia(String(token), id).then((r) => r.data)} />
+        )}
+
+        {tiktok ? (
+          <Tabs defaultValue={tab} className="gap-8">
+            <TabsList className="h-11">
+              <TabsTrigger value="instagram" className="px-4">
+                <Instagram className="h-4 w-4" /> Instagram
+                <span className="text-muted-foreground tabular-nums">{totals.posts}</span>
+              </TabsTrigger>
+              <TabsTrigger value="tiktok" className="px-4">
+                <TikTokGlyph className="h-4 w-4" /> TikTok
+                <span className="text-muted-foreground tabular-nums">{tiktok.totals.posts}</span>
+              </TabsTrigger>
+            </TabsList>
+            <TabsContent value="instagram" className="space-y-10">{instagram}</TabsContent>
+            <TabsContent value="tiktok"><TikTokReport tiktok={tiktok} /></TabsContent>
+          </Tabs>
+        ) : instagram}
 
         {/* Say plainly what these numbers are and are not. */}
         <section className="flex gap-2.5 rounded-lg border bg-muted/30 p-4">
@@ -324,6 +352,7 @@ export default function PublicCampaignReport() {
             {(data.stories?.length ?? 0) > 0
               ? "Instagram shows story views only to the creator, so story views and reach are estimates and are marked as such. Followers, engagement rate and reel views are measured from each creator's public posts."
               : null}
+            {tiktok ? " TikTok figures are the public counts on each video at the time of collection." : null}
           </p>
         </section>
       </main>

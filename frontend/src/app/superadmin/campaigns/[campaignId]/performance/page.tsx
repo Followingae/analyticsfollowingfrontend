@@ -33,6 +33,7 @@ import {
 } from '@/components/campaigns/performance/PerformanceGrid'
 import { PostDetail } from '@/components/campaigns/performance/PostDetail'
 import { StoriesManager } from '@/components/campaigns/stories/StoriesManager'
+import { TikTokReport } from '@/components/campaigns/performance/TikTokReport'
 import { campaignPerformanceApi, type PerfPost, type PerfReport } from '@/services/campaignPerformanceApi'
 
 const POLL_MS = 4000
@@ -249,6 +250,14 @@ export default function CampaignPerformancePage() {
                   onOpenChange={(o) => { if (!o) setDetail(null) }} />
 
       {!loading && !failed && posts.length === 0 && <NoPostsYet side="team" />}
+
+      {!!data?.tiktok?.posts.length && (
+        <section className="space-y-4 border-t pt-6">
+          <SectionHead title="TikTok" count={data.tiktok.posts.length}
+                       note="The totals count the videos the client can see." />
+          <TikTokReport tiktok={data.tiktok} team />
+        </section>
+      )}
 
       <div className="border-t pt-6">
         <StoriesManager campaignId={campaignId} />

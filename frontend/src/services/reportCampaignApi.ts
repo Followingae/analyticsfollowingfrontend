@@ -107,6 +107,8 @@ export interface CampaignReport {
     engagement_rate_by_views: number | null
   }
   posts: ReportPost[]
+  /** Null when the campaign has no TikTok videos. */
+  tiktok?: import('./campaignPerformanceApi').TikTokResults | null
   creators: ReportCreator[]
   /** Counted roll-up of what actually ran — answers "did they use our hashtag". */
   tagging: {
