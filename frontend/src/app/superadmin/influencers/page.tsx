@@ -31,7 +31,7 @@ const VIEWS: { key: View; label: string; icon: typeof Users2 }[] = [
   { key: "all", label: "Everyone", icon: Users2 },
   { key: "ready", label: "Ready to use", icon: CheckCircle2 },
   { key: "no_pricing", label: "Needs rates", icon: Tag },
-  { key: "found", label: "Found by Scout", icon: Radar },
+  { key: "found", label: "Discovered", icon: Radar },
 ]
 
 function Inner() {
@@ -56,7 +56,7 @@ function Inner() {
         ))}
       </div>
       {view === "found"
-        ? <NetworkBrowser defaultSegment="all" canAdd={canDestroy} />
+        ? <NetworkBrowser defaultSegment="light" canAdd={canDestroy} />
         : <InfluencerDatabasePage key={view} dataState={view === "all" ? null : view} />}
     </>
   )

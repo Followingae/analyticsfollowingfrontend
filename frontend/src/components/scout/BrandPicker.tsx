@@ -90,9 +90,9 @@ export function BrandPicker({ data, pick, onPick }: { data: ScoutCampaignsData; 
       <Tile on={pick?.kind === "network"} onClick={() => onPick({ kind: "network" })}>
         <span className="flex h-16 w-16 items-center justify-center rounded-[22px] border bg-muted"><Users className="h-6 w-6" /></span>
         <span className="flex min-w-0 w-full flex-col gap-1">
-          <span className="truncate text-sm font-semibold">Network</span>
-          <span className="text-[11px] text-muted-foreground">Every creator we know</span>
-          <span className="truncate text-[11px] text-muted-foreground">Search, DM, add</span>
+          <span className="truncate text-sm font-semibold">Discovered</span>
+          <span className="text-[11px] text-muted-foreground">Everyone Scout found</span>
+          <span className="truncate text-[11px] text-muted-foreground">Models, creators, crew</span>
         </span>
       </Tile>
     </div>

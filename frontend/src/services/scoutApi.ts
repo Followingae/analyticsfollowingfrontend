@@ -79,9 +79,17 @@ export interface NetworkCreator {
   avg_likes: number | null
   avg_views: number | null
   on_app: boolean
+  /** What they do, read from their page by Scout. Empty until labelled. */
+  talent_kinds?: string[] | null
+  represented_by?: string | null
+  contacted?: 'messaged' | 'replied' | null
 }
 
+export type TalentTab = 'model' | 'creator' | 'performer' | 'crew' | 'business'
+
 export interface NetworkQuery {
+  talent?: TalentTab
+  independent?: boolean
   segment?: 'all' | 'database' | 'light' | 'app'
   search?: string
   keywords?: string
@@ -300,7 +308,8 @@ export const scoutApi = {
                   list_id?: string; cap_usd?: number }): Promise<{ data: { queued: number; cap_usd: number } }> =>
     jfetch(`${BASE}/scout/light`, { method: 'POST', body: JSON.stringify(body) }),
   network: (q: NetworkQuery): Promise<{ data: { creators: NetworkCreator[]; total: number; page: number; page_size: number
-                                                 segments: { database: number; light: number; app: number } } }> => {
+                                                 segments: { database: number; light: number; app: number }
+                                                 talents?: Partial<Record<TalentTab, number>> } }> => {
     const p = new URLSearchParams()
     Object.entries(q).forEach(([k, v]) => { if (v !== undefined && v !== null && v !== '') p.set(k, String(v)) })
     return jfetch(`${BASE}/creator-network?${p}`)

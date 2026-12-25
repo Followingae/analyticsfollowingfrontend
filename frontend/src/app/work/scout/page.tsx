@@ -128,7 +128,7 @@ function ScoutPage() {
             <CreatorSheet username={creator} onClose={() => setParams({ creator: null })} canEdit={canDestroy}
                           campaigns={camps?.campaigns || []} onChanged={loadCamps} />
             {pick?.kind === "network" ? (
-              <NetworkBrowser defaultSegment="all" canAdd={canDestroy} onOpen={openCreator} dmCampaigns={camps.campaigns} />
+              <NetworkBrowser defaultSegment="light" canAdd={canDestroy} onOpen={openCreator} dmCampaigns={camps.campaigns} />
             ) : pick?.kind === "general" ? (
               <GeneralView general={camps.general} onOpen={openCreator} />
             ) : pick ? (
