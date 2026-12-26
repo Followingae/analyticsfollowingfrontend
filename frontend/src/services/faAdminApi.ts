@@ -36,6 +36,15 @@ async function del(path: string) {
   return res.json()
 }
 
+// ─── SUPERADMIN: Following campaigns on Inflink ──────────────────────
+export const inflinkCampaignsApi = {
+  overview: () => get('/api/v1/admin/inflink-campaigns'),
+  setEnabled: (enabled: boolean) => put('/api/v1/admin/inflink-campaigns', { enabled }),
+  /** `accept-price` lets their own price stand; `paid` records that Following paid them. */
+  act: (participantId: string, action: 'accept-price' | 'paid') =>
+    post(`/api/v1/admin/inflink-campaigns/applications/${participantId}/${action}`),
+}
+
 // ─── SUPERADMIN: Merchants ───────────────────────────────────────────
 export const faMerchantApi = {
   list: () => get('/api/v1/admin/fa/merchants'),

@@ -139,7 +139,8 @@ export default function FACampaignDetailPage({ params }: { params: Promise<{ id:
 
   const handleAccept = async (appId: string) => {
     try {
-      await brandCampaignApi.acceptApplication(id, appId)
+      const res = await brandCampaignApi.acceptApplication(id, appId)
+      if (!res?.success) throw new Error()
       toast.success("Application accepted")
       setApplications((prev) => prev.map((a) => a.id === appId ? { ...a, status: "accepted" } : a))
     } catch { toast.error("Failed to accept") }
@@ -147,7 +148,8 @@ export default function FACampaignDetailPage({ params }: { params: Promise<{ id:
 
   const handleReject = async (appId: string) => {
     try {
-      await brandCampaignApi.rejectApplication(id, appId)
+      const res = await brandCampaignApi.rejectApplication(id, appId)
+      if (!res?.success) throw new Error()
       toast.success("Application rejected")
       setApplications((prev) => prev.map((a) => a.id === appId ? { ...a, status: "rejected" } : a))
     } catch { toast.error("Failed to reject") }

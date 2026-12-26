@@ -41,6 +41,12 @@ interface Participant {
   is_offline?: boolean
   status: ParticipantStatus
   source: "curated" | "applied"
+  /** Set when they applied on Inflink instead of the Following app. */
+  via?: "inflink" | null
+  /** Leadership only: a price they typed themselves on a paid campaign, and what became of it. */
+  asked_price_aed?: number | null
+  price_accepted?: boolean | null
+  paid_at?: string | null
   application_mode?: "receipt" | "intent" | null
   receipt?: {
     id: string | null
@@ -248,6 +254,7 @@ function SortBar({ value, onChange, total }: {
 
 // Source, worded as the brand's relationship to the creator (leads, not a loud pill).
 function sourceLabel(p: Participant): string {
+  if (p.via === "inflink") return "Applied via Inflink"
   if (p.source === "applied") return "Applied via app"
   if (p.is_offline) return "Suggested for you · offline"
   return "Suggested for you"
@@ -377,7 +384,7 @@ export function FaCampaignProgressPanel({ campaignId, campaignType }: Props) {
         `${API_CONFIG.BASE_URL}/api/v1/campaigns/${campaignId}/participants/${pid}/approve`,
         { method: "POST", headers: getAuthHeaders() }
       )
-      if (!res.ok) throw new Error(await res.text())
+      if (!res.ok) throw new Error((await res.json().catch(() => null))?.detail || "")
       toast.success("Approved, the creator has been notified")
       load()
     } catch (e: any) {

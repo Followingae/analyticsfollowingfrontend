@@ -297,7 +297,7 @@ function List({ title, items }: { title: string; items: string[] }) {
 
 /* ── Applications ────────────────────────────────────────────────────────── */
 
-function Applications({ campaignId, campaign }: { campaignId: string; campaign: MerchantCampaign }) {
+export function Applications({ campaignId, campaign }: { campaignId: string; campaign: MerchantCampaign }) {
   const slotsMode = campaign.visit_schedule?.mode === 'slots'
   const [offering, setOffering] = useState<Application | null>(null)
   const [apps, setApps] = useState<Application[]>([])
@@ -338,16 +338,17 @@ function Applications({ campaignId, campaign }: { campaignId: string; campaign: 
     try {
       if (accept) {
         const res = await brandCampaignApi.acceptApplication(campaignId, app.id, offeredSlotIds ? { offered_slot_ids: offeredSlotIds } : undefined)
-        if (res?.success === false) throw new Error()
+        if (!res?.success) throw new Error(typeof res?.detail === 'string' ? res.detail : '')
       } else {
-        await brandCampaignApi.rejectApplication(campaignId, app.id)
+        const res = await brandCampaignApi.rejectApplication(campaignId, app.id)
+        if (!res?.success) throw new Error()
       }
       setApps((prev) => prev.map((a) => (a.id === app.id ? { ...a, status: accept ? 'accepted' : 'rejected' } : a)))
       toast.success(accept ? (offeredSlotIds ? 'They are in. They pick a time on WhatsApp.' : 'They are in') : 'Declined')
       invalidate()
       return true
-    } catch {
-      toast.error('That did not go through')
+    } catch (e) {
+      toast.error((e as Error).message || 'That did not go through')
       return false
     } finally {
       setBusy(null)
@@ -380,7 +381,7 @@ function Applications({ campaignId, campaign }: { campaignId: string; campaign: 
         <div className="flex flex-col gap-2">
           {[...pending, ...decided].map((a) => {
             const name = a.creator_name || a.creator_username || 'Creator'
-            const sub = [a.followers ? `${new Intl.NumberFormat('en', { notation: 'compact' }).format(a.followers)} followers` : null, a.city].filter(Boolean).join(' · ')
+            const sub = [a.followers ? `${new Intl.NumberFormat('en', { notation: 'compact' }).format(a.followers)} followers` : null, a.city, a.via === 'inflink' ? 'Inflink' : null].filter(Boolean).join(' · ')
             return (
               <div key={a.id} className={cn('flex items-center gap-3 rounded-xl bg-muted/60 px-3 py-2.5', a.status !== 'pending' && 'opacity-60')}>
                 <Face name={name} src={a.creator_avatar} />

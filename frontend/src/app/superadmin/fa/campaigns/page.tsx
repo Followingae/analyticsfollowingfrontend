@@ -31,6 +31,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import Link from "next/link"
 import { faCampaignApi } from "@/services/faAdminApi"
+import { InflinkCampaigns } from "@/components/campaigns/fa/InflinkCampaigns"
 import { useAdminAccess } from "@/hooks/useAdminAccess"
 import { toast } from "sonner"
 
@@ -256,6 +257,8 @@ export default function FACampaignsPage() {
               </>
             }
           />
+
+          {isSuperAdmin && <InflinkCampaigns />}
 
           <div className="flex flex-wrap items-center justify-between gap-3">
             <Tabs value={tab} onValueChange={setTab}>

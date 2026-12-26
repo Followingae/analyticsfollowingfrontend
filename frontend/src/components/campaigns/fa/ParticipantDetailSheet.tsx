@@ -22,6 +22,7 @@ import { FirstPartyAudienceAnalytics } from "@/components/analytics/FirstPartyAu
 import { API_CONFIG, getAuthHeaders } from "@/config/api"
 import { fetchWithAuth } from "@/utils/apiInterceptor"
 import { toast } from "sonner"
+import { inflinkCampaignsApi } from "@/services/faAdminApi"
 import { OfferSlotsDialog } from "@/components/visits/OfferSlotsDialog"
 import { CreatorMessagesSheet } from "./CreatorMessagesSheet"
 import { VisitReleaseSection, type VisitState, type CancellationRecord } from "./VisitReleaseSection"
@@ -99,6 +100,10 @@ export interface ParticipantLike {
   is_offline?: boolean
   status: string
   source: "curated" | "applied"
+  via?: "inflink" | null
+  asked_price_aed?: number | null
+  price_accepted?: boolean | null
+  paid_at?: string | null
   application_mode?: "receipt" | "intent" | null
   receipt?: { merchant?: string | null; amount?: number | null; date?: string | null; image_url?: string | null; status?: string | null } | null
   member: {
@@ -397,7 +402,7 @@ export function ParticipantDetailSheet({ open, onOpenChange, campaignId, campaig
             ? { method: "POST", headers: { ...getAuthHeaders(), "Content-Type": "application/json" }, body: JSON.stringify({ offered_slot_ids: offeredSlotIds }) }
             : { method: "POST", headers: getAuthHeaders() }
       )
-      if (!res.ok) throw new Error(await res.text())
+      if (!res.ok) throw new Error((await res.json().catch(() => null))?.detail || "")
       toast.success(action === "approve" ? "Approved, the creator has been notified" : "Rejected")
       onChanged?.()
       onOpenChange(false)
@@ -431,6 +436,23 @@ export function ParticipantDetailSheet({ open, onOpenChange, campaignId, campaig
       onOpenChange(false)
     } catch (e: any) {
       toast.error(e.message || "Could not enrol")
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  // Applied on Inflink: the founder lets their own price stand, and records the payment. No money moves here.
+  const inflinkMoney = async (action: "accept-price" | "paid") => {
+    if (!participant) return
+    setBusy(action)
+    try {
+      const res = await inflinkCampaignsApi.act(participant.participant_id, action)
+      if (!res?.success) throw new Error(typeof res?.detail === "string" ? res.detail : "")
+      toast.success(action === "paid" ? "Marked as paid" : "Price accepted. The brand can approve them now")
+      onChanged?.()
+      onOpenChange(false)
+    } catch (e) {
+      toast.error((e as Error).message || "That did not go through")
     } finally {
       setBusy(null)
     }
@@ -623,6 +645,33 @@ export function ParticipantDetailSheet({ open, onOpenChange, campaignId, campaig
                     )}
                   </div>
                 )}
+
+                {isSuperAdmin && participant.via === "inflink" && campaignType === "paid_deal" && (() => {
+                  const waiting = !!participant.asked_price_aed && !participant.price_accepted
+                  const on = MESSAGE_STATUSES.has(participant.status)
+                  if (!participant.asked_price_aed && !on) return null
+                  return (
+                    <div className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border p-3">
+                      <div className="min-w-0 flex-1">
+                        <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                          <Lock className="h-3 w-3" />Fee · internal only
+                        </p>
+                        <p className="mt-1 text-sm font-medium">
+                          {participant.asked_price_aed
+                            ? `${waiting ? "Asks for" : "Agreed at"} AED ${participant.asked_price_aed.toLocaleString()}`
+                            : "The campaign's own fee"}
+                        </p>
+                      </div>
+                      {waiting && participant.status === "pending_brand_approval" ? (
+                        <Button size="sm" disabled={busy === "accept-price"} onClick={() => inflinkMoney("accept-price")}>Accept price</Button>
+                      ) : on ? (
+                        participant.paid_at
+                          ? <Badge variant="secondary">Paid</Badge>
+                          : <Button size="sm" variant="outline" disabled={busy === "paid"} onClick={() => inflinkMoney("paid")}>Mark as paid</Button>
+                      ) : null}
+                    </div>
+                  )
+                })()}
 
                 {/* Where the parcel goes, on a campaign the brand posts itself.
                     Rendered only when the server sent a shipping block, which it does only
