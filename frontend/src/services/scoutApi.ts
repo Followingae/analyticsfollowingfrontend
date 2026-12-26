@@ -421,7 +421,18 @@ export interface ScoutFocus {
 }
 
 /* ---- Inflink models: the models who answered the invite ---- */
+/** Read live from Inflink. Null when Inflink could not be asked. */
+export interface InflinkProgress {
+  found: boolean
+  page?: string | null
+  missing?: { label: string; detail: string | null }[]
+  modelOn?: boolean
+  saysLinkInBio?: boolean
+}
+
 export interface ModelLead {
+  progress?: InflinkProgress | null
+  in_bio?: boolean
   id: string
   username: string
   device: 'iphone' | 'android' | null
