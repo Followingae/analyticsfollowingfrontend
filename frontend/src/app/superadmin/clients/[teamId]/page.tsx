@@ -1,5 +1,6 @@
 'use client'
 
+import { AccountTypeChip } from '@/components/console/AccountType';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useBack, useCrumbName } from "@/lib/consoleTrail"
@@ -510,6 +511,9 @@ function ClientDetailPage() {
       {/* The standing facts about this client, including the account manager, who was a
           bare dropdown wedged between two buttons with a five-word label in front of it. */}
       <FieldStrip fields={[
+        ...(client.account_type
+          ? [{ label: 'Type', value: <AccountTypeChip type={client.account_type} /> }]
+          : []),
         { label: 'Plan', value: client.subscription_tier },
         { label: 'Industry', value: client.industry || '—' },
         { label: 'Campaigns', value: client.total_campaigns ?? '—' },

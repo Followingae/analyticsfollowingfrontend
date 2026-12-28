@@ -25,9 +25,26 @@ import {
 } from '@/components/ui/table';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Search, Building2, TrendingUp, AlertCircle, RefreshCw, LayoutGrid, Table2 } from 'lucide-react';
-import { clientApi, type Client } from '@/services/clientManagementApi';
+import { clientApi, type AccountType, type Client } from '@/services/clientManagementApi';
 import { ClientsHubHeader } from '@/components/console/ClientsHubHeader';
 import { Aed, CARD, RowMenu, StatusChip } from '@/components/console/primitives';
+import { AccountTypeChip } from '@/components/console/AccountType';
+
+type Filter = 'all' | AccountType;
+
+const FILTERS: Array<{ key: Filter; label: string }> = [
+  { key: 'all', label: 'Everyone' },
+  { key: 'managed', label: 'Managed' },
+  { key: 'partner_trial', label: 'Partner trial' },
+  { key: 'self_serve', label: 'Self-serve' },
+];
+
+const day = (iso?: string | null) =>
+  iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : null;
+
+/** Signup names a team "Sara's Team" when no company was given. The person reads better. */
+const displayName = (c: Client) =>
+  c.account_type === 'self_serve' && c.owner_name && c.company_name.endsWith("'s Team") ? c.owner_name : c.company_name;
 
 export default function ClientsPage() {
   const router = useRouter();
@@ -36,6 +53,7 @@ export default function ClientsPage() {
   const [search, setSearch] = useState('');
   const [industry, setIndustry] = useState<string>('all');
   const [error, setError] = useState<string | null>(null);
+  const [filter, setFilter] = useState<Filter>('all');
   /**
    * A book of twenty clients is a list, not a wall.
    *
@@ -53,6 +71,8 @@ export default function ClientsPage() {
       const res = await clientApi.list({
         search: search || undefined,
         industry: industry && industry !== 'all' ? industry : undefined,
+        scope: 'accounts',
+        limit: 200,
       });
       setClients(res.data || []);
     } catch (err: any) {
@@ -95,6 +115,11 @@ export default function ClientsPage() {
       .slice(0, 2);
   };
 
+  const shown = filter === 'all' ? clients : clients.filter((c) => c.account_type === filter);
+  /* Trials and self-serve accounts raise a different question from a client we run: are they
+     using it, have they paid, has anyone reached them. So those two swap the columns. */
+  const chasing = filter === 'self_serve' || filter === 'partner_trial';
+
   return (
     <SuperadminLayout>
     <div className="flex-1 space-y-ds-5">
@@ -105,6 +130,24 @@ export default function ClientsPage() {
           <RowMenu items={[{ label: 'Refresh', onSelect: fetchClients }]} />
         }
       />
+
+      {/* Who opened the account */}
+      <div className="overflow-x-auto pb-1">
+        <ToggleGroup type="single" size="sm" variant="outline" value={filter} aria-label="Type of account"
+                     className="w-max"
+                     onValueChange={(v: string) => { if (v) setFilter(v as Filter); }}>
+          {FILTERS.map((f) => (
+            <ToggleGroupItem key={f.key} value={f.key} className="flex-none gap-2 whitespace-nowrap px-4">
+              {f.label}
+              {!loading && !error && (
+                <span className="tabular-nums text-muted-foreground">
+                  {f.key === 'all' ? clients.length : clients.filter((c) => c.account_type === f.key).length}
+                </span>
+              )}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
+      </div>
 
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-ds-3">
@@ -175,11 +218,11 @@ export default function ClientsPage() {
             </div>
           ))}
         </div>
-      ) : clients.length === 0 ? (
+      ) : shown.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-ds-2 py-ds-6 text-center">
           <Building2 className="h-12 w-12 text-muted-foreground/50" />
           <h3 className="text-ds-subheading">
-            {search || industry !== 'all' ? 'No client matches that' : 'No clients yet'}
+            {search || industry !== 'all' || filter !== 'all' ? 'No client matches that' : 'No clients yet'}
           </h3>
           <p className="text-ds-body-sm text-muted-foreground">Brands we are still talking to are on Brands.</p>
         </div>
@@ -193,15 +236,27 @@ export default function ClientsPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>Client</TableHead>
-                <TableHead>Industry</TableHead>
-                <TableHead className="text-right">Live</TableHead>
-                <TableHead className="text-right">Budget</TableHead>
-                <TableHead>Unpaid</TableHead>
-                <TableHead>Quotes out</TableHead>
+                <TableHead>Type</TableHead>
+                <TableHead>Last login</TableHead>
+                {chasing ? (
+                  <>
+                    <TableHead>Joined</TableHead>
+                    <TableHead className="text-right">Live</TableHead>
+                    {filter === 'self_serve' && <TableHead>Paid</TableHead>}
+                    <TableHead>Last contact from us</TableHead>
+                  </>
+                ) : (
+                  <>
+                    <TableHead className="text-right">Live</TableHead>
+                    <TableHead className="text-right">Budget</TableHead>
+                    <TableHead>Unpaid</TableHead>
+                    <TableHead>Quotes out</TableHead>
+                  </>
+                )}
               </TableRow>
             </TableHeader>
             <TableBody>
-              {clients.map((client) => (
+              {shown.map((client) => (
                 <TableRow
                   key={client.id}
                   className="cursor-pointer"
@@ -212,25 +267,44 @@ export default function ClientsPage() {
                       <Avatar className="h-8 w-8">
                         <AvatarImage src={client.logo_url || undefined} alt={client.company_name} />
                         <AvatarFallback className="bg-primary/10 text-primary text-[11px] font-semibold">
-                          {getInitials(client.company_name)}
+                          {getInitials(displayName(client))}
                         </AvatarFallback>
                       </Avatar>
                       <span className="min-w-0">
-                        <span className="block truncate font-medium">{client.company_name}</span>
-                        {client.owner_name && (
+                        <span className="block truncate font-medium">{displayName(client)}</span>
+                        {(chasing ? client.owner_email : client.owner_name) && (
                           <span className="block truncate text-ds-caption text-muted-foreground">
-                            {client.owner_name}
+                            {chasing || displayName(client) === client.owner_name ? client.owner_email : client.owner_name}
                           </span>
                         )}
                       </span>
                     </span>
                   </TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {client.industry || client.subscription_tier}
+                  <TableCell><AccountTypeChip type={client.account_type} /></TableCell>
+                  <TableCell className="whitespace-nowrap">
+                    {day(client.last_login_at) ?? <span className="text-muted-foreground">Never</span>}
                   </TableCell>
+                  {chasing && (
+                    <TableCell className="whitespace-nowrap text-muted-foreground">{day(client.created_at)}</TableCell>
+                  )}
                   <TableCell className="text-right tabular-nums">
                     {client.active_campaigns ?? '—'}
                   </TableCell>
+                  {chasing ? (
+                    <>
+                      {filter === 'self_serve' && (
+                        <TableCell>
+                          {client.has_paid
+                            ? <StatusChip tone="good">Paid</StatusChip>
+                            : <span className="text-muted-foreground">Not yet</span>}
+                        </TableCell>
+                      )}
+                      <TableCell className="whitespace-nowrap">
+                        {day(client.last_followup_at) ?? <span className="text-muted-foreground">None on record</span>}
+                      </TableCell>
+                    </>
+                  ) : (
+                    <>
                   <TableCell className="text-right tabular-nums">
                     {formatAED(client.total_budget) === null
                       ? '—'
@@ -246,6 +320,8 @@ export default function ClientsPage() {
                       ? <StatusChip tone="warn">{client.pending_proposals} out</StatusChip>
                       : <span className="text-muted-foreground">–</span>}
                   </TableCell>
+                    </>
+                  )}
                 </TableRow>
               ))}
             </TableBody>
@@ -253,7 +329,7 @@ export default function ClientsPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-ds-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {clients.map((client) => (
+          {shown.map((client) => (
             /* One card per client is the right number of boxes: each is a genuinely
                different subject. What was wrong was the boxes inside it — Active and Total
                each sat in its own tinted, rounded, padded panel, so two small numbers on a
@@ -273,14 +349,14 @@ export default function ClientsPage() {
                 <Avatar className="h-14 w-14 border-2 border-border">
                   <AvatarImage src={client.logo_url || undefined} alt={client.company_name} />
                   <AvatarFallback className="bg-primary/10 text-primary font-semibold">
-                    {getInitials(client.company_name)}
+                    {getInitials(displayName(client))}
                   </AvatarFallback>
                 </Avatar>
                 <div className="min-w-0 flex-1">
                   <h3 className="truncate font-semibold group-hover:text-primary transition-colors">
-                    {client.company_name}
+                    {displayName(client)}
                   </h3>
-                  {client.owner_name && (
+                  {client.owner_name && displayName(client) !== client.owner_name && (
                     <p className="text-ds-caption text-muted-foreground truncate">
                       {client.owner_name}
                     </p>
@@ -319,6 +395,7 @@ export default function ClientsPage() {
 
               {/* Badges */}
               <div className="mt-ds-3 flex flex-wrap gap-ds-1">
+                <AccountTypeChip type={client.account_type} />
                 {client.pending_proposals > 0 && (
                   <StatusChip tone="warn">{client.pending_proposals} pending</StatusChip>
                 )}

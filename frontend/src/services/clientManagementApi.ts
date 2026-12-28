@@ -26,6 +26,8 @@ async function authFetch(url: string, options: RequestInit = {}) {
   return res.json();
 }
 
+export type AccountType = 'managed' | 'partner_trial' | 'self_serve' | 'prospect';
+
 export interface Client {
   id: string;
   name: string;
@@ -48,6 +50,12 @@ export interface Client {
   pending_proposals: number;
   /** 'client' once they are paying, invoiced or working with us; 'lead' before that. */
   relationship?: 'client' | 'lead';
+  /** Who opened the account: us, a partner programme, or the brand itself. */
+  account_type?: AccountType;
+  last_login_at?: string | null;
+  has_paid?: boolean;
+  /** The last time we reached them that is on record: a logged touch, a marketing email, a partner call. */
+  last_followup_at?: string | null;
   account_manager_id: string | null;
   account_manager_name: string | null;
 }
@@ -98,7 +106,7 @@ export const clientApi = {
    * not a client, but it is exactly the thing you pick when you start sourcing for it or
    * hand a colleague access to it.
    */
-  list: (params?: { search?: string; industry?: string; scope?: 'clients' | 'all';
+  list: (params?: { search?: string; industry?: string; scope?: 'clients' | 'accounts' | 'all';
                     limit?: number; offset?: number }) => {
     const qs = new URLSearchParams();
     if (params?.search) qs.set('search', params.search);
