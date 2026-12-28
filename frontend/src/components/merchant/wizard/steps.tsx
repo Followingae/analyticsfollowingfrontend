@@ -50,6 +50,7 @@ import {
   type VisitSchedule,
   type CampaignBrief,
   type CampaignProblem,
+  type FulfilmentMode,
   type Programme,
   type ProgrammeTier,
 } from '@/services/merchantApi'
@@ -64,6 +65,8 @@ export interface StepProps {
   programme: Programme
   merchant: { name: string; logo_url: string | null; category: string | null }
   problems: CampaignProblem[]
+  /** Ways of redeeming that are switched off for this merchant. */
+  unavailable: FulfilmentMode[]
 }
 
 export const STEP_ICONS = [Store, Gift, UtensilsCrossed, Repeat, PenLine, CalendarDays, Send]
@@ -152,7 +155,7 @@ export function isMapLink(u: string): boolean {
 
 const SELECT_TRIGGER = cn(INPUT, 'h-12 justify-between data-[placeholder]:text-muted-foreground/70')
 
-export function StepPlace({ brief, patch, merchant, problems }: StepProps) {
+export function StepPlace({ brief, patch, merchant, problems, unavailable }: StepProps) {
   const [uploading, setUploading] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
   const err = (f: string) => problems.find((p) => p.field === f)?.message
@@ -187,7 +190,7 @@ export function StepPlace({ brief, patch, merchant, problems }: StepProps) {
         <TextInput
           value={brief.name || ''}
           onChange={(e) => patch({ name: e.target.value })}
-          placeholder={`${merchant.name}, a visit for two`}
+          placeholder={unavailable.includes('dine_in') ? `${merchant.name}, our bestsellers` : `${merchant.name}, a visit for two`}
           className={cn(err('name') && INPUT_BAD)}
           autoFocus
         />
@@ -305,7 +308,7 @@ export function StepPlace({ brief, patch, merchant, problems }: StepProps) {
 
 const TIER_ICON: Record<string, typeof Play> = { reel: Play, video: Play, tiktok_video: Play, story: Circle, post: ImageIcon, carousel: ImageIcon }
 
-export function StepOffer({ brief, patch, programme, problems }: StepProps) {
+export function StepOffer({ brief, patch, programme, problems, unavailable }: StepProps) {
   const items: BarterItem[] = brief.barter_items?.length ? brief.barter_items : [{ name: '', value_aed: 0 }]
   const total = totalValue(items)
   const min = programme.min_value_per_creator_aed
@@ -323,7 +326,7 @@ export function StepOffer({ brief, patch, programme, problems }: StepProps) {
   const add = () => patch({ barter_items: [...items, { name: '', value_aed: 0 }] })
 
   return (
-    <Question icon={Gift} title="What does each creator get?" sub="What they receive on the visit, and what it is worth on your menu or price list.">
+    <Question icon={Gift} title="What does each creator get?" sub={unavailable.includes('dine_in') ? 'What you send them, and what it is worth on your price list.' : 'What they receive on the visit, and what it is worth on your menu or price list.'}>
       <div className="flex flex-col gap-2.5">
         {items.map((item, i) => (
           <div key={i} className="flex gap-2">
@@ -471,7 +474,10 @@ export function StepOffer({ brief, patch, programme, problems }: StepProps) {
 
 /* ── 3. How they redeem ──────────────────────────────────────────────────── */
 
-export function StepRedeem({ brief, patch, problems }: StepProps) {
+const NOT_AVAILABLE = 'This is not available for you'
+
+export function StepRedeem({ brief, patch, problems, unavailable }: StepProps) {
+  const off = (m: FulfilmentMode) => (unavailable.includes(m) ? NOT_AVAILABLE : undefined)
   const mode = brief.fulfilment_mode
   const cap = brief.entitlement_cap_aed
   const offer = totalValue(brief.barter_items)
@@ -480,6 +486,7 @@ export function StepRedeem({ brief, patch, problems }: StepProps) {
       <div role="radiogroup" className="flex flex-col gap-2.5">
         <Choice
           icon={UtensilsCrossed}
+          unavailable={off('dine_in')}
           selected={mode === 'dine_in'}
           onSelect={() => patch({ fulfilment_mode: 'dine_in', visit_required: true, visit_schedule: brief.visit_schedule ?? { ...ANYTIME } })}
           title="They come in"
@@ -487,6 +494,7 @@ export function StepRedeem({ brief, patch, problems }: StepProps) {
         />
         <Choice
           icon={Truck}
+          unavailable={off('delivery')}
           selected={mode === 'delivery'}
           onSelect={() => patch({ fulfilment_mode: 'delivery', visit_required: false, guests_allowed: null, entitlement_cap_aed: null, visit_schedule: null })}
           title="You deliver"
@@ -494,6 +502,7 @@ export function StepRedeem({ brief, patch, problems }: StepProps) {
         />
         <Choice
           icon={Package}
+          unavailable={off('brand_ships')}
           selected={mode === 'brand_ships'}
           onSelect={() => patch({ fulfilment_mode: 'brand_ships', visit_required: false, guests_allowed: null, entitlement_cap_aed: null, visit_schedule: null })}
           title="You ship a product"

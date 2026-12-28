@@ -134,7 +134,11 @@ export interface MerchantHomeData {
     latest: ContentThumb[]
   }
   creators: HomeCreator[]
-  settings: { creator_approval_mode: ApprovalMode }
+  settings: {
+    creator_approval_mode: ApprovalMode
+    /** Ways of redeeming that we have switched off for this one merchant. */
+    unavailable_fulfilment?: FulfilmentMode[]
+  }
 }
 
 /** When creators should come in. null on a dine-in campaign reads as 'anytime'. */

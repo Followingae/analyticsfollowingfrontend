@@ -7,6 +7,7 @@ import * as React from 'react'
 import { useState } from 'react'
 import { X, Plus, Check, type LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 
 export function Question({
   icon: Icon,
@@ -62,6 +63,7 @@ export function Choice({
   sub,
   icon: Icon,
   right,
+  unavailable,
 }: {
   selected: boolean
   onSelect: () => void
@@ -69,16 +71,25 @@ export function Choice({
   sub?: string
   icon?: LucideIcon
   right?: React.ReactNode
+  /** Greyed out, with this line shown on hover, focus or tap. */
+  unavailable?: string
 }) {
-  return (
+  const [tip, setTip] = useState(false)
+  const option = (
     <button
       type="button"
       role="radio"
       aria-checked={selected}
-      onClick={onSelect}
+      // Not `disabled`: a disabled button gets no hover or focus, so nobody would learn why.
+      aria-disabled={unavailable ? true : undefined}
+      onClick={unavailable ? (e) => { e.preventDefault(); setTip(true) } : onSelect}
       className={cn(
         'flex w-full items-center gap-4 rounded-2xl border bg-card px-4 py-4 text-left transition-colors',
-        selected ? 'border-foreground ring-1 ring-foreground' : 'border-border hover:bg-muted/40',
+        unavailable
+          ? 'cursor-not-allowed border-border bg-muted/40 opacity-50'
+          : selected
+            ? 'border-foreground ring-1 ring-foreground'
+            : 'border-border hover:bg-muted/40',
       )}
     >
       {Icon ? (
@@ -92,6 +103,13 @@ export function Choice({
       </span>
       {right}
     </button>
+  )
+  if (!unavailable) return option
+  return (
+    <Tooltip open={tip} onOpenChange={setTip}>
+      <TooltipTrigger asChild>{option}</TooltipTrigger>
+      <TooltipContent sideOffset={6}>{unavailable}</TooltipContent>
+    </Tooltip>
   )
 }
 

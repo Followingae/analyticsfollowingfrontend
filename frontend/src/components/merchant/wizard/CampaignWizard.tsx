@@ -79,7 +79,10 @@ export function CampaignWizard() {
     if (!seeded.category && merchant.category) seeded.category = merchant.category
     if (!seeded.creator_approval_mode) seeded.creator_approval_mode = home.data?.settings?.creator_approval_mode || 'manual'
     if (!seeded.max_participants) seeded.max_participants = programme.creators_per_month
-    if (!seeded.visit_required && !seeded.fulfilment_mode) seeded.visit_required = true
+    const off = home.data?.settings?.unavailable_fulfilment || []
+    // A draft saved before an option was switched off has to be answered again.
+    if (seeded.fulfilment_mode && off.includes(seeded.fulfilment_mode)) seeded.fulfilment_mode = null
+    if (!seeded.visit_required && !seeded.fulfilment_mode && !off.includes('dine_in')) seeded.visit_required = true
     if (c?.problems?.length) setProblems(c.problems)
     setBrief(seeded)
 
@@ -250,7 +253,7 @@ export function CampaignWizard() {
             transition={{ duration: 0.28, ease: [0.2, 0.8, 0.2, 1] }}
             className="flex flex-1 flex-col"
           >
-            <Step brief={brief} patch={patch} programme={programme} merchant={merchant} problems={problems} />
+            <Step brief={brief} patch={patch} programme={programme} merchant={merchant} problems={problems} unavailable={home.data?.settings?.unavailable_fulfilment || []} />
           </motion.div>
         </AnimatePresence>
       </div>
