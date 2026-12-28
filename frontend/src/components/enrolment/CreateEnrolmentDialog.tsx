@@ -179,7 +179,7 @@ export function CreateEnrolmentDialog({
             </DialogTitle>
             <DialogDescription>
               {live
-                ? "Paste this into the DM thread you already have with them. It expires 48 hours after they first open it, not 48 hours from now, so it is safe to send on a Friday."
+                ? "Paste this into the DM thread you already have with them. It stays open until they finish it or you cancel it."
                 : "A superadmin or the co-founder has to approve it before it works. They have been emailed. Nobody can open it in the meantime."}
             </DialogDescription>
           </DialogHeader>

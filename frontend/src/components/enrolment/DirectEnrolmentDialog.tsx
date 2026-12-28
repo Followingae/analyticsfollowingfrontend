@@ -115,7 +115,7 @@ export function DirectEnrolmentDialog({
           <DialogTitle>{made ? "Link ready" : "New link, no proposal"}</DialogTitle>
           <DialogDescription>
             {made
-              ? "Send this to the creator yourself. It expires 48 hours after they first open it, not 48 hours from now."
+              ? "Send this to the creator yourself. It stays open until they finish it or you cancel it."
               : "For a creator we are booking directly. You can tag it to a campaign later, or leave it standing on its own."}
           </DialogDescription>
         </DialogHeader>
