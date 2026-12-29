@@ -56,12 +56,32 @@ export interface ReportPost {
   thumbnail: string | null
   posted_at: string | null
   caption: string | null
+  /** Year reports: the page the post sits on, when that is not the creator's own. */
+  hosted_on?: string | null
   creator: {
     username: string
     full_name: string | null
     followers: number | null
     avatar: string | null
   } | null
+}
+
+/** A finished video handed over, playable from our own storage. */
+export interface YearVideo {
+  title: string
+  creator: string | null
+  group: string
+  video: string
+  poster: string
+}
+
+/** Present only on a report that covers a whole year of campaigns. */
+export interface ReportYear {
+  year: number
+  brand_handle: string
+  creators: number
+  chapters: Array<{ name: string; when: string; posts: string[]; tiktoks: string[] }>
+  library: YearVideo[]
 }
 
 export interface ReportCreator {
@@ -107,6 +127,7 @@ export interface CampaignReport {
     engagement_rate_by_views: number | null
   }
   posts: ReportPost[]
+  year?: ReportYear | null
   /** Null when the campaign has no TikTok videos. */
   tiktok?: import('./campaignPerformanceApi').TikTokResults | null
   creators: ReportCreator[]

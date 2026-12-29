@@ -222,7 +222,11 @@ function StoryViewer({ stories, start, onClose, play }: { stories: CampaignStory
 
 /* ── The section ──────────────────────────────────────────────────────────────────────── */
 
-export function StoriesReport({ stories, totals, play }: { stories: CampaignStory[]; totals: StoryTotals | null; play?: Play }) {
+export function StoriesReport({ stories, totals, play, brief }: {
+  stories: CampaignStory[]; totals: StoryTotals | null; play?: Play
+  /** Inside a year report: four figures, each entry's note on its card, no analytics table. */
+  brief?: boolean
+}) {
   const [open, setOpen] = useState<number | null>(null)
   if (!stories.length) return null
 
@@ -255,25 +259,26 @@ export function StoriesReport({ stories, totals, play }: { stories: CampaignStor
       sub: totals && (totals[`${k}_from`] ?? 0) < stories.length
         ? `from ${totals[`${k}_from`]} of ${stories.length} creators` : null,
     })),
-  ].filter((t) => t.value != null)
+  ].filter((t) => t.value != null).slice(0, brief ? 4 : undefined)
 
   return (
     <section className="space-y-5">
       <div className="flex items-end justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold tracking-tight">Stories</h2>
+          <h2 className={`${brief ? "text-2xl" : "text-lg"} font-semibold tracking-tight`}>Stories</h2>
           <p className="text-xs text-muted-foreground">
-            Tap a creator to watch their stories. Story views are estimates; creator analytics are measured.
+            {brief ? "Tap a creator to watch. Story views are estimates."
+              : "Tap a creator to watch their stories. Story views are estimates; creator analytics are measured."}
           </p>
         </div>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className={`grid gap-3 sm:grid-cols-2 lg:grid-cols-4 ${brief ? "grid-cols-2" : ""}`}>
         {tiles.map((t) => (
           <div key={t.label} className="rounded-2xl border bg-card p-5">
             <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
               {t.icon}{t.label}
-              {t.est && <span className="ml-auto rounded-full bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold text-amber-700">Estimate</span>}
+              {t.est && !brief && <span className="ml-auto rounded-full bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold text-amber-700">Estimate</span>}
             </div>
             <div className="mt-1.5 text-2xl font-semibold tabular-nums">{t.value}</div>
             {t.sub && <div className="mt-0.5 text-xs text-muted-foreground">{t.sub}</div>}
@@ -293,6 +298,9 @@ export function StoriesReport({ stories, totals, play }: { stories: CampaignStor
                 <span className="rounded-full p-[2px] ring-2 ring-pink-500"><Avatar s={s} size={28} /></span>
                 <span className="truncate text-xs font-semibold">@{s.username}</span>
               </div>
+              {brief && s.note && (
+                <span className="absolute bottom-2.5 left-2.5 rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-medium text-black">{s.note}</span>
+              )}
               {s.frames.length > 0 && (
                 <span className="absolute bottom-2.5 right-2.5 flex items-center gap-1 rounded-full bg-black/55 px-2 py-0.5 text-[11px] font-medium text-white">
                   <Play className="h-3 w-3" />{s.frames.length}
@@ -312,8 +320,12 @@ export function StoriesReport({ stories, totals, play }: { stories: CampaignStor
         ))}
       </div>
 
+      {brief && totals?.estimate_method && (
+        <p className="text-xs leading-relaxed text-muted-foreground">{totals.estimate_method}</p>
+      )}
+
       {/* creator analytics */}
-      <div className="space-y-3 pt-4">
+      {!brief && <div className="space-y-3 pt-4">
         <div>
           <h3 className="text-base font-semibold tracking-tight">Creator analytics</h3>
           <p className="text-xs text-muted-foreground">
@@ -370,7 +382,7 @@ export function StoriesReport({ stories, totals, play }: { stories: CampaignStor
         {totals?.estimate_method && (
           <p className="text-[11px] leading-relaxed text-muted-foreground">{totals.estimate_method}</p>
         )}
-      </div>
+      </div>}
 
       {open != null && <StoryViewer stories={stories} start={open} onClose={() => setOpen(null)} play={play} />}
     </section>

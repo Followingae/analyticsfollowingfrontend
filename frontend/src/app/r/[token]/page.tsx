@@ -13,6 +13,7 @@ import { useEffect, useState } from "react"
 import { useParams } from "next/navigation"
 import { reportCampaignApi, type CampaignReport } from "@/services/reportCampaignApi"
 import { StoriesReport } from "@/components/campaigns/stories/StoriesReport"
+import { YearReport } from "@/components/campaigns/year/YearReport"
 import { TikTokReport } from "@/components/campaigns/performance/TikTokReport"
 import { TikTokGlyph } from "@/components/icons/PlatformIcon"
 import { Card, CardContent } from "@/components/ui/card"
@@ -308,6 +309,11 @@ export default function PublicCampaignReport() {
         </div>
       </header>
 
+      {data.year ? (
+        <main className="mx-auto max-w-6xl px-6 py-10">
+          <YearReport data={data} play={(id) => reportCampaignApi.publicStoryMedia(String(token), id).then((r) => r.data)} />
+        </main>
+      ) : (
       <main className="mx-auto max-w-6xl space-y-10 px-6 py-10">
         <section>
           <div className="flex flex-wrap items-center gap-3">
@@ -356,6 +362,7 @@ export default function PublicCampaignReport() {
           </p>
         </section>
       </main>
+      )}
 
       <footer className="border-t">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-6 text-xs text-muted-foreground">
