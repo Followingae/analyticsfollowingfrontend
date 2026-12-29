@@ -4,14 +4,13 @@
  * A YEAR of campaigns on one link. Shown when the report carries `year`; every ordinary
  * report renders exactly as before.
  *
- * Measured figures only. Instagram and TikTok count views differently, so their views are
- * never added together, and story views stay in the stories section where they are marked
- * as estimates.
+ * Views are public counts, story views stay in the stories section where they are marked as
+ * estimates, and the two audience figures are follower counts that say so in the note.
  */
 
 import { useMemo, useRef, useState } from "react"
 import { AnimatePresence, motion, useReducedMotion } from "motion/react"
-import { ChevronDown, Clapperboard, ExternalLink, Heart, Info, Instagram, MessageCircle, Play, Users } from "lucide-react"
+import { ChevronDown, Clapperboard, ExternalLink, Heart, Info, Instagram, MessageCircle, Play, Radio, Users } from "lucide-react"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -401,16 +400,30 @@ export function YearReport({ data, play }: { data: CampaignReport; play: (id: st
   const top = useMemo(() => pieces.filter((p) => p.platform === "instagram" && !p.photo)
     .sort((a, b) => (b.views ?? 0) - (a.views ?? 0)).slice(0, 5), [pieces])
 
+  const views = (totals.views ?? 0) + (tiktok?.totals.views ?? 0)
   const numbers = [
-    { icon: Instagram, label: "Instagram plays", value: headline(totals.views), sub: `${totals.posts} posts` },
-    ...(tiktok ? [{ icon: TikTokGlyph, label: "TikTok views", value: headline(tiktok.totals.views), sub: `${tiktok.totals.posts} videos` }] : []),
-    { icon: Users, label: "Creators", value: full(year.creators), sub: `${chapters.length} campaigns` },
-    { icon: Clapperboard, label: "Delivered videos", value: full(year.library.length), sub: "Ready to watch below" },
+    ...(year.audience ? [{ icon: Users, label: "Creator audience", value: headline(year.audience), sub: `Followers of ${year.creators} creators`, tone: "bg-[#D3FF02] text-[#12171C]" }] : []),
+    ...(year.potential_reach ? [{ icon: Radio, label: "Potential reach", value: headline(year.potential_reach), sub: "Followers of the pages that shared it", tone: "bg-[#DDF7E2] text-[#12171C]" }] : []),
+    { icon: Play, label: "Video views", value: headline(views), sub: tiktok ? "Across Instagram and TikTok" : "On Instagram", tone: "border bg-card" },
+    { icon: Clapperboard, label: "Videos and posts", value: full(pieces.length + year.library.length), sub: `${pieces.length} live, ${year.library.length} delivered`, tone: "border bg-card" },
   ]
 
   return (
     <div className="space-y-20 sm:space-y-28">
       <section className="space-y-12 pt-4 sm:pt-10">
+        {year.hero ? (
+          <Rise>
+            <h1 className="sr-only">{campaign.name}</h1>
+            <picture>
+              <source media="(min-width: 768px)" srcSet={year.hero.wide} />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={year.hero.tall} alt={`Following and ${campaign.brand_name}, ${year.year}`} className="w-full rounded-[28px]" />
+            </picture>
+            <p className="mt-8 text-center text-lg font-medium tracking-tight sm:text-xl">
+              {year.creators} creators. {chapters.length} campaigns. One very fresh brand.
+            </p>
+          </Rise>
+        ) : (
         <Rise className="flex flex-col items-center text-center">
           {campaign.brand_logo_url && (
             // eslint-disable-next-line @next/next/no-img-element
@@ -419,14 +432,15 @@ export function YearReport({ data, play }: { data: CampaignReport; play: (id: st
           <h1 className="text-4xl font-semibold tracking-tight sm:text-6xl">{campaign.name}</h1>
           {campaign.description && <p className="mt-4 text-base text-muted-foreground">{campaign.description}</p>}
         </Rise>
+        )}
         <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {numbers.map((n, i) => (
             <Rise key={n.label} delay={i * 0.06}>
-              <div className="h-full rounded-[28px] border bg-card p-5 sm:p-7">
-                <n.icon className="h-5 w-5 text-muted-foreground" />
-                <div className="mt-6 text-3xl font-semibold tracking-tight tabular-nums sm:text-4xl">{n.value}</div>
+              <div className={`h-full rounded-[28px] p-5 sm:p-7 ${n.tone}`}>
+                <n.icon className="h-5 w-5" />
+                <div className="mt-6 text-3xl font-semibold tracking-tight tabular-nums sm:text-5xl">{n.value}</div>
                 <div className="mt-1.5 text-sm font-medium">{n.label}</div>
-                <div className="text-sm text-muted-foreground">{n.sub}</div>
+                <div className="text-sm opacity-70">{n.sub}</div>
               </div>
             </Rise>
           ))}
@@ -456,6 +470,7 @@ export function YearReport({ data, play }: { data: CampaignReport; play: (id: st
         <Info className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
         <p className="text-sm leading-relaxed text-muted-foreground">
           Instagram and TikTok figures are the public counts on each post when this report was prepared.
+          {year.audience ? " Creator audience and potential reach are combined follower counts, so someone who follows several creators is counted more than once." : ""}
           {(data.stories?.length ?? 0) > 0 && " Story views are estimates, because Instagram shows them only to the creator."}
         </p>
       </section>

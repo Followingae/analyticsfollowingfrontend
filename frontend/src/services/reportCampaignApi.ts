@@ -82,6 +82,11 @@ export interface ReportYear {
   creators: number
   chapters: Array<{ name: string; when: string; posts: string[]; tiktoks: string[] }>
   library: YearVideo[]
+  hero?: { wide: string; tall: string } | null
+  /** Combined followers of every creator who took part. */
+  audience?: number | null
+  /** Combined followers of the pages the work was actually shared on. */
+  potential_reach?: number | null
 }
 
 export interface ReportCreator {
