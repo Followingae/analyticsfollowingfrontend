@@ -18,9 +18,10 @@ import { TikTokReport } from "@/components/campaigns/performance/TikTokReport"
 import { TikTokGlyph } from "@/components/icons/PlatformIcon"
 import { Card, CardContent } from "@/components/ui/card"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Heart, Instagram, MessageCircle, Play, Users, FileImage, Loader2, ExternalLink, Info } from "lucide-react"
+import { Heart, Instagram, MessageCircle, Play, Users, Download, FileImage, Loader2, ExternalLink, Info } from "lucide-react"
 
 const compact = (n: number | null | undefined) =>
   n == null ? null : new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(n)
@@ -305,7 +306,13 @@ export default function PublicCampaignReport() {
       <header className="border-b">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-4">
           <Logo />
-          <span className="text-xs text-muted-foreground">Campaign report</span>
+          {data.year?.hero?.pdf ? (
+            <Button asChild className="rounded-full px-5">
+              <a href={data.year.hero.pdf} download><Download className="h-4 w-4" />Export report</a>
+            </Button>
+          ) : (
+            <span className="text-xs text-muted-foreground">Campaign report</span>
+          )}
         </div>
       </header>
 
