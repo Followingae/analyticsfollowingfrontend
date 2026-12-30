@@ -20,7 +20,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import {
-  AlertTriangle, Calendar, Check, Loader2, MapPin, Store, Undo2, Users,
+  AlertTriangle, Calendar, Check, Gift, Loader2, MapPin, Store, Undo2, Users,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
@@ -32,6 +32,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Aed, CARD } from '@/components/console/primitives'
 import { useConfirm } from '@/components/console/confirm'
 import { merchantAdminApi, type MerchantCampaign } from '@/services/merchantAdminApi'
+import { isUnclearItem } from '@/lib/offerItem'
 import { cn } from '@/lib/utils'
 
 const ago = (iso: string | null | undefined) => {
@@ -65,7 +66,7 @@ const DELIVERABLE_LABEL: Record<string, string> = {
 const deliverable = (d: { type: string; quantity: number }) => {
   const word = DELIVERABLE_LABEL[d.type?.toLowerCase()] || d.type?.replace(/_/g, ' ') || 'item'
   const n = Math.max(1, d.quantity || 1)
-  return `${n} ${word}${n > 1 && !/^[A-Z]/.test(word) ? 's' : ''}`
+  return `${n} ${n > 1 && !/^[A-Z]/.test(word) ? (word === 'story' ? 'stories' : `${word}s`) : word}`
 }
 
 /** How the creator redeems it. */
@@ -105,6 +106,8 @@ export function campaignStatusChip(status: string | null | undefined): { label: 
   }
 }
 
+const UNCLEAR_REASON = 'Please tell us exactly what each creator will receive: the product name, what is in it, and its price. Creators need to know this before they apply.'
+
 export type CampaignOutcome = 'approved' | 'sent_back'
 
 export function MerchantCampaignCard({ c, onChanged, showMerchantLink = true, className }: {
@@ -122,6 +125,8 @@ export function MerchantCampaignCard({ c, onChanged, showMerchantLink = true, cl
   const inReview = c.status === 'in_review'
   const below = c.value_per_creator_aed < c.min_value
   const tier = tierLabel(c.deliverable_tier)
+  /* The merchant named the deal ('Barter collab') instead of the thing. Nobody can approve that. */
+  const unclear = c.barter_items.length === 0 || c.barter_items.some(isUnclearItem)
   const deliverables = useMemo(
     () => c.deliverable_requirements.filter(d => d.required !== false).map(deliverable),
     [c.deliverable_requirements],
@@ -140,6 +145,14 @@ export function MerchantCampaignCard({ c, onChanged, showMerchantLink = true, cl
       body: (
         <>
           Creators near {c.merchant.name} get a push the moment you approve.
+          {unclear && (
+            <>
+              <br />
+              <span className="text-[var(--tone-warn-ink)]">
+                {c.merchant.name} has not said what the creator receives.
+              </span>
+            </>
+          )}
           {below && (
             <>
               <br />
@@ -301,6 +314,29 @@ export function MerchantCampaignCard({ c, onChanged, showMerchantLink = true, cl
             </p>
           )}
 
+          <section className={cn('rounded-ds-xl border p-4', unclear && 'border-transparent bg-[var(--tone-warn-wash)]')}>
+            <h4 className={cn('flex items-center gap-2 text-[13px] font-medium', unclear ? 'text-[var(--tone-warn-ink)]' : 'text-muted-foreground')}>
+              <Gift className="size-4" aria-hidden /> What each creator gets
+            </h4>
+            <ul className="mt-2 divide-y">
+              {c.barter_items.map((b, i) => (
+                <li key={i} className="flex items-start justify-between gap-4 py-2 first:pt-0 last:pb-0">
+                  <span className="min-w-0">
+                    <span className="block text-[17px] font-semibold leading-snug">{b.name}</span>
+                    {b.description && <span className="block text-[13.5px] text-muted-foreground">{b.description}</span>}
+                  </span>
+                  {b.value_aed > 0 && <span className="shrink-0 text-[15px] tabular-nums"><Aed>{fmt(b.value_aed)}</Aed></span>}
+                </li>
+              ))}
+            </ul>
+            {unclear && (
+              <p className="mt-2 flex items-start gap-1.5 text-[13px] text-[var(--tone-warn-ink)]">
+                <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+                {c.merchant.name} has not said what the product is. Ask before you approve.
+              </p>
+            )}
+          </section>
+
           <div className="reading-width text-[13.5px] leading-relaxed">
             {c.description
               ? <p className="whitespace-pre-line">{c.description}</p>
@@ -339,6 +375,7 @@ export function MerchantCampaignCard({ c, onChanged, showMerchantLink = true, cl
       <RejectDialog
         open={rejecting}
         campaign={c}
+        suggestion={unclear ? UNCLEAR_REASON : ''}
         busy={busy}
         onClose={() => setRejecting(false)}
         onSend={reject}
@@ -363,15 +400,17 @@ function BriefList({ title, items, empty }: { title: string; items: string[]; em
 }
 
 /** The reason is required and goes to the merchant word for word. */
-function RejectDialog({ open, campaign, busy, onClose, onSend }: {
+function RejectDialog({ open, campaign, suggestion, busy, onClose, onSend }: {
   open: boolean
+  /** Filled in ready to edit when we already know what is missing. */
+  suggestion: string
   campaign: MerchantCampaign
   busy: boolean
   onClose: () => void
   onSend: (reason: string) => void
 }) {
   const [reason, setReason] = useState('')
-  useEffect(() => { if (open) setReason('') }, [open])
+  useEffect(() => { if (open) setReason(suggestion) }, [open, suggestion])
   const ready = reason.trim().length >= 10
 
   return (

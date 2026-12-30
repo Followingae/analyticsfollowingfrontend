@@ -4,6 +4,7 @@
  * The seven questions. Each step reads the brief, writes a patch, and knows
  * whether it is answered. The wizard owns saving and moving between them.
  */
+import { isUnclearItem } from '@/lib/offerItem'
 import { useRef, useState } from 'react'
 import {
   Store,
@@ -95,7 +96,7 @@ export function stepComplete(step: number, brief: CampaignBrief, programme: Prog
     case 0:
       return !!brief.name?.trim() && !!brief.visit_location?.trim()
     case 1:
-      return totalValue(brief.barter_items) >= programme.min_value_per_creator_aed && (brief.barter_items || []).every((i) => i.name.trim())
+      return totalValue(brief.barter_items) >= programme.min_value_per_creator_aed && (brief.barter_items || []).every((i) => i.name.trim() && !isUnclearItem(i))
     case 2:
       if (!brief.fulfilment_mode) return false
       // Set times need at least one, and none that has already passed.
@@ -308,7 +309,16 @@ export function StepPlace({ brief, patch, merchant, problems, unavailable }: Ste
 
 const TIER_ICON: Record<string, typeof Play> = { reel: Play, video: Play, tiktok_video: Play, story: Circle, post: ImageIcon, carousel: ImageIcon }
 
-export function StepOffer({ brief, patch, programme, problems, unavailable }: StepProps) {
+/** What a good answer looks like for this kind of business: the thing, then what is in it. */
+const OFFER_EXAMPLES: Record<string, [string, string]> = {
+  retail: ['Chocolate gift hamper', '12 chocolates, a scented candle and a card'],
+  clinic: ['Hydrating facial', '60 minutes, with a skin consultation'],
+  salon: ['Cut and blow-dry', 'Wash, cut, blow-dry and a hair mask'],
+  gym: ['One month membership', 'All classes and one personal training session'],
+  supermarket: ['Weekly grocery box', 'Fresh fruit, juices and snacks for two'],
+}
+
+export function StepOffer({ brief, patch, merchant, programme, problems, unavailable }: StepProps) {
   const items: BarterItem[] = brief.barter_items?.length ? brief.barter_items : [{ name: '', value_aed: 0 }]
   const total = totalValue(items)
   const min = programme.min_value_per_creator_aed
@@ -316,6 +326,8 @@ export function StepOffer({ brief, patch, programme, problems, unavailable }: St
   const tiers = [...programme.tiers].sort((a, b) => a.min - b.min)
   const touched = total > 0 || items.some((i) => i.name.trim())
   const below = touched && total < min
+  const unclear = items.some((i) => i.name.trim() && isUnclearItem(i))
+  const examples = OFFER_EXAMPLES[kindKey(brief.category || merchant.category)] || ['Brunch for two', 'Mains, a drink each and one dessert']
   const segments = [{ key: 'under', min: 0, max: min, label: 'Below the minimum' }, ...tiers.map((t) => ({ key: t.key, min: t.min, max: t.max ?? t.min * 2, label: t.label }))]
 
   const set = (i: number, p: Partial<BarterItem>) => {
@@ -329,11 +341,13 @@ export function StepOffer({ brief, patch, programme, problems, unavailable }: St
     <Question icon={Gift} title="What does each creator get?" sub={unavailable.includes('dine_in') ? 'What you send them, and what it is worth on your price list.' : 'What they receive on the visit, and what it is worth on your menu or price list.'}>
       <div className="flex flex-col gap-2.5">
         {items.map((item, i) => (
-          <div key={i} className="flex gap-2">
+          <div key={i} className="flex flex-col gap-2">
+          <div className="flex gap-2">
             <TextInput
               value={item.name}
               onChange={(e) => set(i, { name: e.target.value })}
-              placeholder={i === 0 ? 'Brunch for two' : 'Dessert to share'}
+              placeholder={i === 0 ? examples[0] : 'Something else they get'}
+              aria-label="What they get"
               className="flex-1"
               autoFocus={i === 0 && !item.name}
             />
@@ -362,7 +376,22 @@ export function StepOffer({ brief, patch, programme, problems, unavailable }: St
               <Trash2 className="size-4" />
             </button>
           </div>
+            {item.name.trim() && (
+              <TextInput
+                value={item.description || ''}
+                onChange={(e) => set(i, { description: e.target.value })}
+                placeholder={i === 0 ? `What is in it? ${examples[1]}` : 'What is in it?'}
+                aria-label="What is in it"
+              />
+            )}
+          </div>
         ))}
+        {unclear && (
+          <p className="flex items-center gap-1.5 text-sm text-destructive" role="alert">
+            <AlertCircle className="size-3.5 shrink-0" strokeWidth={2} />
+            Name the actual product, so creators know what they will receive.
+          </p>
+        )}
         <button type="button" onClick={add} className="inline-flex h-10 w-fit items-center gap-2 rounded-full px-3 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
           <Plus className="size-4" /> Add another
         </button>
@@ -661,6 +690,7 @@ export function StepGetBack({ brief, patch, programme }: StepProps) {
 /* ── 5. The brief ────────────────────────────────────────────────────────── */
 
 const SHOW_COMMON = ['The space and the vibe', 'Your signature item up close', 'Their first reaction', 'How to find you']
+const SHOW_ON_A_VISIT = ['The space and the vibe', 'How to find you']
 const SHOW_BY_KIND: Record<string, string[]> = {
   cafe: ['The coffee being made', 'The counter and pastries'],
   restaurant: ['The dish arriving at the table', 'The chef plating'],
@@ -680,14 +710,16 @@ export function StepBrief({ brief, patch, merchant, problems }: StepProps) {
   const kind = kindKey(brief.category || merchant.category)
   const show = brief.content_requirements || []
   const avoid = brief.things_to_avoid || []
-  const showOptions = [...SHOW_COMMON, ...(SHOW_BY_KIND[kind] || []), ...show.filter((x) => !SHOW_COMMON.includes(x) && !(SHOW_BY_KIND[kind] || []).includes(x))]
+  // Nobody visits when the product is sent, so the place itself is not something to film.
+  const common = SHOW_COMMON.filter((x) => brief.fulfilment_mode === 'dine_in' || !SHOW_ON_A_VISIT.includes(x))
+  const showOptions = [...common, ...(SHOW_BY_KIND[kind] || []), ...show.filter((x) => !common.includes(x) && !(SHOW_BY_KIND[kind] || []).includes(x))]
   const avoidOptions = [...AVOID, ...avoid.filter((x) => !AVOID.includes(x))]
   const links = (brief.reference_links || []).filter((l) => !isMapLink(l))
   const mapLinks = (brief.reference_links || []).filter(isMapLink)
   const bad = problemsFor(problems, 4)
 
   return (
-    <Question icon={PenLine} title="What should they show?" sub="Tap what fits. Creators read this on their phone on the way in.">
+    <Question icon={PenLine} title="What should they show?" sub={brief.fulfilment_mode === 'dine_in' ? 'Tap what fits. Creators read this on their phone on the way in.' : 'Tap what fits. Creators read this before they film.'}>
       <section className={cn('flex flex-col gap-3 rounded-2xl border bg-card p-5', bad.length && show.length === 0 ? 'border-destructive/50' : 'border-border')}>
         <div className="flex items-center justify-between">
           <span className="text-[15px] font-medium">Show this</span>
