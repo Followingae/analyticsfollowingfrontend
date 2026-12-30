@@ -359,6 +359,12 @@ export const scoutApi = {
   },
   creator: (username: string): Promise<{ data: ScoutCreatorDetail }> =>
     jfetch(`${BASE}/scout/creator/${encodeURIComponent(username)}`),
+  /** Superadmins only; everyone else gets 404 (app/api/admin/scout_queue_routes.py). */
+  creatorQueue: (q: QueueQuery = {}): Promise<{ data: CreatorQueue }> => {
+    const p = new URLSearchParams()
+    Object.entries(q).forEach(([k, v]) => { if (v) p.set(k, String(v)) })
+    return jfetch(`${BASE}/scout/creator-queue?${p}`)
+  },
   // Scout's own plan (app/api/admin/scout_coverage_routes.py).
   focus: (): Promise<{ data: ScoutFocus }> => jfetch(`${BASE}/scout/focus`),
   runFocus: (): Promise<{ data: { queued: number; status?: string; reason?: string } }> =>
@@ -447,3 +453,19 @@ export interface ModelLead {
   told_at: string | null
 }
 export interface ModelLeads { items: ModelLead[]; counts: Partial<Record<ModelLead['status'], number>>; ios_live: boolean }
+
+/* ---- The creator queue: one line per person, by the furthest step they reached ---- */
+export type QueueStage = 'filled' | 'opened' | 'emailed' | 'next' | 'finding' | 'instagram' | 'said_no' | 'problem'
+export interface QueueQuery { stage?: string; kind?: string; category?: string; search?: string; sort?: 'step' | 'followers' | 'engagement'; limit?: number }
+export interface QueuePerson {
+  is_verified: boolean | null; engagement_rate: number | null; avg_views: number | null; avg_likes: number | null
+  posts_per_week: number | null; last_post_at: string | null; ai_summary: string | null; biography: string | null; represented_by: string | null
+  categories: string[]; talent_kinds: string[]; languages: string[]; places: string[]
+  username: string; full_name: string | null; followers: number | null; city: string | null; avatar: string | null
+  stage: QueueStage; rates: Record<string, number> | null; whatsapp: string | null; whatsapp_ok: boolean | null
+  queued_at: string | null; emailed_at: string | null; opened_at: string | null; submitted_at: string | null
+  following_dm: string | null; inflink_dm: string | null
+}
+export interface CreatorQueue {
+  counts: Partial<Record<QueueStage, number>>; kinds: Record<string, number>; categories: Record<string, number>; people: QueuePerson[]; emailed_24h: number; daily: number; sending: boolean
+}

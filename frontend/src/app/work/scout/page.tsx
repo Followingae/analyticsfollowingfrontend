@@ -20,6 +20,7 @@ import { AnimatePresence, motion } from "motion/react"
 import { SuperadminLayout } from "@/components/layouts/SuperadminLayout"
 import { Board } from "@/components/scout/Board"
 import { BrandPicker, type Pick } from "@/components/scout/BrandPicker"
+import { CreatorQueue } from "@/components/scout/CreatorQueue"
 import { CreatorSheet } from "@/components/scout/CreatorSheet"
 import { NetworkBrowser } from "@/components/scout/NetworkBrowser"
 import { PeopleTable } from "@/components/scout/PeopleTable"
@@ -114,6 +115,9 @@ function ScoutPage() {
       <div className="mx-auto flex w-full max-w-[1480px] flex-col gap-8 pb-24">
         <ScoutHeader canEdit={canDestroy} campaigns={working} week={week} />
         <ScoutFocus canApprove={canDestroy} isSuperAdmin={isSuperAdmin} />
+
+        {/* Superadmins only: the server refuses everyone else too. */}
+        {isSuperAdmin && <CreatorQueue onOpen={openCreator} />}
 
         <section className="flex flex-col gap-ds-4" aria-label="Campaign outreach">
           <div>

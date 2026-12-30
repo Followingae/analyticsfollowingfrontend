@@ -36,7 +36,7 @@ function Chip({ on, children, onClick }: { on: boolean; children: React.ReactNod
   )
 }
 
-const KIND: Record<string, string> = {
+export const KIND: Record<string, string> = {
   model: "Model", actor: "Actor", presenter: "Presenter", dancer: "Dancer", singer: "Singer", athlete: "Athlete",
   ugc_creator: "UGC", content_creator: "Creator", photographer: "Photographer", videographer: "Videographer",
   makeup_artist: "Makeup artist", stylist: "Stylist", designer: "Designer", agency: "Agency",
