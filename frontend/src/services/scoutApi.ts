@@ -3,6 +3,8 @@
  */
 import { API_CONFIG } from '@/config/api'
 import { fetchWithAuth } from '@/utils/apiInterceptor'
+import type { CreatorLook } from '@/components/creator-cards/CreatorTile'
+import type { ScoutPeopleData } from '@/components/scout/ScoutPeople'
 
 const BASE = `${API_CONFIG.BASE_URL}/api/v1/admin`
 
@@ -240,6 +242,8 @@ export interface ScoutCampaign {
   to_approve: number
   /** ScoutAI answers waiting for a person. */
   held: number
+  /** Applicants who finished the chat and wait for a yes or no. */
+  to_review?: number
   has_ceiling: boolean
   auto_dm: boolean
   last_activity: string | null
@@ -269,6 +273,7 @@ export interface ScoutPerson {
   steps: { queued_at: string | null; sent_at: string | null; clicked_at: string | null; chat_at: string | null
            applied_at: string | null; relevant: boolean | null; review: string | null; in_proposal: boolean; joined_app: boolean }
   last_at: string | null
+  look?: CreatorLook
 }
 
 export interface ScoutCreatorDetail {
@@ -359,6 +364,9 @@ export const scoutApi = {
   },
   creator: (username: string): Promise<{ data: ScoutCreatorDetail }> =>
     jfetch(`${BASE}/scout/creator/${encodeURIComponent(username)}`),
+  /** Everyone Scout knows, in two piles. Superadmins only; everyone else gets 404. */
+  knownPeople: (): Promise<{ data: ScoutPeopleData }> => jfetch(`${BASE}/scout/people`),
+
   /** Superadmins only; everyone else gets 404 (app/api/admin/scout_queue_routes.py). */
   creatorQueue: (q: QueueQuery = {}): Promise<{ data: CreatorQueue }> => {
     const p = new URLSearchParams()
@@ -451,6 +459,7 @@ export interface ModelLead {
   created_at: string | null
   updated_at: string | null
   told_at: string | null
+  look?: CreatorLook
 }
 export interface ModelLeads { items: ModelLead[]; counts: Partial<Record<ModelLead['status'], number>>; ios_live: boolean }
 

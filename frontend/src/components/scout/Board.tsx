@@ -26,7 +26,7 @@ import { LiveDot } from "./outreachParts"
 const visible = () => typeof document === "undefined" || !document.hidden
 
 /** Poll while the tab is visible; `tick` forces a reload after an action. */
-function usePoll<T>(fn: () => Promise<T | null>, ms: number, deps: unknown[]): T | null {
+export function usePoll<T>(fn: () => Promise<T | null>, ms: number, deps: unknown[]): T | null {
   const [v, setV] = useState<T | null>(null)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const run = useCallback(async () => {

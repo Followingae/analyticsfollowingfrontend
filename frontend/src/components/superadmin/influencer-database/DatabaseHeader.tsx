@@ -63,7 +63,7 @@ export function DatabaseHeader({
           ? `${totalCount.toLocaleString()} creator${totalCount === 1 ? "" : "s"} ${
               dataState === "ready" ? "ready to put on a proposal."
               : dataState === "no_pricing" ? "to ask for their rates."
-              : "we hold rates for."}`
+              : "in the database."}`
           : "Counting the creators we hold."}
       </p>
 

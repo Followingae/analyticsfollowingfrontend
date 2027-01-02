@@ -4,6 +4,7 @@
  */
 import { API_CONFIG } from '@/config/api'
 import { fetchWithAuth } from '@/utils/apiInterceptor'
+import type { CreatorLook } from '@/components/creator-cards/CreatorTile'
 
 const BASE = `${API_CONFIG.BASE_URL}/api/v1/admin`
 
@@ -109,6 +110,7 @@ export interface Applicant {
   name: string | null
   last_message: string | null
   slot: string | null
+  look?: CreatorLook
 }
 
 export interface OpenCallConversation {

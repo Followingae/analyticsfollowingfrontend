@@ -7,6 +7,7 @@
  */
 import { API_CONFIG } from '@/config/api'
 import { fetchWithAuth } from '@/utils/apiInterceptor'
+import type { CreatorGroupsData } from '@/components/superadmin/influencer-database/CreatorGroups'
 
 const BASE = `${API_CONFIG.BASE_URL}/api/v1/admin`
 
@@ -96,6 +97,13 @@ export const creatorIntakeApi = {
   add: (payload: { usernames: string[]; categories?: string[]; country?: string; note?: string
                    list_id?: string }) =>
     call(`${BASE}/influencers/intake`, { method: 'POST', body: JSON.stringify(payload) }),
+
+  /** Everyone we hold, each in one group by what they need next. Money follows the viewer's role. */
+  groups: (): Promise<{ data: CreatorGroupsData }> => call(`${BASE}/influencers/groups`),
+
+  /** An approved app user joins Creators, waiting for their rates. Nothing is sent to them. */
+  addFromApp: (username: string): Promise<{ data: { id: string; username: string } }> =>
+    call(`${BASE}/influencers/from-app`, { method: 'POST', body: JSON.stringify({ username }) }),
 
   /** Everyone who cannot be quoted yet: new arrivals, and anyone still missing a sell price. */
   reviewQueue: (): Promise<{ data: {

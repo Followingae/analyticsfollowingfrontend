@@ -20,7 +20,7 @@ function Block({ title, count, aside, children, tone = "plain" }: {
   title: string; count?: number; aside?: React.ReactNode; children: React.ReactNode; tone?: "plain" | "needs"
 }) {
   return (
-    <div className={`flex flex-col gap-3 rounded-2xl border p-4 ${tone === "needs" ? "border-[#c8f000] bg-[#d3ff02]/10" : "bg-background"}`}>
+    <div className={`flex flex-col gap-3 rounded-2xl border p-4 ${tone === "needs" ? "bg-background" : "bg-background"}`}>
       <div className="flex items-center gap-2">
         <p className="text-xs font-medium text-muted-foreground">{title}</p>
         {count != null && <span className="text-xs font-semibold tabular-nums">{count.toLocaleString()}</span>}
@@ -56,7 +56,7 @@ function searchSentence(s: SearchPlan) {
   return `${head}${s.lookalikes ? ", plus look-alikes" : ""}`
 }
 
-function Lanes({ listId, plan, canEdit, onChanged }: { listId: string; plan: ScoutRosterPlan; canEdit: boolean; onChanged: () => void }) {
+export function Lanes({ listId, plan, canEdit, onChanged }: { listId: string; plan: ScoutRosterPlan; canEdit: boolean; onChanged: () => void }) {
   const [s, setS] = useState<SearchPlan | null>(null)
   const [busy, setBusy] = useState(false)
   useEffect(() => { scoutApi.suggest(listId).then(r => setS(r.data)).catch(() => setS(null)) }, [listId])
@@ -102,7 +102,7 @@ function Lanes({ listId, plan, canEdit, onChanged }: { listId: string; plan: Sco
   )
 }
 
-function ToApprove({ items, canEdit, onOpen, onChanged }: { items: ScoutOutreachItem[]; canEdit: boolean; onOpen: (u: string) => void; onChanged: () => void }) {
+export function ToApprove({ items, canEdit, onOpen, onChanged }: { items: ScoutOutreachItem[]; canEdit: boolean; onOpen: (u: string) => void; onChanged: () => void }) {
   const [busy, setBusy] = useState<string | null>(null)
   const [all, setAll] = useState(false)
   if (items.length === 0) return null
@@ -172,7 +172,7 @@ function HeldRow({ h, onOpen, onChanged }: { h: HeldAnswer; onOpen: (u: string) 
       {editing ? (
         <Textarea rows={4} value={text} onChange={e => setText(e.target.value)} className="text-xs" />
       ) : (
-        <button type="button" onClick={() => setEditing(true)} className="rounded-xl bg-foreground px-3 py-2 text-left text-xs text-background hover:opacity-90" title="Click to edit">
+        <button type="button" onClick={() => setEditing(true)} className="rounded-xl border px-3 py-2 text-left text-xs hover:border-foreground/40" title="Click to edit">
           {text}
         </button>
       )}
@@ -188,11 +188,11 @@ function HeldRow({ h, onOpen, onChanged }: { h: HeldAnswer; onOpen: (u: string) 
   )
 }
 
-function Held({ items, onOpen, onChanged }: { items: HeldAnswer[]; onOpen: (u: string) => void; onChanged: () => void }) {
+export function Held({ items, onOpen, onChanged }: { items: HeldAnswer[]; onOpen: (u: string) => void; onChanged: () => void }) {
   if (items.length === 0) return null
   return (
-    <Block title="ScoutAI was not sure, you decide" count={items.length} tone="needs">
-      <div className="flex flex-col gap-2">
+    <Block title="Scout wasn't sure. Send its answer, or change it" count={items.length} tone="needs">
+      <div className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
         {items.map(h => <HeldRow key={h.id} h={h} onOpen={onOpen} onChanged={onChanged} />)}
       </div>
     </Block>
