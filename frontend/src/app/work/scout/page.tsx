@@ -48,10 +48,10 @@ function People({ onHistory }: { onHistory: (u: string) => void }) {
   const [d, setD] = useState<ScoutPeopleData | null>(null)
   const [bad, setBad] = useState(false)
   const load = useCallback(async () => {
-    if (document.hidden) return
     try { setD((await scoutApi.knownPeople()).data); setBad(false) } catch { setBad(true) }
   }, [])
-  useEffect(() => { load(); const t = setInterval(load, 120000); return () => clearInterval(t) }, [load])
+  // The first load always runs: a page opened in a background tab must be ready when it is looked at.
+  useEffect(() => { load(); const t = setInterval(() => { if (!document.hidden) load() }, 120000); return () => clearInterval(t) }, [load])
   if (!d) return bad ? <Failed retry={load} /> : <Wait />
   return <ScoutPeople data={d} onHistory={onHistory} onOpen={u => router.push(`/work/influencers?creator=${encodeURIComponent(u)}`)} />
 }
@@ -80,14 +80,13 @@ function ScoutPage() {
   const [camps, setCamps] = useState<ScoutCampaignsData | null>(null)
   const [campsBad, setCampsBad] = useState(false)
   const loadCamps = useCallback(async () => {
-    if (typeof document !== "undefined" && document.hidden) return
     try { setCamps((await scoutApi.campaigns()).data); setCampsBad(false) } catch { setCampsBad(true) }
   }, [])
   // People needs none of this; a creator's own panel does, to message them about a campaign.
   const needsCamps = tab === "campaigns" || tab === "network" || !!creator
   useEffect(() => {
     if (loading || !needsCamps) return
-    loadCamps(); const t = setInterval(loadCamps, 15000); return () => clearInterval(t)
+    loadCamps(); const t = setInterval(() => { if (!document.hidden) loadCamps() }, 15000); return () => clearInterval(t)
   }, [loading, needsCamps, loadCamps])
 
   // The campaign in the URL; otherwise the live one with the most waiting for a person.
